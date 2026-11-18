@@ -14,10 +14,13 @@ from compas.geometry import Geometry
 from compas.geometry import Point
 from compas.geometry import Transformation
 from compas.geometry import Vector
+from compas.geometry import distance_point_point
+from compas.geometry import triangulate_polygon
 from compas.geometry._typing import QuadDiagonal
 from compas.itertools import linspace
 from compas.plugins import PluginNotInstalledError
 from compas.plugins import pluggable
+from compas.tolerance import TOL
 from compas.typing import FilePath
 from compas.typing import PointLike
 
@@ -266,11 +269,26 @@ class Surface(Geometry):
             The ephemeral indexed triangular representation, including
             analytic normals and normalized UV coordinates.
 
+        Notes
+        -----
+        Grid cells that touch a pole or apex, such as those of a sphere or a
+        cone, collapse to triangles. They keep the shared grid vertices, so
+        normals and UV coordinates remain aligned with the vertices.
+
         """
         from compas.geometry import Tessellation
 
         nu, nv, domain_u, domain_v = self._discretization_parameters(nu, nv)
-        triangulation = self.to_polygonal_surface(nu=nu, nv=nv).triangulated(quad_diagonal=quad_diagonal)
+        polygonal = self.to_polygonal_surface(nu=nu, nv=nv)
+        vertices = polygonal.vertices
+        triangles = []
+        for face in polygonal.faces:
+            # Cells at a pole or apex have a collapsed boundary edge.
+            # Drop the repeated corner, and omit fully collapsed cells.
+            corners = [a for a, b in zip(face, face[1:] + face[:1]) if not TOL.is_zero(distance_point_point(vertices[a], vertices[b]))]
+            if len(corners) >= 3:
+                local = triangulate_polygon([vertices[index] for index in corners], quad_diagonal=quad_diagonal or "shortest")
+                triangles.extend([[corners[index] for index in triangle] for triangle in local])
         parameters = list(
             product(
                 linspace(domain_u[0], domain_u[1], nu + 1),
@@ -280,8 +298,8 @@ class Surface(Geometry):
         normals = [self.normal_at(u, v) for u, v in parameters]
         texture_coordinates = [[i / nu, j / nv] for i, j in product(range(nu + 1), range(nv + 1))]
         return Tessellation(
-            triangulation.vertices,
-            triangulation.triangles,
+            vertices,
+            triangles,
             vertex_normals=normals,
             texture_coordinates=texture_coordinates,
         )

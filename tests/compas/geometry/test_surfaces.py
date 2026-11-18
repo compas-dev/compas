@@ -125,6 +125,24 @@ def test_surface_discretization_counts():
     assert surface.to_tessellation(nu=2, nv=3).number_of_triangles == 12
 
 
+@pytest.mark.parametrize(
+    "surface, collapsed_cells",
+    [
+        (SphericalSurface(radius=1.0), 2 * 4),
+        (ConicalSurface(radius=1.0, height=2.0), 4),
+    ],
+)
+def test_surface_tessellation_collapses_cells_at_poles(surface, collapsed_cells):
+    polygonal = surface.to_polygonal_surface(nu=4, nv=3)
+    tessellation = surface.to_tessellation(nu=4, nv=3)
+
+    assert len(polygonal.faces) == 12
+    assert len(tessellation.vertices) == len(polygonal.vertices)
+    assert len(tessellation.vertex_normals) == len(polygonal.vertices)
+    assert tessellation.number_of_triangles == 2 * 12 - collapsed_cells
+    assert all(len(set(map(tuple, (tessellation.vertices[index] for index in triangle)))) == 3 for triangle in tessellation.triangles)
+
+
 @pytest.mark.parametrize("operation", ["to_polygonal_surface", "to_tessellation"])
 def test_surface_discretization_rejects_nonfinite_domains(operation):
     class UnboundedPlanarSurface(PlanarSurface):

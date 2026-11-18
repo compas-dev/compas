@@ -126,6 +126,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Replaced legacy pluggable marker attributes with the typed plugin metadata used by the current dispatcher.
 * Added Pyright to the development checks and CI, and resolved the remaining core-package type errors.
 * Replaced the deprecated SciPy distance-matrix helper used by point-cloud nearest-neighbor queries.
+* Fixed `Surface.to_tessellation()` for surfaces with poles or apexes, such as `SphericalSurface` and `ConicalSurface`, by collapsing their degenerate grid cells to triangles.
 
 ### Removed
 
