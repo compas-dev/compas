@@ -83,3 +83,12 @@ Install a specific version.
 ```bash
 pip install compas==1.17.9
 ```
+
+## Sample data and scientific imports
+
+Release distributions omit the sample data files kept in the source checkout.
+`compas.get()` returns a remote URL when a sample is not installed, so examples
+using those URLs need network access or a local replacement file.
+
+Importing geometry and linear algebra modules does not load SciPy. Operations
+that use SciPy import it when called. SciPy remains a declared dependency.

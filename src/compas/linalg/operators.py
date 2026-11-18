@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 from typing import Any
 from typing import Literal
 from typing import NoReturn
@@ -12,15 +13,16 @@ from numpy import asarray
 from numpy import tile
 from numpy.typing import ArrayLike
 from numpy.typing import NDArray
-from scipy.sparse import coo_matrix
-from scipy.sparse import csc_matrix
-from scipy.sparse import csr_matrix
-from scipy.sparse import diags
-from scipy.sparse import spmatrix
-from scipy.sparse import vstack as svstack
 from typing_extensions import TypeAlias
 
-MatrixResult: TypeAlias = Union[list[list[float]], NDArray[Any], spmatrix]
+if TYPE_CHECKING:
+    from scipy.sparse import coo_matrix
+    from scipy.sparse import csc_matrix
+    from scipy.sparse import csr_matrix
+    from scipy.sparse import spmatrix
+
+
+MatrixResult: TypeAlias = Union[list[list[float]], NDArray[Any], "spmatrix"]
 SparseFormat = Literal["csr", "csc", "coo"]
 
 
@@ -33,15 +35,15 @@ def _return_matrix(M: Any, rtype: Literal["array"]) -> NDArray[Any]: ...
 
 
 @overload
-def _return_matrix(M: Any, rtype: Literal["csr"]) -> csr_matrix: ...
+def _return_matrix(M: Any, rtype: Literal["csr"]) -> "csr_matrix": ...
 
 
 @overload
-def _return_matrix(M: Any, rtype: Literal["csc"]) -> csc_matrix: ...
+def _return_matrix(M: Any, rtype: Literal["csc"]) -> "csc_matrix": ...
 
 
 @overload
-def _return_matrix(M: Any, rtype: Literal["coo"]) -> coo_matrix: ...
+def _return_matrix(M: Any, rtype: Literal["coo"]) -> "coo_matrix": ...
 
 
 @overload
@@ -77,7 +79,7 @@ def adjacency_matrix(adjacency: Sequence[Sequence[int]], rtype: Literal["list"])
 
 
 @overload
-def adjacency_matrix(adjacency: Sequence[Sequence[int]], rtype: SparseFormat) -> spmatrix: ...
+def adjacency_matrix(adjacency: Sequence[Sequence[int]], rtype: SparseFormat) -> "spmatrix": ...
 
 
 @overload
@@ -100,6 +102,8 @@ def adjacency_matrix(adjacency: Sequence[Sequence[int]], rtype: str = "array") -
         Constructed adjacency matrix.
 
     """
+    from scipy.sparse import coo_matrix
+
     a = [(1, i, j) for i in range(len(adjacency)) for j in adjacency[i]]
     data, rows, cols = zip(*a)
     A = coo_matrix((data, (rows, cols))).asfptype()
@@ -115,7 +119,7 @@ def face_matrix(face_vertices: Sequence[Sequence[int]], rtype: Literal["list"], 
 
 
 @overload
-def face_matrix(face_vertices: Sequence[Sequence[int]], rtype: SparseFormat, normalize: bool = False) -> spmatrix: ...
+def face_matrix(face_vertices: Sequence[Sequence[int]], rtype: SparseFormat, normalize: bool = False) -> "spmatrix": ...
 
 
 @overload
@@ -140,6 +144,8 @@ def face_matrix(face_vertices: Sequence[Sequence[int]], rtype: str = "array", no
         Constructed face matrix.
 
     """
+    from scipy.sparse import coo_matrix
+
     if normalize:
         f = array([(i, j, 1.0 / len(vertices)) for i, vertices in enumerate(face_vertices) for j in vertices])
     else:
@@ -162,7 +168,7 @@ def degree_matrix(adjacency: Sequence[Sequence[int]], rtype: Literal["list"]) ->
 
 
 @overload
-def degree_matrix(adjacency: Sequence[Sequence[int]], rtype: SparseFormat) -> spmatrix: ...
+def degree_matrix(adjacency: Sequence[Sequence[int]], rtype: SparseFormat) -> "spmatrix": ...
 
 
 @overload
@@ -185,6 +191,8 @@ def degree_matrix(adjacency: Sequence[Sequence[int]], rtype: str = "array") -> M
         Constructed degree matrix.
 
     """
+    from scipy.sparse import coo_matrix
+
     d = [(len(adjacency[i]), i, i) for i in range(len(adjacency))]
     data, rows, cols = zip(*d)
     D = coo_matrix((data, (rows, cols))).asfptype()
@@ -205,15 +213,15 @@ def connectivity_matrix(edges: Sequence[Sequence[int]], rtype: Literal["list"]) 
 
 
 @overload
-def connectivity_matrix(edges: Sequence[Sequence[int]], rtype: Literal["csr"]) -> csr_matrix: ...
+def connectivity_matrix(edges: Sequence[Sequence[int]], rtype: Literal["csr"]) -> "csr_matrix": ...
 
 
 @overload
-def connectivity_matrix(edges: Sequence[Sequence[int]], rtype: Literal["csc"]) -> csc_matrix: ...
+def connectivity_matrix(edges: Sequence[Sequence[int]], rtype: Literal["csc"]) -> "csc_matrix": ...
 
 
 @overload
-def connectivity_matrix(edges: Sequence[Sequence[int]], rtype: Literal["coo"]) -> coo_matrix: ...
+def connectivity_matrix(edges: Sequence[Sequence[int]], rtype: Literal["coo"]) -> "coo_matrix": ...
 
 
 @overload
@@ -261,6 +269,8 @@ def connectivity_matrix(edges: Sequence[Sequence[int]], rtype: str = "array") ->
            [-1.,  0.,  0.,  1.]])
 
     """
+    from scipy.sparse import coo_matrix
+
     m = len(edges)
     data = array([-1] * m + [1] * m)
     rows = array(list(range(m)) + list(range(m)))
@@ -285,7 +295,7 @@ def laplacian_matrix(edges: Sequence[Sequence[int]], normalize: bool, rtype: Lit
 
 
 @overload
-def laplacian_matrix(edges: Sequence[Sequence[int]], normalize: bool, rtype: SparseFormat) -> spmatrix: ...
+def laplacian_matrix(edges: Sequence[Sequence[int]], normalize: bool, rtype: SparseFormat) -> "spmatrix": ...
 
 
 @overload
@@ -328,6 +338,8 @@ def laplacian_matrix(edges: Sequence[Sequence[int]], normalize: bool = False, rt
            [-1.,  0.,  0.,  1.]])
 
     """
+    from scipy.sparse import csr_matrix
+
     C = connectivity_matrix(edges, rtype="csr")
     L = C.transpose().dot(C)
     if normalize:
@@ -350,7 +362,7 @@ def equilibrium_matrix(C: ArrayLike, xyz: ArrayLike, free: Sequence[int], rtype:
 
 
 @overload
-def equilibrium_matrix(C: ArrayLike, xyz: ArrayLike, free: Sequence[int], rtype: SparseFormat) -> spmatrix: ...
+def equilibrium_matrix(C: ArrayLike, xyz: ArrayLike, free: Sequence[int], rtype: SparseFormat) -> "spmatrix": ...
 
 
 @overload
@@ -406,6 +418,10 @@ def equilibrium_matrix(C: ArrayLike, xyz: ArrayLike, free: Sequence[int], rtype:
            [-1.,  1.,  1.]])
 
     """
+    from scipy.sparse import csr_matrix
+    from scipy.sparse import diags
+    from scipy.sparse import vstack as svstack
+
     xyz = asarray(xyz, dtype=float)
     # Keep the concrete sparse matrix separate from the general ArrayLike input.
     C_ = csr_matrix(C)
@@ -423,7 +439,7 @@ def equilibrium_matrix(C: ArrayLike, xyz: ArrayLike, free: Sequence[int], rtype:
 
 
 def mass_matrix(
-    Ct: spmatrix,
+    Ct: "spmatrix",
     ks: NDArray[Any],
     q: Union[NDArray[Any], float] = 0,
     c: float = 1,

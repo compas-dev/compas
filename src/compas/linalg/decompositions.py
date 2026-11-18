@@ -19,10 +19,6 @@ from numpy import sum
 from numpy.linalg import cond
 from numpy.typing import ArrayLike
 from numpy.typing import NDArray
-from scipy.linalg import cho_factor
-from scipy.linalg import qr
-from scipy.linalg import svd
-from scipy.sparse.linalg import factorized
 
 # ==============================================================================
 # Fundamentals
@@ -66,6 +62,8 @@ def nullspace(A: ArrayLike, tol: float = 0.001) -> NDArray[Any]:
            [ 0.52381648]])
 
     """
+    from scipy.linalg import svd
+
     A = atleast_2d(asarray(A, dtype=float))
     u, s, vh = svd(A, compute_uv=True)
     tol = s[0] * tol
@@ -104,6 +102,8 @@ def rank(A: ArrayLike, tol: float = 0.001) -> integer[Any]:
     2
 
     """
+    from scipy.linalg import svd
+
     A = atleast_2d(asarray(A, dtype=float))
     # SciPy's return type does not narrow to an array when compute_uv is False.
     s = cast(NDArray[Any], svd(A, compute_uv=False))
@@ -249,6 +249,8 @@ def rref(A: ArrayLike, tol: Union[float, None] = None) -> Union[NDArray[Any], No
     A matrix is in reduced row-echelon form after Gauss-Jordan elimination.
 
     """
+    from scipy.linalg import qr
+
     A = atleast_2d(asarray(A, dtype=float))
 
     # do qr with column pivoting
@@ -321,6 +323,8 @@ def chofactor(A: ArrayLike) -> tuple[NDArray[Any], bool_]:
            [ 0.,  0.,  3.]]), array(False))
 
     """
+    from scipy.linalg import cho_factor
+
     A = asarray(A, dtype=float)
     # SciPy's return type does not describe the NumPy boolean scalar precisely.
     return cast(tuple[NDArray[Any], bool_], cho_factor(A))
@@ -355,6 +359,8 @@ def lufactorized(A: Any) -> Callable[[ArrayLike], NDArray[Any]]:
     array([ 1., -2., -2.])
 
     """
+    from scipy.sparse.linalg import factorized
+
     solve = factorized(A)
 
     def solve_array(b: ArrayLike) -> NDArray[Any]:

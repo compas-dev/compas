@@ -11,7 +11,6 @@ from numpy import tile
 from numpy import vectorize
 from numpy.typing import ArrayLike
 from numpy.typing import NDArray
-from scipy.linalg import solve
 
 from compas.typing import RealInput
 
@@ -131,6 +130,8 @@ def world_to_local_coordinates_numpy(frame: ArrayLike, xyz: ArrayLike) -> NDArra
     True
 
     """
+    from scipy.linalg import solve
+
     frame = asarray(frame)
     origin = frame[0]
     uvw = [frame[1], frame[2], cross(frame[1], frame[2])]

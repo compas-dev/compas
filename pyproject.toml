@@ -99,11 +99,14 @@ version = { attr = "compas.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
+exclude = ["compas.data.samples", "compas.data.samples.*"]
+
+[tool.setuptools.exclude-package-data]
+"compas.data" = ["samples/*"]
 
 [tool.setuptools.package-data]
 compas = ["py.typed"]
 "compas.colors.cmcrameri" = ["*.txt"]
-"compas.data.samples" = ["*.obj", "*.stl", "*.off", "*.ply", "*.json"]
 "compas.geometry.brep" = ["brep-interchange-v1.schema.json"]
 
 # ============================================================================

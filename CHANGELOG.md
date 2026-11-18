@@ -123,9 +123,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Replaced the deprecated SciPy distance-matrix helper used by point-cloud nearest-neighbor queries.
 * Fixed `Surface.to_tessellation()` for surfaces with poles or apexes, such as `SphericalSurface` and `ConicalSurface`, by collapsing their degenerate grid cells to triangles.
 * Restored Python 3.9 support so that COMPAS 3 runs in Rhino 8 and Grasshopper. Annotations use `typing.Union`, `TypeAlias` assignments, and `typing_extensions`, and plugin discovery uses `importlib_metadata` on Python 3.9.
+* Deferred SciPy imports in `compas.linalg` and `compas.geometry` to the operations that use SciPy, so importing geometry no longer loads SciPy.
 
 ### Removed
 
+* Removed the sample data files from the release distributions. `compas.get()` falls back to their remote URLs.
 * Removed the private `compas._typing` module and its ambiguous coordinate and tuple-valued mesh aliases.
 * Removed implicit and misspelled tessellation conversions, scalar resolution overrides, and implicit quad splitting in favor of explicit producer controls, named triangulators, and result types.
 * Removed the unsupported core triangle-mesh mean and principal curvature plugin contracts and the obsolete tessellation-specific pluggable decorator.
