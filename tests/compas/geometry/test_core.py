@@ -87,8 +87,9 @@ def test_angle_vectors(u, v, angle):
         ([1.0, 0.0, 0.0], [0.0, 0.0, 0.0]),
     ],
 )
-def test_angle_vectors_returns_zero_for_zero_length_input(u, v):
-    assert angle_vectors(u, v) == 0
+def test_angle_vectors_rejects_zero_length_input(u, v):
+    with pytest.raises(ValueError):
+        angle_vectors(u, v)
 
 
 def test_angle_vectors_opposite_and_degrees():
@@ -101,17 +102,28 @@ def test_angle_vectors_xy_ignores_z_and_supports_degrees():
     assert TOL.is_close(angle_vectors_xy([1, 0], [-1, 0], deg=True), 180.0)
 
 
-# @pytest.mark.parametrize(
-#     ("u", "v"),
-#     [
-#         ([0.0, 0.0, 0.0], [0.0, 0.0, 0.0]),
-#         ([0.0, 0.0, 0.0], [1.0, 0.0, 0.0]),
-#         ([1.0, 0.0, 0.0], [0.0, 0.0, 0.0]),
-#     ],
-# )
-# def test_angle_vectors_fails_when_input_is_zero(u, v):
-#     with pytest.raises(ZeroDivisionError):
-#         angle_vectors(u, v)
+@pytest.mark.parametrize(
+    ("u", "v"),
+    [
+        ([1.0, 0.0, 0.0], [0.0, 0.0, 0.0]),
+        ([0.0, 0.0, 0.0], [1.0, 0.0, 0.0]),
+        ([0.0, 0.0, 0.0], [0.0, 0.0, 0.0]),
+    ],
+)
+def test_angle_vectors_fails_when_input_is_zero(u, v):
+    with pytest.raises(ValueError):
+        angle_vectors(u, v)
+
+
+def test_angle_vectors_fails_when_input_is_zero_within_tolerance():
+    # length_vector(u) == 1e-4, which is zero within tol=1e-3
+    with pytest.raises(ValueError):
+        angle_vectors([1e-4, 0.0, 0.0], [0.0, 1e-2, 0.0], tol=1e-3)
+
+
+def test_angle_vectors_when_input_is_not_zero_within_tolerance():
+    # length_vector(u) * length_vector(v) == 1e-4, which is not zero within tol=1e-6
+    assert TOL.is_close(angle_vectors([1e-2, 0.0, 0.0], [0.0, 1e-2, 0.0], tol=1e-6), pi / 2)
 
 
 @pytest.mark.parametrize(
@@ -137,17 +149,17 @@ def test_angles_vectors_xy_degrees():
     assert TOL.is_allclose(angles_vectors_xy([1, 0], [0, 1], deg=True), (90.0, 270.0))
 
 
-# @pytest.mark.parametrize(
-#     ("u", "v"),
-#     [
-#         ([0.0, 0.0, 0.0], [0.0, 0.0, 0.0]),
-#         ([0.0, 0.0, 0.0], [1.0, 0.0, 0.0]),
-#         ([1.0, 0.0, 0.0], [0.0, 0.0, 0.0]),
-#     ],
-# )
-# def test_angles_vectors_fails_when_input_is_zero(u, v):
-#     with pytest.raises(ZeroDivisionError):
-#         angles_vectors(u, v)
+@pytest.mark.parametrize(
+    ("u", "v"),
+    [
+        ([1.0, 0.0, 0.0], [0.0, 0.0, 0.0]),
+        ([0.0, 0.0, 0.0], [1.0, 0.0, 0.0]),
+        ([0.0, 0.0, 0.0], [0.0, 0.0, 0.0]),
+    ],
+)
+def test_angles_vectors_fails_when_input_is_zero(u, v):
+    with pytest.raises(ValueError):
+        angles_vectors(u, v)
 
 
 @pytest.mark.parametrize(
@@ -196,6 +208,16 @@ def test_angle_vectors_signed_parallel_and_antiparallel():
 )
 def test_angle_vectors_projected(u, v, normal, result):
     assert TOL.is_close(angle_vectors_projected(u, v, normal), result)
+
+
+def test_angle_vectors_projected_fails_when_input_is_parallel_to_normal():
+    with pytest.raises(ValueError):
+        angle_vectors_projected([1, 0, 0], [0, 1, 0], [1, 0, 0])
+
+
+def test_angle_vectors_projected_fails_when_input_is_parallel_to_normal_within_tolerance():
+    with pytest.raises(ValueError):
+        angle_vectors_projected([1, 0, 1e-4], [0, 1, 0], [1, 0, 0], tol=1e-3)
 
 
 # ==============================================================================

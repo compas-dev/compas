@@ -43,6 +43,8 @@ def pca(data: "PointsLike | ArrayLike") -> "tuple[NDArray, NDArray, NDArray]":
 
     mean = (observations.sum(axis=0) / count).reshape((-1, dimension))
     centered = observations - mean
-    covariance = centered.T.dot(centered) / (count - 1)
-    _, variances, directions = svd(covariance, full_matrices=False)
+    # Forming the covariance matrix squares the condition number. Decompose
+    # the centered observations directly to retain small principal directions.
+    _, singular_values, directions = svd(centered, full_matrices=False)
+    variances = singular_values**2 / (count - 1)
     return mean[0], directions, variances
