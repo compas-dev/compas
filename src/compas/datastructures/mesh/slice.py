@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 from typing import Generic
 from typing import TypeVar
+from typing import Union
 
 import numpy as np
 
@@ -18,7 +19,7 @@ if TYPE_CHECKING:
 MeshT = TypeVar("MeshT", bound="Mesh")
 
 
-def mesh_slice_plane(mesh: MeshT, plane: Plane) -> tuple[MeshT, MeshT] | None:
+def mesh_slice_plane(mesh: MeshT, plane: Plane) -> Union[tuple[MeshT, MeshT], None]:
     """Slice a mesh with a plane and construct the resulting submeshes.
 
     Parameters
@@ -109,7 +110,7 @@ class IntersectionMeshPlane(Generic[MeshT]):
         return self.mesh.is_closed()
 
     @property
-    def positive(self) -> MeshT | None:
+    def positive(self) -> Union[MeshT, None]:
         if self.is_none:
             return
         vertices = []
@@ -128,7 +129,7 @@ class IntersectionMeshPlane(Generic[MeshT]):
         return mesh
 
     @property
-    def negative(self) -> MeshT | None:
+    def negative(self) -> Union[MeshT, None]:
         if self.is_none:
             return
         vertices = []
@@ -161,7 +162,7 @@ class IntersectionMeshPlane(Generic[MeshT]):
                 return True
         return False
 
-    def is_negative(self, key: Vertex) -> bool | np.bool_:
+    def is_negative(self, key: Vertex) -> Union[bool, np.bool_]:
         o = self.plane.point
         n = self.plane.normal
         if key in self.intersections:

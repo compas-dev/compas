@@ -2,7 +2,9 @@ from math import cos
 from math import pi
 from math import sin
 from typing import TYPE_CHECKING
-from typing import Self
+from typing import Union
+
+from typing_extensions import Self
 
 from compas.geometry import Circle
 from compas.geometry import Frame
@@ -57,9 +59,9 @@ class Sphere(Shape):
             frame=Frame.__from_data__(data["frame"]),
         )
 
-    def __init__(self, radius: float, frame: Frame | None = None, name: str | None = None) -> None:
+    def __init__(self, radius: float, frame: Union[Frame, None] = None, name: Union[str, None] = None) -> None:
         super().__init__(frame=frame, name=name)
-        self._radius: float | None = None
+        self._radius: Union[float, None] = None
         self.radius = radius
 
     def __repr__(self) -> str:
@@ -247,7 +249,7 @@ class Sphere(Shape):
         nv = self._validate_resolution(nv, "nv", 3)
         return self._to_polygonal_surface((nu, nv))
 
-    def to_tessellation(self, *, nu: int = 64, nv: int = 64, quad_diagonal: QuadDiagonal | None = None) -> "Tessellation":
+    def to_tessellation(self, *, nu: int = 64, nv: int = 64, quad_diagonal: Union[QuadDiagonal, None] = None) -> "Tessellation":
         """Triangulate the sphere's polygonal boundary.
 
         Parameters
@@ -284,7 +286,7 @@ class Sphere(Shape):
     # Transformations
     # =============================================================================
 
-    def scale(self, x: float, y: float | None = None, z: float | None = None) -> None:
+    def scale(self, x: float, y: Union[float, None] = None, z: Union[float, None] = None) -> None:
         """Scale the sphere.
 
         Parameters

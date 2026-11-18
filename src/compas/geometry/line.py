@@ -1,7 +1,9 @@
 from collections.abc import Iterator
 from typing import Literal
-from typing import Self
+from typing import Union
 from typing import overload
+
+from typing_extensions import Self
 
 from compas.linalg.vectors import add_vectors
 from compas.typing import PointLike
@@ -84,11 +86,11 @@ class Line(Geometry):
     # Dunder methods
     # ==========================================================================
 
-    def __init__(self, start: PointLike, end: PointLike, name: str | None = None) -> None:
+    def __init__(self, start: PointLike, end: PointLike, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
-        self._point: Point | None = None
-        self._vector: Vector | None = None
-        self._direction: Vector | None = None
+        self._point: Union[Point, None] = None
+        self._vector: Union[Vector, None] = None
+        self._direction: Union[Vector, None] = None
         self.start = start
         self.end = end
 
@@ -457,7 +459,7 @@ class Line(Geometry):
     @overload
     def closest_point(self, point: PointLike, return_parameter: Literal[True]) -> tuple[Point, float]: ...
 
-    def closest_point(self, point: PointLike, return_parameter: bool = False) -> Point | tuple[Point, float]:
+    def closest_point(self, point: PointLike, return_parameter: bool = False) -> Union[Point, tuple[Point, float]]:
         """Compute the closest point on the line to a given point.
 
         Parameters

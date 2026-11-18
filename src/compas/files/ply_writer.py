@@ -7,6 +7,7 @@ from target writing, following the XML API.
 
 """
 
+from typing import Union
 from typing import cast
 
 from compas import _iotools
@@ -18,7 +19,7 @@ from .ply_types import PLYScalar
 from .ply_types import pack_scalar
 
 
-def _precision_digits(precision: int | str | None) -> int | None:
+def _precision_digits(precision: Union[int, str, None]) -> Union[int, None]:
     if precision is None:
         return None
     if isinstance(precision, int):
@@ -26,13 +27,13 @@ def _precision_digits(precision: int | str | None) -> int | None:
     return int(precision.rstrip("f"))
 
 
-def _output_format(document_format: PLYFormat, requested_format: PLYFormat | None) -> PLYFormat:
+def _output_format(document_format: PLYFormat, requested_format: Union[PLYFormat, None]) -> PLYFormat:
     if requested_format is None:
         return document_format
     return requested_format
 
 
-def _format_number(value: PLYScalar, precision: int | None) -> str:
+def _format_number(value: PLYScalar, precision: Union[int, None]) -> str:
     if isinstance(value, int) or precision is None:
         return repr(value)
     number = f"{value:.{precision}f}".rstrip("0").rstrip(".")
@@ -54,7 +55,7 @@ def _header(document: PLYDocument, format: PLYFormat) -> bytes:
     return ("\n".join(lines) + "\n").encode("ascii")
 
 
-def _ascii_body(document: PLYDocument, precision: int | None) -> bytes:
+def _ascii_body(document: PLYDocument, precision: Union[int, None]) -> bytes:
     lines = []
     for element in document.elements:
         for record in element.data:
@@ -87,7 +88,7 @@ def _binary_body(document: PLYDocument, format: PLYFormat) -> bytes:
     return bytes(data)
 
 
-def _body(document: PLYDocument, format: PLYFormat, precision: int | None) -> bytes:
+def _body(document: PLYDocument, format: PLYFormat, precision: Union[int, None]) -> bytes:
     if format == "ascii":
         return _ascii_body(document, precision)
     return _binary_body(document, format)
@@ -99,11 +100,11 @@ class PLYWriter:
     def __init__(
         self,
         target: _iotools.IOTarget,
-        format: PLYFormat | None = None,
-        precision: int | str | None = None,
+        format: Union[PLYFormat, None] = None,
+        precision: Union[int, str, None] = None,
     ) -> None:
         self.target: _iotools.IOTarget = target
-        self.format: PLYFormat | None = format
+        self.format: Union[PLYFormat, None] = format
         self.precision = _precision_digits(precision)
 
     def write(self, document: PLYDocument) -> None:

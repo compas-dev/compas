@@ -1,7 +1,9 @@
 from math import inf
 from typing import TYPE_CHECKING
 from typing import Any
-from typing import Self
+from typing import Union
+
+from typing_extensions import Self
 
 from compas.geometry import Frame
 from compas.geometry import Point
@@ -58,9 +60,9 @@ class Parabola(Conic):
     def __from_data__(cls, data: dict[str, Any]) -> Self:
         return cls(focal=data["focal"], frame=Frame.__from_data__(data["frame"]))
 
-    def __init__(self, focal: float, frame: Frame | None = None, name: str | None = None) -> None:
+    def __init__(self, focal: float, frame: Union[Frame, None] = None, name: Union[str, None] = None) -> None:
         super().__init__(frame=frame, name=name)
-        self._focal: float | None = None
+        self._focal: Union[float, None] = None
         self.focal = focal
 
     def __repr__(self) -> str:
@@ -164,7 +166,7 @@ class Parabola(Conic):
     # Conversions
     # ==========================================================================
 
-    def to_polyline(self, n: int = 128, domain: tuple[float, float] | None = None) -> "Polyline":
+    def to_polyline(self, n: int = 128, domain: Union[tuple[float, float], None] = None) -> "Polyline":
         """Convert a parabola to a polyline over a finite interval.
 
         Supply two distinct finite local x-coordinates as `domain`.

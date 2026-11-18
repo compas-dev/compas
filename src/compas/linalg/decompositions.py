@@ -2,6 +2,7 @@ import sys
 from collections.abc import Callable
 from typing import Any
 from typing import Literal
+from typing import Union
 from typing import cast
 from typing import overload
 
@@ -119,7 +120,7 @@ def dof(A: ArrayLike, tol: float = 0.001, condition: Literal[False] = False) -> 
 def dof(A: ArrayLike, tol: float, condition: Literal[True]) -> tuple[integer[Any], integer[Any], float]: ...
 
 
-def dof(A: ArrayLike, tol: float = 0.001, condition: bool = False) -> tuple[integer[Any], integer[Any]] | tuple[integer[Any], integer[Any], float]:
+def dof(A: ArrayLike, tol: float = 0.001, condition: bool = False) -> Union[tuple[integer[Any], integer[Any]], tuple[integer[Any], integer[Any], float]]:
     r"""Returns the degrees-of-freedom of the input matrix A.
 
     Parameters
@@ -159,7 +160,7 @@ def dof(A: ArrayLike, tol: float = 0.001, condition: bool = False) -> tuple[inte
     return k, m
 
 
-def pivots(U: ArrayLike, tol: float | None = None) -> list[int]:
+def pivots(U: ArrayLike, tol: Union[float, None] = None) -> list[int]:
     r"""Identify the pivots of input matrix U.
 
     Parameters
@@ -197,7 +198,7 @@ def pivots(U: ArrayLike, tol: float | None = None) -> list[int]:
     return pivots
 
 
-def nonpivots(U: ArrayLike, tol: float | None = None) -> list[int]:
+def nonpivots(U: ArrayLike, tol: Union[float, None] = None) -> list[int]:
     r"""Identify the non-pivots of input matrix U.
 
     Parameters
@@ -228,7 +229,7 @@ def nonpivots(U: ArrayLike, tol: float | None = None) -> list[int]:
     return list(set(range(U.shape[1])) - set(cols))
 
 
-def rref(A: ArrayLike, tol: float | None = None) -> NDArray[Any] | None:
+def rref(A: ArrayLike, tol: Union[float, None] = None) -> Union[NDArray[Any], None]:
     r"""Reduced row-echelon form of matrix A.
 
     Parameters

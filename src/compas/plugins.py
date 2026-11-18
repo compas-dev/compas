@@ -21,19 +21,27 @@ than scanning unrelated installed packages.
 
 import functools
 import inspect
+import sys
 import threading
 from collections.abc import Callable
 from collections.abc import Sequence
 from dataclasses import dataclass
 from importlib import import_module
-from importlib.metadata import entry_points
 from importlib.util import find_spec
 from types import ModuleType
 from typing import Any
 from typing import Literal
-from typing import ParamSpec
 from typing import TypeVar
+from typing import Union
 from typing import overload
+
+from typing_extensions import ParamSpec
+from typing_extensions import TypeAlias
+
+if sys.version_info >= (3, 10):
+    from importlib.metadata import entry_points
+else:
+    from importlib_metadata import entry_points
 
 __all__ = [
     "pluggable",
@@ -76,26 +84,26 @@ class PluginValidationError(Exception):
     """Raised when a plugin cannot accept an extension-point invocation."""
 
 
-type Requirement = str | Callable[[], bool]
-type Selector = Literal["first_match", "collect_all"]
+Requirement: TypeAlias = Union[str, Callable[[], bool]]
+Selector: TypeAlias = Literal["first_match", "collect_all"]
 
 P = ParamSpec("P")
 R = TypeVar("R")
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class ExtensionPoint:
     """Unique identifier of a pluggable operation."""
 
     domain: str
-    category: str | None
+    category: Union[str, None]
     name: str
 
     def __str__(self) -> str:
         return "{}/{}/{}".format(self.domain, self.category or "", self.name).replace("//", "/")
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class PluginSpec:
     """Registration metadata attached to a plugin implementation."""
 
@@ -110,7 +118,7 @@ class IncompletePluginImplError(Exception):
     pass
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class PluginImpl:
     """Registered implementation of an extension point."""
 
@@ -263,7 +271,7 @@ class PluginManager:
             print("Requirements not satisfied. Plugin will not be used: {}".format(plugin.id))
         return selectable
 
-    def select(self, extension_point: ExtensionPoint) -> PluginImpl | None:
+    def select(self, extension_point: ExtensionPoint) -> Union[PluginImpl, None]:
         """Select the unique highest-priority implementation of an extension point."""
         plugins = [plugin for plugin in self.registry.get(extension_point, []) if self.is_selectable(plugin)]
         if not plugins:
@@ -313,7 +321,7 @@ class PluginManager:
     # Private helpers
     # =============================================================================
 
-    def _parse_plugin_opts(self, plugin_method: object) -> PluginSpec | None:
+    def _parse_plugin_opts(self, plugin_method: object) -> Union[PluginSpec, None]:
         if not inspect.isroutine(plugin_method):
             return
         try:
@@ -328,7 +336,7 @@ class PluginManager:
 @overload
 def pluggable(
     pluggable_method: Callable[P, R],
-    category: str | None = None,
+    category: Union[str, None] = None,
     selector: Literal["first_match"] = "first_match",
     domain: str = "https://plugins.compas.dev/",
 ) -> Callable[P, R]: ...
@@ -337,7 +345,7 @@ def pluggable(
 @overload
 def pluggable(
     pluggable_method: Callable[P, R],
-    category: str | None = None,
+    category: Union[str, None] = None,
     *,
     selector: Literal["collect_all"],
     domain: str = "https://plugins.compas.dev/",
@@ -347,7 +355,7 @@ def pluggable(
 @overload
 def pluggable(
     pluggable_method: None = None,
-    category: str | None = None,
+    category: Union[str, None] = None,
     selector: Literal["first_match"] = "first_match",
     domain: str = "https://plugins.compas.dev/",
 ) -> Callable[[Callable[P, R]], Callable[P, R]]: ...
@@ -356,7 +364,7 @@ def pluggable(
 @overload
 def pluggable(
     pluggable_method: None = None,
-    category: str | None = None,
+    category: Union[str, None] = None,
     *,
     selector: Literal["collect_all"],
     domain: str = "https://plugins.compas.dev/",
@@ -364,8 +372,8 @@ def pluggable(
 
 
 def pluggable(
-    pluggable_method: Callable[P, R] | None = None,
-    category: str | None = None,
+    pluggable_method: Union[Callable[P, R], None] = None,
+    category: Union[str, None] = None,
     selector: Selector = "first_match",
     domain: str = "https://plugins.compas.dev/",
 ) -> Callable[..., Any]:
@@ -406,7 +414,7 @@ def pluggable(
 
     def pluggable_decorator(func: Callable[P, R]) -> Callable[..., Any]:
         @functools.wraps(func)
-        def wrapper(*args: P.args, **kwargs: P.kwargs) -> R | list[R]:
+        def wrapper(*args: P.args, **kwargs: P.kwargs) -> Union[R, list[R]]:
             extension_point = ExtensionPoint(domain, category, func.__name__)
 
             # Select first matching plugin
@@ -447,10 +455,10 @@ def pluggable(
 @overload
 def plugin(
     method: Callable[P, R],
-    category: str | None = None,
-    requires: Sequence[Requirement] | None = None,
+    category: Union[str, None] = None,
+    requires: Union[Sequence[Requirement], None] = None,
     priority: int = 0,
-    pluggable_name: str | None = None,
+    pluggable_name: Union[str, None] = None,
     domain: str = "https://plugins.compas.dev/",
 ) -> Callable[P, R]: ...
 
@@ -458,22 +466,22 @@ def plugin(
 @overload
 def plugin(
     method: None = None,
-    category: str | None = None,
-    requires: Sequence[Requirement] | None = None,
+    category: Union[str, None] = None,
+    requires: Union[Sequence[Requirement], None] = None,
     priority: int = 0,
-    pluggable_name: str | None = None,
+    pluggable_name: Union[str, None] = None,
     domain: str = "https://plugins.compas.dev/",
 ) -> Callable[[Callable[P, R]], Callable[P, R]]: ...
 
 
 def plugin(
-    method: Callable[P, R] | None = None,
-    category: str | None = None,
-    requires: Sequence[Requirement] | None = None,
+    method: Union[Callable[P, R], None] = None,
+    category: Union[str, None] = None,
+    requires: Union[Sequence[Requirement], None] = None,
     priority: int = 0,
-    pluggable_name: str | None = None,
+    pluggable_name: Union[str, None] = None,
     domain: str = "https://plugins.compas.dev/",
-) -> Callable[P, R] | Callable[[Callable[P, R]], Callable[P, R]]:
+) -> Union[Callable[P, R], Callable[[Callable[P, R]], Callable[P, R]]]:
     """Decorator to declare a plugin.
 
     A plugin decorator marks a method as a plugin for a specified `pluggable`

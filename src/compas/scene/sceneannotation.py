@@ -3,9 +3,12 @@ from __future__ import annotations
 from math import isfinite
 from typing import TYPE_CHECKING
 from typing import Any
-from typing import Self
+from typing import Union
 from typing import cast
 from uuid import UUID
+
+from typing_extensions import Self
+from typing_extensions import TypeAlias
 
 from compas.colors import Color
 from compas.data import Data
@@ -20,7 +23,7 @@ if TYPE_CHECKING:
     from .scene import Scene
 
 
-type AnnotationItem = TextAnnotation | ArrowAnnotation | DistanceDimension
+AnnotationItem: TypeAlias = Union[TextAnnotation, ArrowAnnotation, DistanceDimension]
 
 
 class DistanceDimensionLayout(Data):
@@ -69,7 +72,7 @@ class DistanceDimensionLayout(Data):
             raise ValueError("Missing distance-dimension-layout fields: {}.".format(", ".join(sorted(missing))))
         return cls(**data)
 
-    def __init__(self, offset: float = 0.0, plane_normal: Vector | None = None, *, name: str | None = None) -> None:
+    def __init__(self, offset: float = 0.0, plane_normal: Union[Vector, None] = None, *, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         if isinstance(offset, bool) or not isinstance(offset, (int, float)):
             raise TypeError("Distance-dimension-layout offset should be a number.")
@@ -91,7 +94,7 @@ class DistanceDimensionLayout(Data):
         return self._offset
 
     @property
-    def plane_normal(self) -> Vector | None:
+    def plane_normal(self) -> Union[Vector, None]:
         """Return a copy of the optional world-space plane normal."""
         return Vector(self._plane_normal.x, self._plane_normal.y, self._plane_normal.z) if self._plane_normal is not None else None
 
@@ -176,14 +179,14 @@ class DimensionStyle(Data):
 
     def __init__(
         self,
-        color: Color | None = None,
+        color: Union[Color, None] = None,
         line_width: float = 3.0,
         extension_line_width: float = 1.0,
         text_size: float = 12.0,
         arrow_size: float = 12.0,
         label_offset: float = 0.0,
         *,
-        name: str | None = None,
+        name: Union[str, None] = None,
     ) -> None:
         super().__init__(name=name)
         self.color = Color.magenta() if color is None else color
@@ -192,7 +195,7 @@ class DimensionStyle(Data):
         self.text_size = text_size
         self.arrow_size = arrow_size
         self.label_offset = label_offset
-        self._source_style_version: int | None = self.STYLE_SCHEMA_VERSION
+        self._source_style_version: Union[int, None] = self.STYLE_SCHEMA_VERSION
 
     def __eq__(self, other: object) -> bool:
         return isinstance(other, DimensionStyle) and self.__data__ == other.__data__
@@ -345,14 +348,14 @@ class SceneAnnotation(Data):
 
     def __init__(
         self,
-        item: AnnotationItem | None = None,
+        item: Union[AnnotationItem, None] = None,
         *,
-        item_guid: UUID | None = None,
-        name: str | None = None,
+        item_guid: Union[UUID, None] = None,
+        name: Union[str, None] = None,
         show: bool = True,
-        style: DimensionStyle | None = None,
-        layout: DistanceDimensionLayout | None = None,
-        label_background: Color | None = None,
+        style: Union[DimensionStyle, None] = None,
+        layout: Union[DistanceDimensionLayout, None] = None,
+        label_background: Union[Color, None] = None,
         label_background_padding: float = 2.0,
     ) -> None:
         if item is None and item_guid is None:
@@ -380,8 +383,8 @@ class SceneAnnotation(Data):
         super().__init__(name=name or getattr(item, "name", None))
         self._item_guid = item.guid if item is not None else cast(UUID, item_guid)
         self._item = item
-        self._scene: Scene | None = None
-        self._source_entry_version: int | None = self.ENTRY_SCHEMA_VERSION
+        self._scene: Union[Scene, None] = None
+        self._source_entry_version: Union[int, None] = self.ENTRY_SCHEMA_VERSION
         self.show = show
         self.style = style
         self.layout = layout
@@ -411,7 +414,7 @@ class SceneAnnotation(Data):
         return self._item
 
     @property
-    def scene(self) -> Scene | None:
+    def scene(self) -> Union[Scene, None]:
         """Return the owning scene, or `None` while detached."""
         return self._scene
 
@@ -427,17 +430,17 @@ class SceneAnnotation(Data):
         self._show = value
 
     @property
-    def style(self) -> DimensionStyle | None:
+    def style(self) -> Union[DimensionStyle, None]:
         """Return the optional distance-dimension style."""
         return self._style
 
     @style.setter
-    def style(self, value: DimensionStyle | None) -> None:
+    def style(self, value: Union[DimensionStyle, None]) -> None:
         if value is not None and not isinstance(value, DimensionStyle):
             raise TypeError("Scene-annotation style should be a DimensionStyle or None.")
         item = self._item
         if item is None and self.scene is not None:
-            item = cast(AnnotationItem | None, self.scene.item_store.get(self.item_guid))
+            item = cast(Union[AnnotationItem, None], self.scene.item_store.get(self.item_guid))
         if item is not None:
             if isinstance(item, DistanceDimension) and value is None:
                 value = DimensionStyle()
@@ -445,12 +448,12 @@ class SceneAnnotation(Data):
         self._style = value
 
     @property
-    def label_background(self) -> Color | None:
+    def label_background(self) -> Union[Color, None]:
         """Return the optional label-background color."""
         return self._label_background
 
     @label_background.setter
-    def label_background(self, value: Color | None) -> None:
+    def label_background(self, value: Union[Color, None]) -> None:
         if value is not None and not isinstance(value, Color):
             raise TypeError("Scene-annotation label background should be a Color or None.")
         item = self._bound_item()
@@ -459,12 +462,12 @@ class SceneAnnotation(Data):
         self._label_background = value
 
     @property
-    def layout(self) -> DistanceDimensionLayout | None:
+    def layout(self) -> Union[DistanceDimensionLayout, None]:
         """Return the optional distance-dimension world-space layout."""
         return self._layout
 
     @layout.setter
-    def layout(self, value: DistanceDimensionLayout | None) -> None:
+    def layout(self, value: Union[DistanceDimensionLayout, None]) -> None:
         if value is not None and not isinstance(value, DistanceDimensionLayout):
             raise TypeError("Scene-annotation layout should be a DistanceDimensionLayout or None.")
         item = self._bound_item()
@@ -487,15 +490,15 @@ class SceneAnnotation(Data):
             raise ValueError("ArrowAnnotation entries require the default label background padding of 2.0.")
         self._label_background_padding = padding
 
-    def _bound_item(self) -> AnnotationItem | None:
+    def _bound_item(self) -> Union[AnnotationItem, None]:
         """Return the directly or scene-bound item without raising."""
         if self._item is not None:
             return self._item
         if self.scene is not None:
-            return cast(AnnotationItem | None, self.scene.item_store.get(self.item_guid))
+            return cast(Union[AnnotationItem, None], self.scene.item_store.get(self.item_guid))
         return None
 
-    def draw(self, context: str | None = None, runtime: object | None = None) -> list[object]:
+    def draw(self, context: Union[str, None] = None, runtime: Union[object, None] = None) -> list[object]:
         """Draw this entry through its owning scene context.
 
         Parameters
@@ -521,7 +524,7 @@ class SceneAnnotation(Data):
             raise ValueError("The scene annotation does not belong to a scene.")
         return self.scene.draw_annotation(self, context=context, runtime=runtime)
 
-    def clear(self, context: str | None = None, runtime: object | None = None) -> None:
+    def clear(self, context: Union[str, None] = None, runtime: Union[object, None] = None) -> None:
         """Clear this entry's transient resources through its owning scene.
 
         Parameters
@@ -571,17 +574,17 @@ def _nonnegative_float(value: float, field: str) -> float:
     return result
 
 
-def _validate_item_style(item: AnnotationItem, style: DimensionStyle | None) -> None:
+def _validate_item_style(item: AnnotationItem, style: Union[DimensionStyle, None]) -> None:
     if style is not None and not isinstance(item, DistanceDimension):
         raise ValueError("DimensionStyle is supported only for DistanceDimension entries.")
 
 
-def _validate_item_layout(item: AnnotationItem, layout: DistanceDimensionLayout | None) -> None:
+def _validate_item_layout(item: AnnotationItem, layout: Union[DistanceDimensionLayout, None]) -> None:
     if layout is not None and not isinstance(item, DistanceDimension):
         raise ValueError("DistanceDimensionLayout is supported only for DistanceDimension entries.")
 
 
-def _validate_item_label_background(item: AnnotationItem, background: Color | None, padding: float) -> None:
+def _validate_item_label_background(item: AnnotationItem, background: Union[Color, None], padding: float) -> None:
     if background is not None and not isinstance(background, Color):
         raise TypeError("Scene-annotation label background should be a Color or None.")
     resolved_padding = _nonnegative_float(padding, "label background padding")

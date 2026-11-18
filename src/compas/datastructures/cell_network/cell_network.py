@@ -7,8 +7,10 @@ from collections.abc import Sequence
 from random import sample
 from typing import Any
 from typing import Literal
-from typing import Self
+from typing import Union
 from typing import overload
+
+from typing_extensions import Self
 
 from compas.datastructures import Graph
 from compas.datastructures import Mesh
@@ -183,11 +185,11 @@ class CellNetwork(Datastructure):
 
     def __init__(
         self,
-        default_vertex_attributes: AttributeDict | None = None,
-        default_edge_attributes: AttributeDict | None = None,
-        default_face_attributes: AttributeDict | None = None,
-        default_cell_attributes: AttributeDict | None = None,
-        name: str | None = None,
+        default_vertex_attributes: Union[AttributeDict, None] = None,
+        default_edge_attributes: Union[AttributeDict, None] = None,
+        default_face_attributes: Union[AttributeDict, None] = None,
+        default_cell_attributes: Union[AttributeDict, None] = None,
+        name: Union[str, None] = None,
         **kwargs: Any,
     ) -> None:
         super().__init__(kwargs, name=name)
@@ -197,7 +199,7 @@ class CellNetwork(Datastructure):
         self._vertex: dict[Vertex, AttributeDict] = {}
         self._edge: dict[Vertex, dict[Vertex, AttributeDict]] = {}
         self._face: dict[Face, list[Vertex]] = {}
-        self._plane: dict[Vertex, dict[Vertex, dict[Face, Cell | None]]] = {}
+        self._plane: dict[Vertex, dict[Vertex, dict[Face, Union[Cell, None]]]] = {}
         self._cell: dict[Cell, dict[Vertex, dict[Vertex, Face]]] = {}
         self._edge_data: dict[Edge, AttributeDict] = {}
         self._face_data: dict[Face, AttributeDict] = {}
@@ -229,7 +231,7 @@ class CellNetwork(Datastructure):
     # --------------------------------------------------------------------------
 
     @classmethod
-    def from_obj(cls, filepath: Any, precision: int | None = None) -> Self:
+    def from_obj(cls, filepath: Any, precision: Union[int, None] = None) -> Self:
         """Construct a cell network object from the data described in an OBJ file.
 
         Parameters
@@ -446,7 +448,7 @@ class CellNetwork(Datastructure):
         """
         return dict(enumerate(self.vertices()))
 
-    def vertex_gkey(self, precision: int | None = None) -> dict[Vertex, str]:
+    def vertex_gkey(self, precision: Union[int, None] = None) -> dict[Vertex, str]:
         """Returns a dictionary that maps vertex identifiers to the corresponding *geometric key* up to a certain precision.
 
         Parameters
@@ -469,7 +471,7 @@ class CellNetwork(Datastructure):
         xyz = self.vertex_coordinates
         return {vertex: gkey(xyz(vertex), precision) for vertex in self.vertices()}
 
-    def gkey_vertex(self, precision: int | None = None) -> dict[str, Vertex]:
+    def gkey_vertex(self, precision: Union[int, None] = None) -> dict[str, Vertex]:
         """Returns a dictionary that maps *geometric keys* of a certain precision to the corresponding vertex identifiers.
 
         Parameters
@@ -498,8 +500,8 @@ class CellNetwork(Datastructure):
 
     def add_vertex(
         self,
-        key: Vertex | None = None,
-        attr_dict: Mapping[str, Any] | None = None,
+        key: Union[Vertex, None] = None,
+        attr_dict: Union[Mapping[str, Any], None] = None,
         **kwattr: Any,
     ) -> Vertex:
         """Add a vertex and specify its attributes.
@@ -546,7 +548,7 @@ class CellNetwork(Datastructure):
         self,
         u: Vertex,
         v: Vertex,
-        attr_dict: Mapping[str, Any] | None = None,
+        attr_dict: Union[Mapping[str, Any], None] = None,
         **kwattr: Any,
     ) -> Edge:
         """Add an edge and specify its attributes.
@@ -604,8 +606,8 @@ class CellNetwork(Datastructure):
     def add_face(
         self,
         vertices: Sequence[Vertex],
-        fkey: Face | None = None,
-        attr_dict: Mapping[str, Any] | None = None,
+        fkey: Union[Face, None] = None,
+        attr_dict: Union[Mapping[str, Any], None] = None,
         **kwattr: Any,
     ) -> Face:
         """Add a face to the cell network.
@@ -697,8 +699,8 @@ class CellNetwork(Datastructure):
     def add_cell(
         self,
         faces: Iterable[Face],
-        ckey: Cell | None = None,
-        attr_dict: Mapping[str, Any] | None = None,
+        ckey: Union[Cell, None] = None,
+        attr_dict: Union[Mapping[str, Any], None] = None,
         **kwattr: Any,
     ) -> Cell:
         """Add a cell to the cell network object.
@@ -1128,7 +1130,7 @@ class CellNetwork(Datastructure):
     def vertices(self, data: Literal[True]) -> Iterator[tuple[Vertex, VertexAttributeView]]: ...
 
     @overload
-    def vertices(self, data: bool) -> Iterator[Vertex | tuple[Vertex, VertexAttributeView]]: ...
+    def vertices(self, data: bool) -> Iterator[Union[Vertex, tuple[Vertex, VertexAttributeView]]]: ...
 
     def vertices(self, data: bool = False) -> Iterator[Any]:
         """Iterate over the vertices of the cell network.
@@ -1159,7 +1161,7 @@ class CellNetwork(Datastructure):
     @overload
     def vertices_where(
         self,
-        conditions: Mapping[str, Any] | None = None,
+        conditions: Union[Mapping[str, Any], None] = None,
         data: Literal[False] = False,
         **kwargs: Any,
     ) -> Iterator[Vertex]: ...
@@ -1167,7 +1169,7 @@ class CellNetwork(Datastructure):
     @overload
     def vertices_where(
         self,
-        conditions: Mapping[str, Any] | None,
+        conditions: Union[Mapping[str, Any], None],
         data: Literal[True],
         **kwargs: Any,
     ) -> Iterator[tuple[Vertex, VertexAttributeView]]: ...
@@ -1183,14 +1185,14 @@ class CellNetwork(Datastructure):
     @overload
     def vertices_where(
         self,
-        conditions: Mapping[str, Any] | None,
+        conditions: Union[Mapping[str, Any], None],
         data: bool,
         **kwargs: Any,
-    ) -> Iterator[Vertex | tuple[Vertex, VertexAttributeView]]: ...
+    ) -> Iterator[Union[Vertex, tuple[Vertex, VertexAttributeView]]]: ...
 
     def vertices_where(
         self,
-        conditions: Mapping[str, Any] | None = None,
+        conditions: Union[Mapping[str, Any], None] = None,
         data: bool = False,
         **kwargs: Any,
     ) -> Iterator[Any]:
@@ -1296,7 +1298,7 @@ class CellNetwork(Datastructure):
         self,
         predicate: Callable[[Vertex, VertexAttributeView], bool],
         data: bool,
-    ) -> Iterator[Vertex | tuple[Vertex, VertexAttributeView]]: ...
+    ) -> Iterator[Union[Vertex, tuple[Vertex, VertexAttributeView]]]: ...
 
     def vertices_where_predicate(
         self,
@@ -1339,7 +1341,7 @@ class CellNetwork(Datastructure):
 
     def update_default_vertex_attributes(
         self,
-        attr_dict: Mapping[str, Any] | None = None,
+        attr_dict: Union[Mapping[str, Any], None] = None,
         **kwattr: Any,
     ) -> None:
         """Update the default vertex attributes.
@@ -1463,8 +1465,8 @@ class CellNetwork(Datastructure):
     def vertex_attributes(
         self,
         vertex: Vertex,
-        names: Sequence[str] | None = None,
-        values: Sequence[Any] | None = None,
+        names: Union[Sequence[str], None] = None,
+        values: Union[Sequence[Any], None] = None,
     ) -> Any:
         """Get or set multiple attributes of a vertex.
 
@@ -1523,7 +1525,7 @@ class CellNetwork(Datastructure):
         self,
         name: str,
         *,
-        keys: Iterable[Vertex] | None = None,
+        keys: Union[Iterable[Vertex], None] = None,
     ) -> list[Any]: ...
 
     @overload
@@ -1531,15 +1533,15 @@ class CellNetwork(Datastructure):
         self,
         name: str,
         value: Any,
-        keys: Iterable[Vertex] | None = None,
+        keys: Union[Iterable[Vertex], None] = None,
     ) -> None: ...
 
     def vertices_attribute(
         self,
         name: str,
         value: Any = _MISSING,
-        keys: Iterable[Vertex] | None = None,
-    ) -> list[Any] | None:
+        keys: Union[Iterable[Vertex], None] = None,
+    ) -> Union[list[Any], None]:
         """Get or set an attribute of multiple vertices.
 
         Parameters
@@ -1582,7 +1584,7 @@ class CellNetwork(Datastructure):
         self,
         names: None = None,
         values: None = None,
-        keys: Iterable[Vertex] | None = None,
+        keys: Union[Iterable[Vertex], None] = None,
     ) -> list[VertexAttributeView]: ...
 
     @overload
@@ -1590,7 +1592,7 @@ class CellNetwork(Datastructure):
         self,
         names: Sequence[str],
         values: None = None,
-        keys: Iterable[Vertex] | None = None,
+        keys: Union[Iterable[Vertex], None] = None,
     ) -> list[list[Any]]: ...
 
     @overload
@@ -1598,7 +1600,7 @@ class CellNetwork(Datastructure):
         self,
         names: Sequence[str],
         values: Sequence[Any],
-        keys: Iterable[Vertex] | None = None,
+        keys: Union[Iterable[Vertex], None] = None,
     ) -> None: ...
 
     @overload
@@ -1606,15 +1608,15 @@ class CellNetwork(Datastructure):
         self,
         names: None,
         values: Sequence[Any],
-        keys: Iterable[Vertex] | None = None,
+        keys: Union[Iterable[Vertex], None] = None,
     ) -> None: ...
 
     def vertices_attributes(
         self,
-        names: Sequence[str] | None = None,
-        values: Sequence[Any] | None = None,
-        keys: Iterable[Vertex] | None = None,
-    ) -> list[Any] | None:
+        names: Union[Sequence[str], None] = None,
+        values: Union[Sequence[Any], None] = None,
+        keys: Union[Iterable[Vertex], None] = None,
+    ) -> Union[list[Any], None]:
         """Get or set multiple attributes of multiple vertices.
 
         Parameters
@@ -1935,7 +1937,7 @@ class CellNetwork(Datastructure):
     def edges(self, data: Literal[True]) -> Iterator[tuple[Edge, EdgeAttributeView]]: ...
 
     @overload
-    def edges(self, data: bool) -> Iterator[Edge | tuple[Edge, EdgeAttributeView]]: ...
+    def edges(self, data: bool) -> Iterator[Union[Edge, tuple[Edge, EdgeAttributeView]]]: ...
 
     def edges(self, data: bool = False) -> Iterator[Any]:
         """Iterate over the edges of the cell network.
@@ -1968,7 +1970,7 @@ class CellNetwork(Datastructure):
     @overload
     def edges_where(
         self,
-        conditions: Mapping[str, Any] | None = None,
+        conditions: Union[Mapping[str, Any], None] = None,
         data: Literal[False] = False,
         **kwargs: Any,
     ) -> Iterator[Edge]: ...
@@ -1976,7 +1978,7 @@ class CellNetwork(Datastructure):
     @overload
     def edges_where(
         self,
-        conditions: Mapping[str, Any] | None,
+        conditions: Union[Mapping[str, Any], None],
         data: Literal[True],
         **kwargs: Any,
     ) -> Iterator[tuple[Edge, EdgeAttributeView]]: ...
@@ -1992,14 +1994,14 @@ class CellNetwork(Datastructure):
     @overload
     def edges_where(
         self,
-        conditions: Mapping[str, Any] | None,
+        conditions: Union[Mapping[str, Any], None],
         data: bool,
         **kwargs: Any,
-    ) -> Iterator[Edge | tuple[Edge, EdgeAttributeView]]: ...
+    ) -> Iterator[Union[Edge, tuple[Edge, EdgeAttributeView]]]: ...
 
     def edges_where(
         self,
-        conditions: Mapping[str, Any] | None = None,
+        conditions: Union[Mapping[str, Any], None] = None,
         data: bool = False,
         **kwargs: Any,
     ) -> Iterator[Any]:
@@ -2087,7 +2089,7 @@ class CellNetwork(Datastructure):
         self,
         predicate: Callable[[Edge, EdgeAttributeView], bool],
         data: bool,
-    ) -> Iterator[Edge | tuple[Edge, EdgeAttributeView]]: ...
+    ) -> Iterator[Union[Edge, tuple[Edge, EdgeAttributeView]]]: ...
 
     def edges_where_predicate(
         self,
@@ -2130,7 +2132,7 @@ class CellNetwork(Datastructure):
 
     def update_default_edge_attributes(
         self,
-        attr_dict: Mapping[str, Any] | None = None,
+        attr_dict: Union[Mapping[str, Any], None] = None,
         **kwattr: Any,
     ) -> None:
         """Update the default edge attributes.
@@ -2256,8 +2258,8 @@ class CellNetwork(Datastructure):
     def edge_attributes(
         self,
         edge: Edge,
-        names: Sequence[str] | None = None,
-        values: Sequence[Any] | None = None,
+        names: Union[Sequence[str], None] = None,
+        values: Union[Sequence[Any], None] = None,
     ) -> Any:
         """Get or set multiple attributes of an edge.
 
@@ -2310,7 +2312,7 @@ class CellNetwork(Datastructure):
         self,
         name: str,
         *,
-        edges: Iterable[Edge] | None = None,
+        edges: Union[Iterable[Edge], None] = None,
     ) -> list[Any]: ...
 
     @overload
@@ -2318,15 +2320,15 @@ class CellNetwork(Datastructure):
         self,
         name: str,
         value: Any,
-        edges: Iterable[Edge] | None = None,
+        edges: Union[Iterable[Edge], None] = None,
     ) -> None: ...
 
     def edges_attribute(
         self,
         name: str,
         value: Any = _MISSING,
-        edges: Iterable[Edge] | None = None,
-    ) -> list[Any] | None:
+        edges: Union[Iterable[Edge], None] = None,
+    ) -> Union[list[Any], None]:
         """Get or set an attribute of multiple edges.
 
         Parameters
@@ -2369,7 +2371,7 @@ class CellNetwork(Datastructure):
         self,
         names: None = None,
         values: None = None,
-        edges: Iterable[Edge] | None = None,
+        edges: Union[Iterable[Edge], None] = None,
     ) -> list[EdgeAttributeView]: ...
 
     @overload
@@ -2377,7 +2379,7 @@ class CellNetwork(Datastructure):
         self,
         names: Sequence[str],
         values: None = None,
-        edges: Iterable[Edge] | None = None,
+        edges: Union[Iterable[Edge], None] = None,
     ) -> list[list[Any]]: ...
 
     @overload
@@ -2385,7 +2387,7 @@ class CellNetwork(Datastructure):
         self,
         names: Sequence[str],
         values: Sequence[Any],
-        edges: Iterable[Edge] | None = None,
+        edges: Union[Iterable[Edge], None] = None,
     ) -> None: ...
 
     @overload
@@ -2393,15 +2395,15 @@ class CellNetwork(Datastructure):
         self,
         names: None,
         values: Sequence[Any],
-        edges: Iterable[Edge] | None = None,
+        edges: Union[Iterable[Edge], None] = None,
     ) -> None: ...
 
     def edges_attributes(
         self,
-        names: Sequence[str] | None = None,
-        values: Sequence[Any] | None = None,
-        edges: Iterable[Edge] | None = None,
-    ) -> list[Any] | None:
+        names: Union[Sequence[str], None] = None,
+        values: Union[Sequence[Any], None] = None,
+        edges: Union[Iterable[Edge], None] = None,
+    ) -> Union[list[Any], None]:
         """Get or set multiple attributes of multiple edges.
 
         Parameters
@@ -2730,7 +2732,7 @@ class CellNetwork(Datastructure):
     def faces(self, data: Literal[True]) -> Iterator[tuple[Face, FaceAttributeView]]: ...
 
     @overload
-    def faces(self, data: bool) -> Iterator[Face | tuple[Face, FaceAttributeView]]: ...
+    def faces(self, data: bool) -> Iterator[Union[Face, tuple[Face, FaceAttributeView]]]: ...
 
     def faces(self, data: bool = False) -> Iterator[Any]:
         """Iterate over the faces of the cell network.
@@ -2761,7 +2763,7 @@ class CellNetwork(Datastructure):
     @overload
     def faces_where(
         self,
-        conditions: Mapping[str, Any] | None = None,
+        conditions: Union[Mapping[str, Any], None] = None,
         data: Literal[False] = False,
         **kwargs: Any,
     ) -> Iterator[Face]: ...
@@ -2769,7 +2771,7 @@ class CellNetwork(Datastructure):
     @overload
     def faces_where(
         self,
-        conditions: Mapping[str, Any] | None,
+        conditions: Union[Mapping[str, Any], None],
         data: Literal[True],
         **kwargs: Any,
     ) -> Iterator[tuple[Face, FaceAttributeView]]: ...
@@ -2785,14 +2787,14 @@ class CellNetwork(Datastructure):
     @overload
     def faces_where(
         self,
-        conditions: Mapping[str, Any] | None,
+        conditions: Union[Mapping[str, Any], None],
         data: bool,
         **kwargs: Any,
-    ) -> Iterator[Face | tuple[Face, FaceAttributeView]]: ...
+    ) -> Iterator[Union[Face, tuple[Face, FaceAttributeView]]]: ...
 
     def faces_where(
         self,
-        conditions: Mapping[str, Any] | None = None,
+        conditions: Union[Mapping[str, Any], None] = None,
         data: bool = False,
         **kwargs: Any,
     ) -> Iterator[Any]:
@@ -2880,7 +2882,7 @@ class CellNetwork(Datastructure):
         self,
         predicate: Callable[[Face, FaceAttributeView], bool],
         data: bool,
-    ) -> Iterator[Face | tuple[Face, FaceAttributeView]]: ...
+    ) -> Iterator[Union[Face, tuple[Face, FaceAttributeView]]]: ...
 
     def faces_where_predicate(
         self,
@@ -2923,7 +2925,7 @@ class CellNetwork(Datastructure):
 
     def update_default_face_attributes(
         self,
-        attr_dict: Mapping[str, Any] | None = None,
+        attr_dict: Union[Mapping[str, Any], None] = None,
         **kwattr: Any,
     ) -> None:
         """Update the default face attributes.
@@ -3052,8 +3054,8 @@ class CellNetwork(Datastructure):
     def face_attributes(
         self,
         face: Face,
-        names: Sequence[str] | None = None,
-        values: Sequence[Any] | None = None,
+        names: Union[Sequence[str], None] = None,
+        values: Union[Sequence[Any], None] = None,
     ) -> Any:
         """Get or set multiple attributes of a face.
 
@@ -3110,7 +3112,7 @@ class CellNetwork(Datastructure):
         self,
         name: str,
         *,
-        faces: Iterable[Face] | None = None,
+        faces: Union[Iterable[Face], None] = None,
     ) -> list[Any]: ...
 
     @overload
@@ -3118,15 +3120,15 @@ class CellNetwork(Datastructure):
         self,
         name: str,
         value: Any,
-        faces: Iterable[Face] | None = None,
+        faces: Union[Iterable[Face], None] = None,
     ) -> None: ...
 
     def faces_attribute(
         self,
         name: str,
         value: Any = _MISSING,
-        faces: Iterable[Face] | None = None,
-    ) -> list[Any] | None:
+        faces: Union[Iterable[Face], None] = None,
+    ) -> Union[list[Any], None]:
         """Get or set an attribute of multiple faces.
 
         Parameters
@@ -3169,7 +3171,7 @@ class CellNetwork(Datastructure):
         self,
         names: None = None,
         values: None = None,
-        faces: Iterable[Face] | None = None,
+        faces: Union[Iterable[Face], None] = None,
     ) -> list[FaceAttributeView]: ...
 
     @overload
@@ -3177,7 +3179,7 @@ class CellNetwork(Datastructure):
         self,
         names: Sequence[str],
         values: None = None,
-        faces: Iterable[Face] | None = None,
+        faces: Union[Iterable[Face], None] = None,
     ) -> list[list[Any]]: ...
 
     @overload
@@ -3185,7 +3187,7 @@ class CellNetwork(Datastructure):
         self,
         names: Sequence[str],
         values: Sequence[Any],
-        faces: Iterable[Face] | None = None,
+        faces: Union[Iterable[Face], None] = None,
     ) -> None: ...
 
     @overload
@@ -3193,15 +3195,15 @@ class CellNetwork(Datastructure):
         self,
         names: None,
         values: Sequence[Any],
-        faces: Iterable[Face] | None = None,
+        faces: Union[Iterable[Face], None] = None,
     ) -> None: ...
 
     def faces_attributes(
         self,
-        names: Sequence[str] | None = None,
-        values: Sequence[Any] | None = None,
-        faces: Iterable[Face] | None = None,
-    ) -> list[Any] | None:
+        names: Union[Sequence[str], None] = None,
+        values: Union[Sequence[Any], None] = None,
+        faces: Union[Iterable[Face], None] = None,
+    ) -> Union[list[Any], None]:
         """Get or set multiple attributes of multiple faces.
 
         Parameters
@@ -3619,7 +3621,7 @@ class CellNetwork(Datastructure):
     def cells(self, data: Literal[True]) -> Iterator[tuple[Cell, CellAttributeView]]: ...
 
     @overload
-    def cells(self, data: bool) -> Iterator[Cell | tuple[Cell, CellAttributeView]]: ...
+    def cells(self, data: bool) -> Iterator[Union[Cell, tuple[Cell, CellAttributeView]]]: ...
 
     def cells(self, data: bool = False) -> Iterator[Any]:
         """Iterate over the cells of the cell network.
@@ -3650,7 +3652,7 @@ class CellNetwork(Datastructure):
     @overload
     def cells_where(
         self,
-        conditions: Mapping[str, Any] | None = None,
+        conditions: Union[Mapping[str, Any], None] = None,
         data: Literal[False] = False,
         **kwargs: Any,
     ) -> Iterator[Cell]: ...
@@ -3658,7 +3660,7 @@ class CellNetwork(Datastructure):
     @overload
     def cells_where(
         self,
-        conditions: Mapping[str, Any] | None,
+        conditions: Union[Mapping[str, Any], None],
         data: Literal[True],
         **kwargs: Any,
     ) -> Iterator[tuple[Cell, CellAttributeView]]: ...
@@ -3674,14 +3676,14 @@ class CellNetwork(Datastructure):
     @overload
     def cells_where(
         self,
-        conditions: Mapping[str, Any] | None,
+        conditions: Union[Mapping[str, Any], None],
         data: bool,
         **kwargs: Any,
-    ) -> Iterator[Cell | tuple[Cell, CellAttributeView]]: ...
+    ) -> Iterator[Union[Cell, tuple[Cell, CellAttributeView]]]: ...
 
     def cells_where(
         self,
-        conditions: Mapping[str, Any] | None = None,
+        conditions: Union[Mapping[str, Any], None] = None,
         data: bool = False,
         **kwargs: Any,
     ) -> Iterator[Any]:
@@ -3769,7 +3771,7 @@ class CellNetwork(Datastructure):
         self,
         predicate: Callable[[Cell, CellAttributeView], bool],
         data: bool,
-    ) -> Iterator[Cell | tuple[Cell, CellAttributeView]]: ...
+    ) -> Iterator[Union[Cell, tuple[Cell, CellAttributeView]]]: ...
 
     def cells_where_predicate(
         self,
@@ -3812,7 +3814,7 @@ class CellNetwork(Datastructure):
 
     def update_default_cell_attributes(
         self,
-        attr_dict: Mapping[str, Any] | None = None,
+        attr_dict: Union[Mapping[str, Any], None] = None,
         **kwattr: Any,
     ) -> None:
         """Update the default cell attributes.
@@ -3940,8 +3942,8 @@ class CellNetwork(Datastructure):
     def cell_attributes(
         self,
         cell: Cell,
-        names: Sequence[str] | None = None,
-        values: Sequence[Any] | None = None,
+        names: Union[Sequence[str], None] = None,
+        values: Union[Sequence[Any], None] = None,
     ) -> Any:
         """Get or set multiple attributes of a cell.
 
@@ -3995,7 +3997,7 @@ class CellNetwork(Datastructure):
         self,
         name: str,
         *,
-        cells: Iterable[Cell] | None = None,
+        cells: Union[Iterable[Cell], None] = None,
     ) -> list[Any]: ...
 
     @overload
@@ -4003,15 +4005,15 @@ class CellNetwork(Datastructure):
         self,
         name: str,
         value: Any,
-        cells: Iterable[Cell] | None = None,
+        cells: Union[Iterable[Cell], None] = None,
     ) -> None: ...
 
     def cells_attribute(
         self,
         name: str,
         value: Any = _MISSING,
-        cells: Iterable[Cell] | None = None,
-    ) -> list[Any] | None:
+        cells: Union[Iterable[Cell], None] = None,
+    ) -> Union[list[Any], None]:
         """Get or set an attribute of multiple cells.
 
         Parameters
@@ -4053,7 +4055,7 @@ class CellNetwork(Datastructure):
         self,
         names: None = None,
         values: None = None,
-        cells: Iterable[Cell] | None = None,
+        cells: Union[Iterable[Cell], None] = None,
     ) -> list[CellAttributeView]: ...
 
     @overload
@@ -4061,7 +4063,7 @@ class CellNetwork(Datastructure):
         self,
         names: Sequence[str],
         values: None = None,
-        cells: Iterable[Cell] | None = None,
+        cells: Union[Iterable[Cell], None] = None,
     ) -> list[list[Any]]: ...
 
     @overload
@@ -4069,7 +4071,7 @@ class CellNetwork(Datastructure):
         self,
         names: Sequence[str],
         values: Sequence[Any],
-        cells: Iterable[Cell] | None = None,
+        cells: Union[Iterable[Cell], None] = None,
     ) -> None: ...
 
     @overload
@@ -4077,15 +4079,15 @@ class CellNetwork(Datastructure):
         self,
         names: None,
         values: Sequence[Any],
-        cells: Iterable[Cell] | None = None,
+        cells: Union[Iterable[Cell], None] = None,
     ) -> None: ...
 
     def cells_attributes(
         self,
-        names: Sequence[str] | None = None,
-        values: Sequence[Any] | None = None,
-        cells: Iterable[Cell] | None = None,
-    ) -> list[Any] | None:
+        names: Union[Sequence[str], None] = None,
+        values: Union[Sequence[Any], None] = None,
+        cells: Union[Iterable[Cell], None] = None,
+    ) -> Union[list[Any], None]:
         """Get or set multiple attributes of multiple cells.
 
         Parameters
@@ -4674,7 +4676,7 @@ class CellNetwork(Datastructure):
     # Private helpers
     # --------------------------------------------------------------------------
 
-    def _faces_to_unified_mesh(self, faces: Iterable[Face]) -> Mesh | None:
+    def _faces_to_unified_mesh(self, faces: Iterable[Face]) -> Union[Mesh, None]:
         faces = list(set(faces))
         for face in faces:
             if face not in self._face:

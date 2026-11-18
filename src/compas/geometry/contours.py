@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
+from typing import Union
 
 from compas.typing import PointsLike
 
@@ -110,7 +111,7 @@ def _contours_from_grid(x: "NDArray", y: "NDArray", values: "NDArray", level: fl
 def scalarfield_contours(
     xy: PointsLike,
     s: Sequence[float],
-    levels: int | Sequence[float] = 50,
+    levels: Union[int, Sequence[float]] = 50,
     density: int = 100,
 ) -> tuple[list[float], list[list[list[list[float]]]]]:
     """Compute contour lines of a scalar field sampled at scattered XY points.

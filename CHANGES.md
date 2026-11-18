@@ -13,7 +13,7 @@
 
 ## Tolerance
 
-- Modernized `Tolerance` with Python 3.12 annotations and MkDocs-compatible
+- Modernized `Tolerance` with type annotations and MkDocs-compatible
   documentation, including its public properties and context manager.
 - Explicit zero tolerance values now remain valid settings and overrides;
   omitted values alone fall back to the configured defaults.
@@ -136,7 +136,7 @@
 - Aligned `Rotation.from_euler_angles` with the base constructor contract,
   including its optional rotation point, and now use the shared `Data.copy`
   implementation for transformation copies.
-- Added complete Python 3.12 annotations and MkDocs-compatible docstrings to
+- Added complete type annotations and MkDocs-compatible docstrings to
   the transformation classes, including subclass-preserving factory return
   types and documented computed properties.
 - Replaced mutable rotation-point defaults with immutable coordinate tuples,
@@ -203,17 +203,31 @@
   user guide to Markdown, generated API reference pages with mkdocstrings, and
   consolidated images, JavaScript, and runnable example sources under
   `docs/assets`.
-- Raised the minimum Python version to 3.12 and migrated annotations to built-in
-  generics and PEP 604 unions. Removed the remaining Python 2 and IronPython
-  flags, branches, filesystem fallbacks, test skips, and .NET exception shim,
-  and replaced legacy explicit-class `super()` calls with zero-argument
-  `super()`.
+- Raised the minimum Python version to 3.9 and migrated annotations to built-in
+  generics, `typing.Union`, and `TypeAlias` declarations. Newer typing
+  features such as `Self`, `TypeAlias`, `ParamSpec`, and `TypeGuard` are
+  imported from `typing_extensions`. Removed the remaining Python 2 and
+  IronPython flags, branches, filesystem fallbacks, test skips, and .NET
+  exception shim, and replaced legacy explicit-class `super()` calls with
+  zero-argument `super()`.
+- Kept the core package on Python 3.9 and newer because Rhino 8 and
+  Grasshopper embed CPython 3.9 and Blender 4.2 to 5.0 embed CPython 3.11.
+  The migration initially targeted Python 3.12 and PEP 604 unions, PEP 695
+  type parameters, and `type` statements; these were converted back to
+  3.9-compatible syntax. See decision 001 of the compas_framework
+  typing-alignment initiative. Other COMPAS 3 packages may require a newer
+  Python version.
+- Plugin discovery uses the `importlib_metadata` backport on Python 3.9 for
+  entry-point group selection.
+- Pyright checks the core package against Python 3.9. The static typing
+  fixtures run only on Python 3.10 and newer, because the NumPy type stubs
+  available for Python 3.9 do not satisfy them.
 
 ## Colors
 
-- Modernized `Color`, `ColorDict`, and `ColorMap` for Python 3.12 with
-  subclass-preserving constructors, explicit input and mapping types, and
-  MkDocs-compatible documentation.
+- Modernized `Color`, `ColorDict`, and `ColorMap` with subclass-preserving
+  constructors, explicit input and mapping types, and MkDocs-compatible
+  documentation.
 - Consolidated color coercion for `Color` objects, RGB1 and RGB255 sequences,
   hexadecimal strings, CSS color names, and `None`. Invalid component counts
   now raise `ColorError` instead of being accepted ambiguously.
@@ -271,7 +285,7 @@
 
 ## Geometry offsets
 
-- Added Python 3.12 annotations and MkDocs-compatible documentation throughout
+- Added type annotations and MkDocs-compatible documentation throughout
   the line, polygon, and polyline offset utilities. Replaced mutable normal
   defaults with immutable coordinate tuples and corrected the documented
   distance parameter and polygon closure behavior.
@@ -343,7 +357,7 @@
 
 ## Quaternion
 
-- Modernized `Quaternion` with Python 3.12 annotations and MkDocs-compatible
+- Modernized `Quaternion` with type annotations and MkDocs-compatible
   documentation for its construction, properties, operators, and methods.
 - Preserved subclasses across multiplication, alternative constructors,
   unitization, canonization, conjugation, and spherical interpolation.
@@ -433,7 +447,7 @@
   `bbox_numpy` module, added the canonical `oriented_bounding_box_xy()` entry
   point, and made NumPy and SciPy imports local to numerical calls. Internal
   minimum-box helpers are now private.
-- Added Python 3.12 annotations and MkDocs-compatible documentation to the raw
+- Added type annotations and MkDocs-compatible documentation to the raw
   bounding-box functions, including precise overloads for the private helpers.
 - Standardized computed geometric measurements as methods. `area()`,
   `volume()`, and `centroid()` now use the same call syntax across geometry,
@@ -445,7 +459,7 @@
 
 ## Iteration utilities
 
-- Added Python 3.12 generic annotations and MkDocs-compatible documentation to
+- Added generic type annotations and MkDocs-compatible documentation to
   the iteration utilities. `iterable_like` now uses overloads so callers that
   provide a fill value get a non-optional iterator result.
 - Removed the obsolete Python 2 `izip_longest` fallback and commented-out random
@@ -679,7 +693,7 @@
 - Added separated reader, container, parser, encoder, writer, resource,
   non-mutation, external-buffer, stream, JSON glTF, and GLB roundtrip tests.
 - Modernized the semantic document core (`GLTFDocument`, `GLTFScene`,
-  `GLTFNode`, `GLTFMesh`, and `GLTFChildren`) with Python 3.12 type
+  `GLTFNode`, `GLTFMesh`, and `GLTFChildren`) with type
   annotations and MkDocs-oriented docstrings, and removed the obsolete
   executable example embedded in `gltf_content.py`.
 - Added whole-document validation for scene, node, mesh, camera, and skin
@@ -742,7 +756,7 @@
 
 ### General
 
-- Modernized the geometry package for Python 3.12 with explicit annotations,
+- Modernized the geometry package with explicit annotations,
   subclass-preserving `Self` return types, overloads for argument-dependent
   results, modern `super()` calls, and MkDocs-compatible NumPy-style docstrings.
 - Removed the remaining IronPython, Python 2, and old-CPython compatibility
@@ -778,7 +792,7 @@
   its private-helper section.
 - Completed the repository-wide class-organization audit, removed residual
   empty sections, and standardized private-helper section names.
-- Rewrote `AGENTS.md` as a forward-looking guide for Python 3.12+, current
+- Rewrote `AGENTS.md` as a forward-looking guide for Python 3.9+, current
   typing and documentation conventions, class organization, geometry
   architecture, and validation. Removed migration history and obsolete
   compatibility-oriented instructions.
@@ -1025,7 +1039,7 @@
 
 - Added shared graph types for hashable node identifiers, edges, and attribute
   dictionaries.
-- Added Python 3.12 annotations throughout serialization,
+- Added type annotations throughout serialization,
   constructors, conversions, accessors, attributes, topology, geometry,
   transformations, matrices, duality, planarity, operations, and smoothing.
 - Added overloads for node and edge accessors and getter/setter attribute APIs,
@@ -1103,7 +1117,7 @@
 
 - Added shared mesh type aliases for vertices, faces, edges, attributes, and
   point coordinates in `mesh/types.py`.
-- Added Python 3.12 annotations throughout the `Mesh` class, mesh
+- Added type annotations throughout the `Mesh` class, mesh
   operations, Conway operators, duality, remeshing, slicing, smoothing, and
   subdivision.
 - Added overloads where return types depend on input options and used `Self` or
@@ -1229,7 +1243,7 @@
 
 - Added shared VolMesh types for vertices, edges, faces, halffaces, cells,
   attributes, coordinates, and cell topology.
-- Added Python 3.12 annotations throughout serialization,
+- Added type annotations throughout serialization,
   construction, accessors, attributes, topology, geometry, boundaries, and
   transformation.
 - Added overloads for accessors and attribute methods whose return type depends
@@ -1291,7 +1305,7 @@
 
 - Added shared CellNetwork types for vertices, edges, faces, cells, attributes,
   and point coordinates.
-- Added Python 3.12 annotations throughout serialization,
+- Added type annotations throughout serialization,
   construction, conversion, accessors, attributes, topology, boundaries, and
   geometry.
 - Added exhaustive overloads for accessors and attribute methods whose return

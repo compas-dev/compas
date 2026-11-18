@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from typing import Union
 
 from compas.geometry import centroid_points
 from compas.itertools import pairwise
@@ -9,8 +10,8 @@ from compas.typing import PointLike
 def _closest_faces(
     vertices: Sequence[PointLike],
     faces: Sequence[list[int]],
-    nmax: int | None,
-    max_distance: float | None,
+    nmax: Union[int, None],
+    max_distance: Union[float, None],
 ) -> Sequence[Sequence[int]]:
     points = [centroid_points([vertices[index] for index in face]) for face in faces]
 
@@ -50,8 +51,8 @@ def _closest_faces(
 def _face_adjacency(
     vertices: Sequence[PointLike],
     faces: Sequence[list[int]],
-    nmax: int | None = None,
-    max_distance: float | None = None,
+    nmax: Union[int, None] = None,
+    max_distance: Union[float, None] = None,
 ) -> dict[int, list[int]]:
     if nmax is None and max_distance is None:
         raise ValueError("Either nmax or max_distance should be specified.")
@@ -91,8 +92,8 @@ def _face_adjacency(
 def face_adjacency(
     points: Sequence[PointLike],
     faces: Sequence[list[int]],
-    nmax: int | None = None,
-    max_distance: float | None = None,
+    nmax: Union[int, None] = None,
+    max_distance: Union[float, None] = None,
 ) -> dict[int, list[int]]:
     """Build a face adjacency dict.
 
@@ -156,9 +157,9 @@ def face_adjacency(
 def unify_cycles(
     vertices: Sequence[PointLike],
     faces: list[list[int]],
-    root: int | None = None,
-    nmax: int | None = None,
-    max_distance: float | None = None,
+    root: Union[int, None] = None,
+    nmax: Union[int, None] = None,
+    max_distance: Union[float, None] = None,
 ) -> None:
     """Unify the cycle directions of all faces.
 

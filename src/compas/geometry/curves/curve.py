@@ -2,11 +2,12 @@ from math import isfinite
 from numbers import Integral
 from typing import TYPE_CHECKING
 from typing import Literal
-from typing import Self
 from typing import TypeVar
+from typing import Union
 from typing import overload
 
 import numpy as np
+from typing_extensions import Self
 
 from compas.geometry import Frame
 from compas.geometry import Geometry
@@ -68,9 +69,9 @@ class Curve(Geometry):
             raise TypeError("Making an instance of `Curve` using `Curve()` is not allowed. Please use one of the factory methods instead (`Curve.from_...`)")
         return object.__new__(cls)
 
-    def __init__(self, frame: Frame | None = None, name: str | None = None) -> None:
+    def __init__(self, frame: Union[Frame, None] = None, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
-        self._frame: Frame | None = None
+        self._frame: Union[Frame, None] = None
         if frame is not None:
             self.frame = frame
 
@@ -112,7 +113,7 @@ class Curve(Geometry):
         return self._frame
 
     @frame.setter
-    def frame(self, frame: Frame | None) -> None:
+    def frame(self, frame: Union[Frame, None]) -> None:
         if frame is None:
             self._frame = None
         else:
@@ -179,12 +180,12 @@ class Curve(Geometry):
         raise NotImplementedError
 
     @property
-    def is_closed(self) -> bool | np.bool_:
+    def is_closed(self) -> Union[bool, np.bool_]:
         """Whether the curve is closed."""
         raise NotImplementedError
 
     @property
-    def is_periodic(self) -> bool | np.bool_:
+    def is_periodic(self) -> Union[bool, np.bool_]:
         """Whether the curve is periodic."""
         raise NotImplementedError
 
@@ -271,7 +272,7 @@ class Curve(Geometry):
         """
         raise NotImplementedError
 
-    def to_points(self, n: int = 10, domain: tuple[float, float] | None = None) -> list["Point"]:
+    def to_points(self, n: int = 10, domain: Union[tuple[float, float], None] = None) -> list["Point"]:
         """Convert the curve to a list of points.
 
         Parameters
@@ -303,7 +304,7 @@ class Curve(Geometry):
         points = [self.point_at(t) for t in linspace(start, end, n)]
         return points
 
-    def to_polyline(self, n: int = 128, domain: tuple[float, float] | None = None) -> "Polyline":
+    def to_polyline(self, n: int = 128, domain: Union[tuple[float, float], None] = None) -> "Polyline":
         """Convert the curve to a polyline.
 
         Parameters
@@ -423,7 +424,7 @@ class Curve(Geometry):
         """
         raise NotImplementedError
 
-    def normal_at(self, t: float, world: bool = True) -> "Vector | None":
+    def normal_at(self, t: float, world: bool = True) -> "Union[Vector, None]":
         """Compute the normal of the curve at a parameter.
 
         Parameters
@@ -582,7 +583,7 @@ class Curve(Geometry):
     @overload
     def closest_point(self, point: PointLike, return_parameter: Literal[True]) -> tuple["Point", float]: ...
 
-    def closest_point(self, point: PointLike, return_parameter: bool = False) -> "Point | tuple[Point, float]":
+    def closest_point(self, point: PointLike, return_parameter: bool = False) -> "Union[Point, tuple[Point, float]]":
         """Compute the closest point on the curve to a given point.
 
         Parameters
@@ -608,7 +609,7 @@ class Curve(Geometry):
     @overload
     def divide_by_count(self, count: int, return_points: Literal[True]) -> tuple[list[float], list["Point"]]: ...
 
-    def divide_by_count(self, count: int, return_points: bool = False) -> list[float] | tuple[list[float], list["Point"]]:
+    def divide_by_count(self, count: int, return_points: bool = False) -> Union[list[float], tuple[list[float], list["Point"]]]:
         """Compute the curve parameters that divide the curve into a specific number of equal length segments.
 
         Parameters
@@ -640,7 +641,7 @@ class Curve(Geometry):
     @overload
     def divide_by_length(self, length: float, return_points: Literal[True]) -> tuple[list[float], list["Point"]]: ...
 
-    def divide_by_length(self, length: float, return_points: bool = False) -> list[float] | tuple[list[float], list["Point"]]:
+    def divide_by_length(self, length: float, return_points: bool = False) -> Union[list[float], tuple[list[float], list["Point"]]]:
         """Compute the curve parameters that divide the curve into segments of specified length.
 
         Parameters
@@ -666,7 +667,7 @@ class Curve(Geometry):
         """
         raise NotImplementedError
 
-    def _to_polyline(self, n: int, domain: tuple[float, float] | None, *, full_domain_closed: bool | None = False) -> "Polyline":
+    def _to_polyline(self, n: int, domain: Union[tuple[float, float], None], *, full_domain_closed: Union[bool, None] = False) -> "Polyline":
         """Sample a validated interval. Use `None` to detect closure of a full spline domain."""
         from compas.geometry import Polyline
 

@@ -1,7 +1,8 @@
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 from typing import Any
-from typing import Self
+
+from typing_extensions import Self
 
 from compas.data import Data
 

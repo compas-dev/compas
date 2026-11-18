@@ -2,6 +2,7 @@ from collections.abc import Callable
 from collections.abc import Iterable
 from typing import TYPE_CHECKING
 from typing import Any
+from typing import Union
 
 from compas.geometry import centroid_points
 
@@ -13,10 +14,10 @@ if TYPE_CHECKING:
 
 def graph_smooth_centroid(
     graph: "Graph",
-    fixed: Iterable[Node] | None = None,
+    fixed: Union[Iterable[Node], None] = None,
     kmax: int = 100,
     damping: float = 0.5,
-    callback: Callable[[int, Any], None] | None = None,
+    callback: Union[Callable[[int, Any], None], None] = None,
     callback_args: Any = None,
 ) -> None:
     """Smooth a graph by moving every free node to the centroid of its neighbors.

@@ -2,6 +2,7 @@ from collections.abc import Sequence
 from math import acos
 from math import degrees
 from math import pi
+from typing import Union
 
 from compas.linalg.vectors import cross_vectors
 from compas.linalg.vectors import dot_vectors
@@ -15,7 +16,7 @@ from compas.typing import PointLike
 from compas.typing import VectorLike
 
 
-def angle_vectors(u: VectorLike, v: VectorLike, deg: bool = False, tol: float | None = None) -> float:
+def angle_vectors(u: VectorLike, v: VectorLike, deg: bool = False, tol: Union[float, None] = None) -> float:
     """Compute the smallest angle between two vectors.
 
     Parameters
@@ -64,7 +65,7 @@ def angle_vectors_signed(
     v: VectorLike,
     normal: VectorLike,
     deg: bool = False,
-    tol: float | None = None,
+    tol: Union[float, None] = None,
 ) -> float:
     """Computes the signed angle between two vectors.
 
@@ -115,7 +116,7 @@ def angle_vectors_projected(
     v: Sequence[float],
     normal: Sequence[float],
     deg: bool = False,
-    tol: float | None = None,
+    tol: Union[float, None] = None,
 ) -> float:
     """Computes the signed angle between two vectors.
 
@@ -160,7 +161,7 @@ def angle_vectors_projected(
     return angle_vectors_signed(u_cross, v_cross, normal, deg, tol)
 
 
-def angle_vectors_xy(u: VectorLike, v: VectorLike, deg: bool = False, tol: float | None = None) -> float:
+def angle_vectors_xy(u: VectorLike, v: VectorLike, deg: bool = False, tol: Union[float, None] = None) -> float:
     """Compute the smallest angle between the XY components of two vectors.
 
     Parameters

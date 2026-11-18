@@ -3,11 +3,12 @@ from collections.abc import Iterator
 from collections.abc import Sequence
 from sys import float_info
 from typing import TYPE_CHECKING
-from typing import Self
 from typing import SupportsFloat
+from typing import Union
 from typing import overload
 
 import numpy as np
+from typing_extensions import Self
 
 from compas.geometry import Geometry
 from compas.geometry import Rotation
@@ -88,7 +89,7 @@ class Quaternion(Geometry, CoordinateProtocol[float]):
     # Dunder methods
     # ==========================================================================
 
-    def __init__(self, w: SupportsFloat, x: SupportsFloat, y: SupportsFloat, z: SupportsFloat, name: str | None = None) -> None:
+    def __init__(self, w: SupportsFloat, x: SupportsFloat, y: SupportsFloat, z: SupportsFloat, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._w = 0.0
         self._x = 0.0
@@ -122,7 +123,7 @@ class Quaternion(Geometry, CoordinateProtocol[float]):
     @overload
     def __getitem__(self, key: slice) -> list[float]: ...
 
-    def __getitem__(self, key: int | slice) -> float | list[float]:
+    def __getitem__(self, key: Union[int, slice]) -> Union[float, list[float]]:
         if isinstance(key, slice):
             return self.wxyz[key]
         if key == 0:
@@ -156,7 +157,7 @@ class Quaternion(Geometry, CoordinateProtocol[float]):
     def __len__(self) -> int:
         return 4
 
-    def __mul__(self, other: "Quaternion | Sequence[float]") -> Self:
+    def __mul__(self, other: "Union[Quaternion, Sequence[float]]") -> Self:
         """Multiply operator for two quaternions.
 
         Parameters
@@ -243,7 +244,7 @@ class Quaternion(Geometry, CoordinateProtocol[float]):
         return quaternion_norm(self)
 
     @property
-    def is_unit(self) -> bool | np.bool_:
+    def is_unit(self) -> Union[bool, np.bool_]:
         """Whether the quaternion has unit length within the tolerance."""
         return quaternion_is_unit(self)
 

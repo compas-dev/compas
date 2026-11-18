@@ -1,15 +1,18 @@
 import hashlib
 from copy import deepcopy
 from typing import Any
-from typing import Self
 from typing import TextIO
+from typing import Union
 from uuid import UUID
 from uuid import uuid4
+
+from typing_extensions import Self
+from typing_extensions import TypeAlias
 
 import compas
 from compas.typing import FilePath
 
-JSONFile = FilePath | TextIO
+JSONFile: TypeAlias = Union[FilePath, TextIO]
 
 
 class Data:
@@ -93,7 +96,7 @@ class Data:
         return state
 
     @classmethod
-    def __jsonload__(cls, data: dict[str, Any], guid: str | None = None, name: str | None = None) -> Self:
+    def __jsonload__(cls, data: dict[str, Any], guid: Union[str, None] = None, name: Union[str, None] = None) -> Self:
         """Construct an object from COMPAS JSON serialization data.
 
         Parameters
@@ -163,9 +166,9 @@ class Data:
     # Dunder methods
     # =============================================================================
 
-    def __init__(self, name: str | None = None) -> None:
-        self._guid: UUID | None = None
-        self._name: str | None = None
+    def __init__(self, name: Union[str, None] = None) -> None:
+        self._guid: Union[UUID, None] = None
+        self._name: Union[str, None] = None
         if name is not None:
             self.name = name
 
@@ -318,7 +321,7 @@ class Data:
     # Methods
     # =============================================================================
 
-    def copy(self, cls: type[Self] | None = None, copy_guid: bool = False) -> Self:
+    def copy(self, cls: Union[type[Self], None] = None, copy_guid: bool = False) -> Self:
         """Make an independent copy of the data object.
 
         Parameters
@@ -357,7 +360,7 @@ class Data:
             obj._guid = self.guid
         return obj
 
-    def sha256(self, as_string: bool = False) -> str | bytes:
+    def sha256(self, as_string: bool = False) -> Union[str, bytes]:
         """Compute a hash of the data for comparison during version control using the sha256 algorithm.
 
         Parameters

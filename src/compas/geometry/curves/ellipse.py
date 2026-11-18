@@ -4,7 +4,9 @@ from math import sin
 from math import sqrt
 from typing import TYPE_CHECKING
 from typing import Any
-from typing import Self
+from typing import Union
+
+from typing_extensions import Self
 
 from compas.geometry import Frame
 from compas.geometry import Plane
@@ -85,12 +87,12 @@ class Ellipse(Conic):
         self,
         major: float = 1.0,
         minor: float = 1.0,
-        frame: Frame | None = None,
-        name: str | None = None,
+        frame: Union[Frame, None] = None,
+        name: Union[str, None] = None,
     ) -> None:
         super().__init__(frame=frame, name=name)
-        self._major: float | None = None
-        self._minor: float | None = None
+        self._major: Union[float, None] = None
+        self._minor: Union[float, None] = None
         self.major = major
         self.minor = minor
 
@@ -312,7 +314,7 @@ class Ellipse(Conic):
     # Conversions
     # ==========================================================================
 
-    def to_polyline(self, n: int = 128, domain: tuple[float, float] | None = None) -> "Polyline":
+    def to_polyline(self, n: int = 128, domain: Union[tuple[float, float], None] = None) -> "Polyline":
         """Convert an ellipse to a polyline over an ordered interval in `[0, 1]`.
 
         The full domain needs at least three segments and repeats the first

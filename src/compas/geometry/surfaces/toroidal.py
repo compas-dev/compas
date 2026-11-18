@@ -4,7 +4,9 @@ from math import sin
 from math import sqrt
 from typing import TYPE_CHECKING
 from typing import Any
-from typing import Self
+from typing import Union
+
+from typing_extensions import Self
 
 from compas.geometry import Circle
 from compas.geometry import Frame
@@ -70,12 +72,12 @@ class ToroidalSurface(Surface):
         self,
         radius_axis: float,
         radius_pipe: float,
-        frame: Frame | None = None,
-        name: str | None = None,
+        frame: Union[Frame, None] = None,
+        name: Union[str, None] = None,
     ) -> None:
         super().__init__(frame=frame, name=name)
-        self._radius_axis: float | None = None
-        self._radius_pipe: float | None = None
+        self._radius_axis: Union[float, None] = None
+        self._radius_pipe: Union[float, None] = None
         self.radius_axis = radius_axis
         self.radius_pipe = radius_pipe
 

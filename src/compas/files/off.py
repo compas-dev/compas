@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from typing import Any
+from typing import Union
 
 from .off_document import OFFDocument
 from .off_parser import OFFParser
@@ -34,10 +35,10 @@ def read_off(source: OFFSource, encoding: str = "utf-8") -> OFFDocument:
 def write_off(
     target: OFFTarget,
     data: Any,
-    precision: int | str | None = None,
-    author: str | None = None,
-    email: str | None = None,
-    date: str | None = None,
+    precision: Union[int, str, None] = None,
+    author: Union[str, None] = None,
+    email: Union[str, None] = None,
+    date: Union[str, None] = None,
 ) -> None:
     """Write an OFF document or mesh.
 

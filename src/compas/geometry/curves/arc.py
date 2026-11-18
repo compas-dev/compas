@@ -3,9 +3,10 @@ from math import pi
 from math import sin
 from typing import TYPE_CHECKING
 from typing import Any
-from typing import Self
+from typing import Union
 
 import numpy as np
+from typing_extensions import Self
 
 from compas.geometry import Circle
 from compas.geometry import Frame
@@ -92,13 +93,13 @@ class Arc(Curve):
         radius: float,
         start_angle: float,
         end_angle: float,
-        frame: Frame | None = None,
-        name: str | None = None,
+        frame: Union[Frame, None] = None,
+        name: Union[str, None] = None,
     ) -> None:
         super().__init__(frame=frame, name=name)
-        self._radius: float | None = None
-        self._start_angle: float | None = None
-        self._end_angle: float | None = None
+        self._radius: Union[float, None] = None
+        self._start_angle: Union[float, None] = None
+        self._end_angle: Union[float, None] = None
         self.radius = radius
         self.start_angle = start_angle
         self.end_angle = end_angle
@@ -216,17 +217,17 @@ class Arc(Curve):
         return self.diameter * pi
 
     @property
-    def is_circle(self) -> bool | np.bool_:
+    def is_circle(self) -> Union[bool, np.bool_]:
         """Whether the arc covers a complete circle."""
         return TOL.is_close(abs(self.angle), PI2)
 
     @property
-    def is_closed(self) -> bool | np.bool_:
+    def is_closed(self) -> Union[bool, np.bool_]:
         """Whether the arc covers a complete circle."""
         return self.is_circle
 
     @property
-    def is_periodic(self) -> bool | np.bool_:
+    def is_periodic(self) -> Union[bool, np.bool_]:
         """Whether the arc covers a complete circle."""
         return self.is_circle
 
@@ -270,7 +271,7 @@ class Arc(Curve):
     # Conversions
     # =============================================================================
 
-    def to_polyline(self, n: int = 128, domain: tuple[float, float] | None = None) -> "Polyline":
+    def to_polyline(self, n: int = 128, domain: Union[tuple[float, float], None] = None) -> "Polyline":
         """Convert an arc to a polyline over an ordered interval in `[0, 1]`.
 
         A full turn over the complete domain needs at least three segments.

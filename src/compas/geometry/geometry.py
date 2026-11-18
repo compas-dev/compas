@@ -1,5 +1,7 @@
 from typing import TYPE_CHECKING
-from typing import Self
+from typing import Union
+
+from typing_extensions import Self
 
 from compas.data import Data
 from compas.typing import PointLike
@@ -17,7 +19,7 @@ class Geometry(Data):
     # Dunder methods
     # ==========================================================================
 
-    def __init__(self, name: str | None = None) -> None:
+    def __init__(self, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
 
     def __eq__(self, other: object) -> bool:
@@ -99,7 +101,7 @@ class Geometry(Data):
         geometry.transform(transformation)
         return geometry
 
-    def scale(self, x: float, y: float | None = None, z: float | None = None) -> None:
+    def scale(self, x: float, y: Union[float, None] = None, z: Union[float, None] = None) -> None:
         """Scale the geometry.
 
         Parameters
@@ -131,7 +133,7 @@ class Geometry(Data):
 
         self.transform(Scale.from_factors([x, y, z]))
 
-    def scaled(self, x: float, y: float | None = None, z: float | None = None) -> Self:
+    def scaled(self, x: float, y: Union[float, None] = None, z: Union[float, None] = None) -> Self:
         """Returns a scaled copy of this geometry.
 
         Parameters
@@ -207,7 +209,7 @@ class Geometry(Data):
         geometry.translate(vector)
         return geometry
 
-    def rotate(self, angle: float, axis: VectorLike | None = None, point: PointLike | None = None) -> None:
+    def rotate(self, angle: float, axis: Union[VectorLike, None] = None, point: Union[PointLike, None] = None) -> None:
         """Rotate the geometry.
 
         Parameters
@@ -236,7 +238,7 @@ class Geometry(Data):
 
         self.transform(Rotation.from_axis_and_angle(axis, angle, point))
 
-    def rotated(self, angle: float, axis: VectorLike | None = None, point: PointLike | None = None) -> Self:
+    def rotated(self, angle: float, axis: Union[VectorLike, None] = None, point: Union[PointLike, None] = None) -> Self:
         """Returns a rotated copy of this geometry.
 
         Parameters

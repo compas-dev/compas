@@ -87,7 +87,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Consolidated the barycentric, Coons-patch, and point-tweening interpolation modules into one canonical module.
 * Added built-in SciPy-interpolated scalar-field contours with Python marching-squares path extraction.
 * Modernized geometry offset annotations and documentation and replaced mutable normal defaults.
-* Added Python 3.12 generic annotations and MkDocs-compatible documentation throughout `compas.itertools` while preserving lazy iterator behavior.
+* Added generic annotations and MkDocs-compatible documentation throughout `compas.itertools` while preserving lazy iterator behavior.
 * Removed obsolete casts and type suppressions from glTF conversion, subdivision, JSON encoding, NumPy scalar handling, and URL retrieval. Added subclass-preserving `gltf_to_scene` overloads.
 * Made scene-context selection deterministic and simplified scene serialization to store local transformations without redundant derived frames.
 * Separated scene ownership into GUID-indexed data and scene-object stores plus a lightweight hierarchy tree. Scene objects resolve their represented data through the scene store and no longer serve as tree nodes.
@@ -122,6 +122,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Added Pyright to the development checks and CI, and resolved the remaining core-package type errors.
 * Replaced the deprecated SciPy distance-matrix helper used by point-cloud nearest-neighbor queries.
 * Fixed `Surface.to_tessellation()` for surfaces with poles or apexes, such as `SphericalSurface` and `ConicalSurface`, by collapsing their degenerate grid cells to triangles.
+* Restored Python 3.9 support so that COMPAS 3 runs in Rhino 8 and Grasshopper. Annotations use `typing.Union`, `TypeAlias` assignments, and `typing_extensions`, and plugin discovery uses `importlib_metadata` on Python 3.9.
 
 ### Removed
 

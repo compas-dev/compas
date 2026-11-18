@@ -1,5 +1,6 @@
 from collections.abc import Mapping
 from typing import Any
+from typing import Union
 from typing import cast
 
 from compas.colors import Color
@@ -47,21 +48,21 @@ class VolMeshObject(SceneObject):
 
     def __init__(
         self,
-        show_vertices: bool | list[int] = False,
-        show_edges: bool | list[tuple[int, int]] = True,
-        show_faces: bool | list[int] = False,
-        show_cells: bool | list[int] = True,
-        vertexcolor: Mapping[Any, ColorInput] | Color | None = None,
-        edgecolor: Mapping[Any, ColorInput] | Color | None = None,
-        facecolor: Mapping[Any, ColorInput] | Color | None = None,
-        cellcolor: Mapping[Any, ColorInput] | Color | None = None,
+        show_vertices: Union[bool, list[int]] = False,
+        show_edges: Union[bool, list[tuple[int, int]]] = True,
+        show_faces: Union[bool, list[int]] = False,
+        show_cells: Union[bool, list[int]] = True,
+        vertexcolor: Union[Mapping[Any, ColorInput], Color, None] = None,
+        edgecolor: Union[Mapping[Any, ColorInput], Color, None] = None,
+        facecolor: Union[Mapping[Any, ColorInput], Color, None] = None,
+        cellcolor: Union[Mapping[Any, ColorInput], Color, None] = None,
         vertexsize: float = 1.0,
         edgewidth: float = 1.0,
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
-        self._vertex_xyz: dict[int, list[RealInput]] | None = None
-        self._vertex_xyz_revision: tuple[int, ...] | None = None
+        self._vertex_xyz: Union[dict[int, list[RealInput]], None] = None
+        self._vertex_xyz_revision: Union[tuple[int, ...], None] = None
         self.show_vertices = show_vertices
         self.show_edges = show_edges
         self.show_faces = show_faces

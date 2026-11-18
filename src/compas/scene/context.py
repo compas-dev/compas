@@ -4,6 +4,7 @@ import inspect
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 from typing import Any
+from typing import Union
 
 from compas.data import Data
 from compas.plugins import pluggable
@@ -17,7 +18,7 @@ if TYPE_CHECKING:
 
 
 SCENEOBJECT_TYPES: dict[type[Data], type["SceneObject"]] = {}
-SCENE_OPERATIONS: dict[str, dict[type[SceneObject | SceneAnnotation], dict[str, Callable[..., Any]]]] = {}
+SCENE_OPERATIONS: dict[str, dict[type[Union[SceneObject, SceneAnnotation]], dict[str, Callable[..., Any]]]] = {}
 _SCENEOBJECTS_DISCOVERED = False
 _OPERATIONS_DISCOVERED = False
 
@@ -84,7 +85,7 @@ def get_sceneobject_cls(item: Data) -> type["SceneObject"]:
 
 def register_scene_operation(
     context: str,
-    sceneobject_type: type[SceneObject | SceneAnnotation],
+    sceneobject_type: type[Union[SceneObject, SceneAnnotation]],
     operation: str,
     implementation: Callable[..., Any],
 ) -> None:
@@ -119,7 +120,7 @@ def register_scene_operation(
     operations[operation] = implementation
 
 
-def get_scene_operation(context: str, sceneobject_type: type[SceneObject | SceneAnnotation], operation: str) -> Callable[..., Any]:
+def get_scene_operation(context: str, sceneobject_type: type[Union[SceneObject, SceneAnnotation]], operation: str) -> Callable[..., Any]:
     """Resolve a scene operation using stable-type MRO fallback.
 
     Parameters
@@ -150,7 +151,7 @@ def get_scene_operation(context: str, sceneobject_type: type[SceneObject | Scene
     raise SceneOperationNotRegisteredError(context, sceneobject_type, operation)
 
 
-def detect_current_context() -> str | None:
+def detect_current_context() -> Union[str, None]:
     """Return the only registered visualization context, if unambiguous."""
     _ensure_operations_discovered()
     contexts = [context for context, registry in SCENE_OPERATIONS.items() if registry]

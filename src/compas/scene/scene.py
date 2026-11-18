@@ -6,9 +6,11 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 from typing import Any
-from typing import Self
+from typing import Union
 from typing import cast
 from uuid import UUID
+
+from typing_extensions import Self
 
 import compas.data  # noqa: F401
 import compas.datastructures  # noqa: F401
@@ -119,12 +121,12 @@ class Scene(Data):
     def __init__(
         self,
         name: str = "Scene",
-        context: str | None = None,
+        context: Union[str, None] = None,
         *,
         _detect_context: bool = True,
-        _objects: dict[UUID, SceneObject] | None = None,
-        _root: SceneNode | None = None,
-        _annotations: list[SceneAnnotation] | None = None,
+        _objects: Union[dict[UUID, SceneObject], None] = None,
+        _root: Union[SceneNode, None] = None,
+        _annotations: Union[list[SceneAnnotation], None] = None,
     ) -> None:
         super().__init__(name=name)
         self.context = context if context is not None or not _detect_context else detect_current_context()
@@ -133,7 +135,7 @@ class Scene(Data):
         self._annotations: list[SceneAnnotation] = list(_annotations or [])
         self._annotation_index: dict[UUID, SceneAnnotation] = {}
         self._nodes: dict[UUID, SceneNode] = {}
-        self._resources: dict[str, dict[UUID, tuple[object | None, list[object]]]] = {}
+        self._resources: dict[str, dict[UUID, tuple[Union[object, None], list[object]]]] = {}
         self.tree: Tree[SceneNode] = Tree(name=name)
         if _root is None:
             root_object = Group(name="ROOT")
@@ -201,7 +203,7 @@ class Scene(Data):
         return MappingProxyType(self._objects)
 
     @classmethod
-    def from_gltf(cls, document: "GLTFDocument", scene_key: int | None = None) -> Self:
+    def from_gltf(cls, document: "GLTFDocument", scene_key: Union[int, None] = None) -> Self:
         """Construct a scene from a glTF document."""
         from compas.files.gltf.gltf_conversions import gltf_to_scene
 
@@ -294,14 +296,14 @@ class Scene(Data):
         for entry, item in annotation_items:
             self._normalize_annotation_presentation(entry, item)
 
-    def item(self, guid: UUID, *, object_guid: UUID | None = None) -> Data:
+    def item(self, guid: UUID, *, object_guid: Union[UUID, None] = None) -> Data:
         """Return a bound item or raise a precise unresolved-reference error."""
         try:
             return self._items[guid]
         except KeyError:
             raise SceneItemNotBoundError(object_guid or "unknown", guid) from None
 
-    def object(self, reference: SceneNode | UUID) -> SceneObject:
+    def object(self, reference: Union[SceneNode, UUID]) -> SceneObject:
         """Return a stable scene object by node or GUID."""
         guid = reference.object_guid if isinstance(reference, SceneNode) else reference
         return self._objects[guid]
@@ -331,7 +333,7 @@ class Scene(Data):
         """Return the hierarchy node for a scene-object GUID."""
         return self._nodes[object_guid]
 
-    def add(self, item: Data, parent: SceneObject | SceneNode | None = None, **kwargs: Any) -> SceneObject:
+    def add(self, item: Data, parent: Union[SceneObject, SceneNode, None] = None, **kwargs: Any) -> SceneObject:
         """Create and attach the stable semantic scene object for an item."""
         if isinstance(item, (TextAnnotation, ArrowAnnotation, DistanceDimension)):
             raise TypeError("Annotations must be added with Scene.add_annotation().")
@@ -343,9 +345,9 @@ class Scene(Data):
     def add_object(
         self,
         sceneobject: SceneObject,
-        parent: SceneObject | SceneNode | None = None,
+        parent: Union[SceneObject, SceneNode, None] = None,
         *,
-        index: int | None = None,
+        index: Union[int, None] = None,
     ) -> SceneObject:
         """Attach an existing scene object and bind its item when available.
 
@@ -395,26 +397,26 @@ class Scene(Data):
         item_guid: UUID,
         *,
         name: str,
-        parent: SceneObject | SceneNode | None = None,
+        parent: Union[SceneObject, SceneNode, None] = None,
         object_type: type[SceneObject] = SceneObject,
         **kwargs: Any,
     ) -> SceneObject:
         """Create and attach an unresolved stable scene object."""
         return self.add_object(object_type(item_guid=item_guid, name=name, **kwargs), parent=parent)
 
-    def add_group(self, name: str, parent: SceneObject | SceneNode | None = None, **kwargs: Any) -> Group:
+    def add_group(self, name: str, parent: Union[SceneObject, SceneNode, None] = None, **kwargs: Any) -> Group:
         """Create and attach a stable group object."""
         return cast(Group, self.add_object(Group(name=name, **kwargs), parent=parent))
 
     def add_annotation(
         self,
-        item: TextAnnotation | ArrowAnnotation | DistanceDimension,
+        item: Union[TextAnnotation, ArrowAnnotation, DistanceDimension],
         *,
-        name: str | None = None,
+        name: Union[str, None] = None,
         show: bool = True,
-        style: DimensionStyle | None = None,
-        layout: DistanceDimensionLayout | None = None,
-        label_background: Color | None = None,
+        style: Union[DimensionStyle, None] = None,
+        layout: Union[DistanceDimensionLayout, None] = None,
+        label_background: Union[Color, None] = None,
         label_background_padding: float = 2.0,
     ) -> SceneAnnotation:
         """Create and attach one annotation entry.
@@ -516,9 +518,9 @@ class Scene(Data):
         *,
         name: str,
         show: bool = True,
-        style: DimensionStyle | None = None,
-        layout: DistanceDimensionLayout | None = None,
-        label_background: Color | None = None,
+        style: Union[DimensionStyle, None] = None,
+        layout: Union[DistanceDimensionLayout, None] = None,
+        label_background: Union[Color, None] = None,
         label_background_padding: float = 2.0,
     ) -> SceneAnnotation:
         """Create and attach an unresolved annotation entry.
@@ -567,7 +569,7 @@ class Scene(Data):
             )
         )
 
-    def remove(self, sceneobject: SceneObject | SceneNode) -> None:
+    def remove(self, sceneobject: Union[SceneObject, SceneNode]) -> None:
         """Remove an object hierarchy while preserving stable object identity."""
         node = sceneobject if isinstance(sceneobject, SceneNode) else self.node(sceneobject.guid)
         if node.object_guid not in self._nodes:
@@ -588,7 +590,7 @@ class Scene(Data):
             obj._scene = None
         self._prune_items()
 
-    def remove_annotation(self, entry: SceneAnnotation | UUID) -> None:
+    def remove_annotation(self, entry: Union[SceneAnnotation, UUID]) -> None:
         """Remove an annotation entry while preserving its identity and state.
 
         Runtime context resources are cleared and an unreferenced item binding
@@ -616,7 +618,7 @@ class Scene(Data):
         self._annotations.remove(annotation)
         del self._annotation_index[annotation.guid]
         annotation._item = cast(
-            TextAnnotation | ArrowAnnotation | DistanceDimension | None,
+            Union[TextAnnotation, ArrowAnnotation, DistanceDimension, None],
             self._items.get(annotation.item_guid),
         )
         annotation._scene = None
@@ -638,7 +640,7 @@ class Scene(Data):
         if old_guid is not None:
             self._prune_items()
 
-    def draw_object(self, sceneobject: SceneObject, context: str | None = None, runtime: object | None = None) -> list[object]:
+    def draw_object(self, sceneobject: SceneObject, context: Union[str, None] = None, runtime: Union[object, None] = None) -> list[object]:
         """Draw an object attached to this scene through a registered operation."""
         if sceneobject.scene is not self:
             raise ValueError("The scene object does not belong to this scene.")
@@ -651,7 +653,7 @@ class Scene(Data):
         self._resources.setdefault(context_name, {})[sceneobject.guid] = (runtime, handles)
         return handles
 
-    def clear_object(self, sceneobject: SceneObject, context: str | None = None, runtime: object | None = None) -> None:
+    def clear_object(self, sceneobject: SceneObject, context: Union[str, None] = None, runtime: Union[object, None] = None) -> None:
         """Clear transient context resources of an object attached to this scene."""
         if sceneobject.scene is not self:
             raise ValueError("The scene object does not belong to this scene.")
@@ -661,7 +663,7 @@ class Scene(Data):
         implementation(self, sceneobject, runtime if runtime is not None else stored_runtime, tuple(resources))
         self._resources.get(context_name, {}).pop(sceneobject.guid, None)
 
-    def draw_annotation(self, entry: SceneAnnotation, context: str | None = None, runtime: object | None = None) -> list[object]:
+    def draw_annotation(self, entry: SceneAnnotation, context: Union[str, None] = None, runtime: Union[object, None] = None) -> list[object]:
         """Draw one annotation entry through a registered operation.
 
         Parameters
@@ -698,7 +700,7 @@ class Scene(Data):
         self._resources.setdefault(context_name, {})[entry.guid] = (runtime, handles)
         return handles
 
-    def clear_annotation(self, entry: SceneAnnotation, context: str | None = None, runtime: object | None = None) -> None:
+    def clear_annotation(self, entry: SceneAnnotation, context: Union[str, None] = None, runtime: Union[object, None] = None) -> None:
         """Clear one annotation entry's transient context resources.
 
         Parameters
@@ -728,7 +730,7 @@ class Scene(Data):
         implementation(self, entry, runtime if runtime is not None else stored_runtime, tuple(resources))
         self._resources.get(context_name, {}).pop(entry.guid, None)
 
-    def draw(self, context: str | None = None, runtime: object | None = None) -> list[object]:
+    def draw(self, context: Union[str, None] = None, runtime: Union[object, None] = None) -> list[object]:
         """Draw all visible spatial objects and annotation entries."""
         context_name = self._context_name(context)
         drawn: list[object] = []
@@ -740,7 +742,7 @@ class Scene(Data):
                 drawn.extend(self.draw_annotation(entry, context=context_name, runtime=runtime))
         return drawn
 
-    def clear(self, clear_scene: bool = True, clear_context: bool = True, context: str | None = None, runtime: object | None = None) -> None:
+    def clear(self, clear_scene: bool = True, clear_context: bool = True, context: Union[str, None] = None, runtime: Union[object, None] = None) -> None:
         """Clear durable scene content and/or transient context resources."""
         if clear_context:
             contexts = [context] if context is not None else ([self.context] if self.context is not None else list(self._resources))
@@ -757,21 +759,21 @@ class Scene(Data):
             for entry in self.annotations:
                 self.remove_annotation(entry)
 
-    def redraw(self, context: str | None = None, runtime: object | None = None) -> None:
+    def redraw(self, context: Union[str, None] = None, runtime: Union[object, None] = None) -> None:
         """Clear transient resources and draw the durable scene again."""
         self.clear(clear_scene=False, clear_context=True, context=context, runtime=runtime)
         self.draw(context=context, runtime=runtime)
 
-    def find_node_by_name(self, name: str) -> SceneNode | None:
+    def find_node_by_name(self, name: str) -> Union[SceneNode, None]:
         """Find the first hierarchy node whose scene object has a name."""
         return next((node for node in self.tree.nodes if not node.is_root and self.object(node).name == name), None)
 
-    def find_by_name(self, name: str) -> SceneObject | None:
+    def find_by_name(self, name: str) -> Union[SceneObject, None]:
         """Find the first scene object with a name."""
         node = self.find_node_by_name(name)
         return self.object(node) if node is not None else None
 
-    def find_by_itemtype(self, itemtype: type[Data]) -> SceneObject | None:
+    def find_by_itemtype(self, itemtype: type[Data]) -> Union[SceneObject, None]:
         """Find the first resolved object representing an item type."""
         return next((obj for obj in self.objects if obj.item_guid in self._items and isinstance(obj.item, itemtype)), None)
 
@@ -787,7 +789,7 @@ class Scene(Data):
             indexed[node.object_guid] = node
         self._nodes = indexed
 
-    def _parent_node(self, parent: SceneObject | SceneNode | None) -> SceneNode:
+    def _parent_node(self, parent: Union[SceneObject, SceneNode, None]) -> SceneNode:
         if parent is None:
             return self.root_node
         node = self.node(parent.guid) if isinstance(parent, SceneObject) else parent
@@ -803,7 +805,7 @@ class Scene(Data):
         for guid in set(self._items) - self._referenced_item_guids():
             del self._items[guid]
 
-    def _context_name(self, context: str | None) -> str:
+    def _context_name(self, context: Union[str, None]) -> str:
         context_name = context or self.context or detect_current_context()
         if context_name is None:
             raise ValueError("No unambiguous visualization context is available.")

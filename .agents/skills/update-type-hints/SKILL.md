@@ -1,6 +1,6 @@
 ---
 name: update-type-hints
-description: Add, modernize, or review Python type hints in COMPAS for Python 3.12+ without unintentionally changing runtime behavior.
+description: Add, modernize, or review Python type hints in COMPAS for Python 3.9+ without unintentionally changing runtime behavior.
 ---
 
 # Update COMPAS type hints
@@ -9,7 +9,7 @@ Apply the repository-wide rules in `AGENTS.md`, especially **Compatibility and T
 
 ## Requirements
 
-- Use Python 3.12 syntax, including `X | Y` and `X | None` instead of `Union` and `Optional`.
+- Use Python 3.9-compatible syntax: `Union[X, Y]` and `Union[X, None]` instead of PEP 604 unions, `TypeAlias` assignments instead of `type` statements, and `TypeVar` instead of PEP 695 type parameters. Import `Self` and other newer typing features from `typing_extensions`.
 - Prefer built-in generics such as `list[tuple[...]]` over legacy `typing` aliases.
 - Use `Self` for methods and classmethods that preserve the receiver or subclass type.
 - Use overloads for argument-dependent public return types instead of `Any`.

@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from dataclasses import field
+from typing import Union
 
 from .ply_types import PLY_SCALAR_TYPES
 from .ply_types import PLYDataType
@@ -16,7 +17,7 @@ class PLYProperty:
 
     name: str
     data_type: PLYDataType
-    list_count_type: PLYDataType | None = None
+    list_count_type: Union[PLYDataType, None] = None
 
     @property
     def is_list(self) -> bool:
@@ -50,7 +51,7 @@ class PLYDocument:
     object_info: list[str] = field(default_factory=list)
     elements: list[PLYElement] = field(default_factory=list)
 
-    def element(self, name: str) -> PLYElement | None:
+    def element(self, name: str) -> Union[PLYElement, None]:
         """Find an element by name.
 
         Parameters

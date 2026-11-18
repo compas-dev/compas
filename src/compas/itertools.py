@@ -12,7 +12,12 @@ from itertools import tee
 from itertools import zip_longest
 from operator import mul
 from typing import Any
+from typing import TypeVar
+from typing import Union
 from typing import overload
+
+T = TypeVar("T")
+U = TypeVar("U")
 
 
 def normalize_values(values: Sequence[float], new_min: float = 0.0, new_max: float = 1.0) -> list[float]:
@@ -53,8 +58,8 @@ def remap_values(
     values: Sequence[float],
     target_min: float = 0.0,
     target_max: float = 1.0,
-    original_min: float | None = None,
-    original_max: float | None = None,
+    original_min: Union[float, None] = None,
+    original_max: Union[float, None] = None,
 ) -> list[float]:
     """Map values from one domain to another.
 
@@ -89,7 +94,7 @@ def remap_values(
     return [target_min + ((value - original_min) * ratio) for value in values]
 
 
-def meshgrid[T, U](
+def meshgrid(
     x: Iterable[T],
     y: Iterable[U],
     indexing: str = "xy",
@@ -197,7 +202,7 @@ def linspace(start: float, stop: float, num: int = 50) -> Iterator[float]:
     yield float(stop)
 
 
-def flatten[T](list_of_lists: Iterable[Iterable[T]]) -> Iterator[T]:
+def flatten(list_of_lists: Iterable[Iterable[T]]) -> Iterator[T]:
     """Flatten one level of nesting.
 
     Parameters
@@ -214,7 +219,7 @@ def flatten[T](list_of_lists: Iterable[Iterable[T]]) -> Iterator[T]:
     return chain.from_iterable(list_of_lists)
 
 
-def reshape(lst: Sequence[Any], shape: int | tuple[int, ...]) -> Sequence[Any]:
+def reshape(lst: Sequence[Any], shape: Union[int, tuple[int, ...]]) -> Sequence[Any]:
     """Give a new shape to an array without changing its data.
 
     This function mimics the functionality of `numpy.reshape`, but in a simpler form.
@@ -265,7 +270,7 @@ def reshape(lst: Sequence[Any], shape: int | tuple[int, ...]) -> Sequence[Any]:
     return helper(flattened_list, shape)
 
 
-def pairwise[T](iterable: Iterable[T]) -> Iterator[tuple[T, T]]:
+def pairwise(iterable: Iterable[T]) -> Iterator[tuple[T, T]]:
     """Return a sliding window of size two over an iterable.
 
     Parameters
@@ -293,7 +298,7 @@ def pairwise[T](iterable: Iterable[T]) -> Iterator[tuple[T, T]]:
     return zip(a, b)
 
 
-def window[T](seq: Iterable[T], n: int = 2) -> Iterator[tuple[T, ...]]:
+def window(seq: Iterable[T], n: int = 2) -> Iterator[tuple[T, ...]]:
     """Return a sliding window over an iterable.
 
     Parameters
@@ -333,18 +338,18 @@ def window[T](seq: Iterable[T], n: int = 2) -> Iterator[tuple[T, ...]]:
 
 
 @overload
-def iterable_like[T, U](target: Iterable[T], reference: Iterable[U], fillvalue: U) -> Iterator[U]: ...
+def iterable_like(target: Iterable[T], reference: Iterable[U], fillvalue: U) -> Iterator[U]: ...
 
 
 @overload
-def iterable_like[T, U](target: Iterable[T], reference: Iterable[U], fillvalue: None = None) -> Iterator[U | None]: ...
+def iterable_like(target: Iterable[T], reference: Iterable[U], fillvalue: None = None) -> Iterator[Union[U, None]]: ...
 
 
-def iterable_like[T, U](
+def iterable_like(
     target: Iterable[T],
     reference: Iterable[U],
-    fillvalue: U | None = None,
-) -> Iterator[U | None]:
+    fillvalue: Union[U, None] = None,
+) -> Iterator[Union[U, None]]:
     """Create an iterator matching the length of a target iterable.
 
     Parameters
@@ -390,7 +395,7 @@ def iterable_like[T, U](
 # ==============================================================================
 
 
-def take[T](n: int, iterable: Iterable[T]) -> list[T]:
+def take(n: int, iterable: Iterable[T]) -> list[T]:
     """Return the first n items of the iterable as a list.
 
     Parameters
@@ -415,14 +420,14 @@ def take[T](n: int, iterable: Iterable[T]) -> list[T]:
 
 
 @overload
-def nth[T](iterable: Iterable[T], n: int) -> T | None: ...
+def nth(iterable: Iterable[T], n: int) -> Union[T, None]: ...
 
 
 @overload
-def nth[T, U](iterable: Iterable[T], n: int, default: U) -> T | U: ...
+def nth(iterable: Iterable[T], n: int, default: U) -> Union[T, U]: ...
 
 
-def nth[T, U](iterable: Iterable[T], n: int, default: U | None = None) -> T | U | None:
+def nth(iterable: Iterable[T], n: int, default: Union[U, None] = None) -> Union[T, U, None]:
     """Return the item at an index, or a default value.
 
     Parameters
@@ -445,7 +450,7 @@ def nth[T, U](iterable: Iterable[T], n: int, default: U | None = None) -> T | U 
     return next(islice(iterable, n, None), default)
 
 
-def padnone[T](iterable: Iterable[T]) -> Iterator[T | None]:
+def padnone(iterable: Iterable[T]) -> Iterator[Union[T, None]]:
     """Return the items of an iterable followed by `None` indefinitely.
 
     Parameters
@@ -462,7 +467,7 @@ def padnone[T](iterable: Iterable[T]) -> Iterator[T | None]:
     return chain(iterable, repeat(None))
 
 
-def grouper[T, U](iterable: Iterable[T], n: int, fillvalue: U | None = None) -> Iterator[tuple[T | U | None, ...]]:
+def grouper(iterable: Iterable[T], n: int, fillvalue: Union[U, None] = None) -> Iterator[tuple[Union[T, U, None], ...]]:
     """Collect data into fixed-length groups.
 
     Parameters

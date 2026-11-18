@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 from typing import TypeVar
+from typing import Union
 from typing import overload
 
 if TYPE_CHECKING:
@@ -17,7 +18,7 @@ def mesh_dual(mesh: MeshT, cls: None = None, include_boundary: bool = False) -> 
 def mesh_dual(mesh: "Mesh", cls: type[DualVerticesFaces], include_boundary: bool = False) -> DualVerticesFaces: ...
 
 
-def mesh_dual(mesh: "Mesh", cls: type["Mesh"] | None = None, include_boundary: bool = False) -> "Mesh":
+def mesh_dual(mesh: "Mesh", cls: Union[type["Mesh"], None] = None, include_boundary: bool = False) -> "Mesh":
     """Construct the dual of a mesh.
 
     Parameters

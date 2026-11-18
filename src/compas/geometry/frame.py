@@ -1,9 +1,11 @@
 from collections.abc import Iterator
 from collections.abc import MutableSequence
 from collections.abc import Sequence
-from typing import Self
 from typing import TypeVar
+from typing import Union
 from typing import overload
+
+from typing_extensions import Self
 
 from compas.geometry import Geometry
 from compas.geometry import Transformation
@@ -166,15 +168,15 @@ class Frame(Geometry):
     def __init__(
         self,
         point: PointLike,
-        xaxis: VectorLike | None = None,
-        yaxis: VectorLike | None = None,
-        name: str | None = None,
+        xaxis: Union[VectorLike, None] = None,
+        yaxis: Union[VectorLike, None] = None,
+        name: Union[str, None] = None,
     ) -> None:
         super().__init__(name=name)
-        self._point: Point | None = None
-        self._xaxis: Vector | None = None
-        self._yaxis: Vector | None = None
-        self._zaxis: Vector | None = None
+        self._point: Union[Point, None] = None
+        self._xaxis: Union[Vector, None] = None
+        self._yaxis: Union[Vector, None] = None
+        self._zaxis: Union[Vector, None] = None
         self.point = point
         self.xaxis = Vector(1, 0, 0) if xaxis is None else xaxis
         self.yaxis = Vector(0, 1, 0) if yaxis is None else yaxis
@@ -198,7 +200,7 @@ class Frame(Geometry):
     def __len__(self) -> int:
         return 3
 
-    def __getitem__(self, key: int) -> Point | Vector:
+    def __getitem__(self, key: int) -> Union[Point, Vector]:
         if key == 0:
             return self.point
         if key == 1:
@@ -219,7 +221,7 @@ class Frame(Geometry):
             return
         raise KeyError
 
-    def __iter__(self) -> Iterator[Point | Vector]:
+    def __iter__(self) -> Iterator[Union[Point, Vector]]:
         return iter((self.point, self.xaxis, self.yaxis))
 
     def __eq__(self, other: object) -> bool:
@@ -807,7 +809,7 @@ class Frame(Geometry):
         """Return the X, Y, and Z axes of the frame."""
         return [self.xaxis, self.yaxis, self.zaxis]
 
-    def copy(self, cls: type[Self] | None = None, copy_guid: bool = False) -> Self:  # type: ignore[override]
+    def copy(self, cls: Union[type[Self], None] = None, copy_guid: bool = False) -> Self:  # type: ignore[override]
         """Make an independent copy of the frame.
 
         Parameters
@@ -945,7 +947,7 @@ class Frame(Geometry):
     @overload
     def to_local_coordinates(self, obj_in_wcf: PointLike) -> Point: ...
 
-    def to_local_coordinates(self, obj_in_wcf: PointLike | Geometry) -> Point | Geometry:
+    def to_local_coordinates(self, obj_in_wcf: Union[PointLike, Geometry]) -> Union[Point, Geometry]:
         """Returns the object's coordinates in the local coordinate system of the frame.
 
         Parameters
@@ -985,7 +987,7 @@ class Frame(Geometry):
     @overload
     def to_world_coordinates(self, obj_in_lcf: PointLike) -> Point: ...
 
-    def to_world_coordinates(self, obj_in_lcf: PointLike | Geometry) -> Point | Geometry:
+    def to_world_coordinates(self, obj_in_lcf: Union[PointLike, Geometry]) -> Union[Point, Geometry]:
         """Returns the object's coordinates in the global coordinate frame.
 
         Parameters
@@ -1066,7 +1068,7 @@ class Frame(Geometry):
         point: PointLike,
         xaxis: VectorLike,
         yaxis: VectorLike,
-        name: str | None = None,
+        name: Union[str, None] = None,
     ) -> Self:
         """Construct a frame by copying coordinates known to be valid.
 

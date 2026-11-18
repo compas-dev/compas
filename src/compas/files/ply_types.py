@@ -3,6 +3,9 @@
 import struct
 from typing import Literal
 from typing import NamedTuple
+from typing import Union
+
+from typing_extensions import TypeAlias
 
 PLYFormat = Literal["ascii", "binary_little_endian", "binary_big_endian"]
 PLYDataType = Literal[
@@ -26,8 +29,8 @@ PLYDataType = Literal[
     "float64",
 ]
 PLYByteOrder = Literal["<", ">"]
-PLYScalar = int | float
-PLYValue = PLYScalar | list[PLYScalar]
+PLYScalar: TypeAlias = Union[int, float]
+PLYValue: TypeAlias = Union[PLYScalar, list[PLYScalar]]
 PLYRecord = dict[str, PLYValue]
 
 
@@ -36,8 +39,8 @@ class PLYScalarType(NamedTuple):
 
     format: str
     integer: bool
-    minimum: int | None = None
-    maximum: int | None = None
+    minimum: Union[int, None] = None
+    maximum: Union[int, None] = None
 
 
 PLY_SCALAR_TYPES: dict[PLYDataType, PLYScalarType] = {

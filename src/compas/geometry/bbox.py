@@ -2,6 +2,7 @@ from collections.abc import Iterable
 from itertools import islice
 from typing import TYPE_CHECKING
 from typing import Literal
+from typing import Union
 from typing import overload
 
 from compas.plugins import pluggable
@@ -87,7 +88,7 @@ def bounding_box_xy(points: Iterable[PointLike]) -> list[list[float]]:
 
 
 @pluggable(category="geometry")
-def oriented_bounding_box(points: PointsLike, tol: float | None = None) -> list[list[float]]:
+def oriented_bounding_box(points: PointsLike, tol: Union[float, None] = None) -> list[list[float]]:
     """Compute the minimum-volume oriented bounding box of a collection of points.
 
     Parameters
@@ -205,10 +206,10 @@ def _minimum_volume_box(points: "NDArray", return_size: Literal[True]) -> "tuple
 
 
 @overload
-def _minimum_volume_box(points: "NDArray", return_size: bool) -> "NDArray | tuple[NDArray, float]": ...
+def _minimum_volume_box(points: "NDArray", return_size: bool) -> "Union[NDArray, tuple[NDArray, float]]": ...
 
 
-def _minimum_volume_box(points: "NDArray", return_size: bool = False) -> "NDArray | tuple[NDArray, float]":
+def _minimum_volume_box(points: "NDArray", return_size: bool = False) -> "Union[NDArray, tuple[NDArray, float]]":
     from numpy import amax
     from numpy import amin
     from scipy.spatial import ConvexHull
@@ -263,10 +264,10 @@ def _minimum_area_rectangle_xy(points: "NDArray", return_size: Literal[True]) ->
 
 
 @overload
-def _minimum_area_rectangle_xy(points: "NDArray", return_size: bool) -> "list[NDArray] | tuple[list[NDArray], float]": ...
+def _minimum_area_rectangle_xy(points: "NDArray", return_size: bool) -> "Union[list[NDArray], tuple[list[NDArray], float]]": ...
 
 
-def _minimum_area_rectangle_xy(points: "NDArray", return_size: bool = False) -> "list[NDArray] | tuple[list[NDArray], float]":
+def _minimum_area_rectangle_xy(points: "NDArray", return_size: bool = False) -> "Union[list[NDArray], tuple[list[NDArray], float]]":
     from numpy import argmax
     from numpy import argmin
     from numpy import array

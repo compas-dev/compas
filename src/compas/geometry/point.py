@@ -1,11 +1,12 @@
 from collections.abc import Iterator
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
-from typing import Self
 from typing import SupportsFloat
+from typing import Union
 from typing import overload
 
 import numpy as np
+from typing_extensions import Self
 
 from compas.geometry import centroid_points
 from compas.geometry import distance_point_line
@@ -152,7 +153,7 @@ class Point(Geometry, CoordinateProtocol[float]):
     # Dunder methods
     # ==========================================================================
 
-    def __init__(self, x: SupportsFloat, y: SupportsFloat, z: SupportsFloat = 0.0, name: str | None = None) -> None:
+    def __init__(self, x: SupportsFloat, y: SupportsFloat, z: SupportsFloat = 0.0, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._x = 0.0
         self._y = 0.0
@@ -186,7 +187,7 @@ class Point(Geometry, CoordinateProtocol[float]):
     @overload
     def __getitem__(self, key: slice) -> list[float]: ...
 
-    def __getitem__(self, key: int | slice) -> float | list[float]:
+    def __getitem__(self, key: Union[int, slice]) -> Union[float, list[float]]:
         if isinstance(key, slice):
             return [self[i] for i in range(*key.indices(len(self)))]
         if key == 0 or key == -3:
@@ -522,7 +523,7 @@ class Point(Geometry, CoordinateProtocol[float]):
     # 3D predicates
     # ==========================================================================
 
-    def on_line(self, line: LineType, tol: float | None = None) -> bool | np.bool_:
+    def on_line(self, line: LineType, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Determine if the point lies on the given line.
 
         Parameters
@@ -550,7 +551,7 @@ class Point(Geometry, CoordinateProtocol[float]):
         """
         return TOL.is_zero(self.distance_to_line(line), tol)
 
-    def on_segment(self, segment: LineType, tol: float | None = None) -> bool:
+    def on_segment(self, segment: LineType, tol: Union[float, None] = None) -> bool:
         """Determine if the point lies on the given segment.
 
         Parameters
@@ -603,7 +604,7 @@ class Point(Geometry, CoordinateProtocol[float]):
         """
         return is_point_on_polyline(self, polyline)
 
-    def on_plane(self, plane: PlaneType, tol: float | None = None) -> bool | np.bool_:
+    def on_plane(self, plane: PlaneType, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Determine if the point lies on the given plane.
 
         Parameters
@@ -632,7 +633,7 @@ class Point(Geometry, CoordinateProtocol[float]):
         """
         return TOL.is_zero(self.distance_to_plane(plane), tol)
 
-    def on_circle(self, circle: "Circle", tol: float | None = None) -> bool | np.bool_:
+    def on_circle(self, circle: "Circle", tol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Determine if the point lies on the given circle.
 
         Parameters
@@ -654,7 +655,7 @@ class Point(Geometry, CoordinateProtocol[float]):
             return False
         return TOL.is_close(self.distance_to_point(circle.center), circle.radius, rtol=0, atol=tol)
 
-    def on_curve(self, curve: "Curve", tol: float | None = None) -> bool | np.bool_:
+    def on_curve(self, curve: "Curve", tol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Determine if the point lies on the given curve.
 
         Parameters
@@ -698,7 +699,7 @@ class Point(Geometry, CoordinateProtocol[float]):
         """
         return is_point_in_triangle(self, triangle)
 
-    def in_circle(self, circle: "Circle") -> bool | np.bool_:
+    def in_circle(self, circle: "Circle") -> Union[bool, np.bool_]:
         """Determine if the point lies inside the given circle.
 
         Parameters

@@ -18,9 +18,14 @@ These instructions apply to the entire repository.
 
 ## Python and Typing
 
-- Support Python 3.12 and newer, as declared in `pyproject.toml`.
-- Use modern Python syntax, zero-argument `super()`, PEP 604 unions, built-in
-  generics, and `Self` for subclass-preserving returns.
+- Support Python 3.9 and newer, as declared in `pyproject.toml`. Rhino 8 and
+  Grasshopper embed CPython 3.9.
+- Use Python 3.9-compatible syntax, zero-argument `super()`, built-in generics,
+  `typing.Union`, and `typing_extensions.Self` for subclass-preserving returns.
+  Import newer typing features from `typing_extensions`; avoid PEP 604 unions,
+  PEP 695 syntax, `type` statements, and `match` statements.
+- Declare type aliases with `TypeAlias`. They are evaluated at import time, so
+  quote forward references.
 - Annotate the values accepted by the runtime API. Do not add conversions or
   validation merely to satisfy a type checker.
 - Prefer precise structural types and protocols over `Any`, concrete runtime

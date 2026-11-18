@@ -1,6 +1,7 @@
 import math
 from collections.abc import Iterable
 from collections.abc import Sequence
+from typing import Union
 
 from compas.linalg.matrices import multiply_matrices
 from compas.linalg.matrices import multiply_matrix_vector
@@ -431,8 +432,8 @@ def scale_points_xy(points: PointsLike, scale: RealInput) -> list[list[RealInput
 def rotate_points(
     points: PointsLike,
     angle: float,
-    axis: VectorLike | None = None,
-    origin: PointLike | None = None,
+    axis: Union[VectorLike, None] = None,
+    origin: Union[PointLike, None] = None,
 ) -> list[list[RealInput]]:
     """Rotates points around an arbitrary axis in 3D.
 
@@ -473,7 +474,7 @@ def rotate_points(
     return points
 
 
-def rotate_points_xy(points: PointsLike, angle: float, origin: PointLike | None = None) -> list[list[RealInput]]:
+def rotate_points_xy(points: PointsLike, angle: float, origin: Union[PointLike, None] = None) -> list[list[RealInput]]:
     """Rotates points in the XY plane around the Z axis at a specific origin.
 
     Parameters
@@ -936,8 +937,8 @@ def project_points_line_xy(points: PointsLike, line: PointsLike) -> list[list[Re
 def reflect_line_plane(
     line: PointsLike,
     plane: PointsLike,
-    tol: float | None = None,
-) -> tuple[list[RealInput], list[RealInput]] | None:
+    tol: Union[float, None] = None,
+) -> Union[tuple[list[RealInput], list[RealInput]], None]:
     """Bounce a line of a reflection plane.
 
     Parameters
@@ -991,8 +992,8 @@ def reflect_line_plane(
 def reflect_line_triangle(
     line: PointsLike,
     triangle: PointsLike,
-    tol: float | None = None,
-) -> tuple[list[RealInput], list[RealInput]] | None:
+    tol: Union[float, None] = None,
+) -> Union[tuple[list[RealInput], list[RealInput]], None]:
     """Bounce a line of a reflection triangle.
 
     Parameters

@@ -1,4 +1,5 @@
 from typing import TYPE_CHECKING
+from typing import Union
 
 if TYPE_CHECKING:
     from numpy.typing import ArrayLike
@@ -7,7 +8,7 @@ if TYPE_CHECKING:
     from compas.typing import PointsLike
 
 
-def pca(data: "PointsLike | ArrayLike") -> "tuple[NDArray, NDArray, NDArray]":
+def pca(data: "Union[PointsLike, ArrayLike]") -> "tuple[NDArray, NDArray, NDArray]":
     """Compute the principal components of a dataset.
 
     Parameters

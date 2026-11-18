@@ -3,6 +3,7 @@ from math import comb
 from math import factorial
 from typing import TYPE_CHECKING
 from typing import Any
+from typing import Union
 
 from compas.geometry import Frame
 from compas.geometry import Point
@@ -163,7 +164,7 @@ class Bezier(Curve):
     def __data__(self) -> dict[str, Any]:
         return {"points": [point.__data__ for point in self.points]}
 
-    def __init__(self, points: Sequence[PointLike], name: str | None = None) -> None:
+    def __init__(self, points: Sequence[PointLike], name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._points: list[Point] = []
         self.points = points
@@ -195,7 +196,7 @@ class Bezier(Curve):
         return self._frame
 
     @frame.setter
-    def frame(self, frame: Frame | None) -> None:
+    def frame(self, frame: Union[Frame, None]) -> None:
         raise AttributeError("The frame of a Bezier curve is read-only.")
 
     @property
@@ -271,7 +272,7 @@ class Bezier(Curve):
     # Conversions
     # ==========================================================================
 
-    def to_polyline(self, n: int = 128, domain: tuple[float, float] | None = None) -> "Polyline":
+    def to_polyline(self, n: int = 128, domain: Union[tuple[float, float], None] = None) -> "Polyline":
         """Convert a Bézier curve to a polyline over an ordered interval in `[0, 1]`.
 
         A full-domain loop with exactly matching evaluated endpoints needs
@@ -381,7 +382,7 @@ class Bezier(Curve):
         vector.unitize()
         return vector
 
-    def normal_at(self, t: float, world: bool = True) -> Vector | None:
+    def normal_at(self, t: float, world: bool = True) -> Union[Vector, None]:
         """Compute the normal vector to the curve at the point at the given parameter.
 
         Parameters

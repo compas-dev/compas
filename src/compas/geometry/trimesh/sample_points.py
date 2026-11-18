@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 from typing import Literal
+from typing import Union
 from typing import overload
 
 from compas.typing import VerticesFaces
@@ -17,14 +18,14 @@ def trimesh_sample_points(mesh: VerticesFaces, num_points: int, return_normals: 
 
 
 @overload
-def trimesh_sample_points(mesh: VerticesFaces, num_points: int, return_normals: bool) -> "NDArray | tuple[NDArray, NDArray]": ...
+def trimesh_sample_points(mesh: VerticesFaces, num_points: int, return_normals: bool) -> "Union[NDArray, tuple[NDArray, NDArray]]": ...
 
 
 def trimesh_sample_points(
     mesh: VerticesFaces,
     num_points: int = 1000,
     return_normals: bool = False,
-) -> "NDArray | tuple[NDArray, NDArray]":
+) -> "Union[NDArray, tuple[NDArray, NDArray]]":
     """Sample points uniformly by area on a triangle mesh.
 
     Parameters

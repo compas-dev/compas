@@ -8,6 +8,7 @@ from itertools import count
 from queue import PriorityQueue
 from typing import TYPE_CHECKING
 from typing import TypeVar
+from typing import Union
 from typing import cast
 
 from compas.geometry import distance_point_point
@@ -139,7 +140,7 @@ def breadth_first_ordering(adjacency: Mapping[Key, Iterable[Key]], root: Key) ->
     return ordering
 
 
-def breadth_first_traverse(adjacency: Mapping[Key, Iterable[Key]], root: Key, callback: Callable[[Key, Key], None] | None = None) -> set[Key]:
+def breadth_first_traverse(adjacency: Mapping[Key, Iterable[Key]], root: Key, callback: Union[Callable[[Key, Key], None], None] = None) -> set[Key]:
     """Traverse an adjacency dict in "breadth-first" order.
 
     Parameters
@@ -263,7 +264,7 @@ def breadth_first_tree(adjacency: Mapping[Key, Iterable[Key]], root: Key) -> tup
 # ==============================================================================
 
 
-def shortest_path(adjacency: Mapping[Key, Iterable[Key]], root: Key, goal: Key) -> list[Key] | None:
+def shortest_path(adjacency: Mapping[Key, Iterable[Key]], root: Key, goal: Key) -> Union[list[Key], None]:
     """Find the shortest path between two vertices of a graph.
 
     Parameters
@@ -298,7 +299,7 @@ def shortest_path(adjacency: Mapping[Key, Iterable[Key]], root: Key, goal: Key) 
 # ==============================================================================
 
 
-def _reconstruct_path(came_from: Mapping[Key, Key], current: Key) -> list[Key] | None:
+def _reconstruct_path(came_from: Mapping[Key, Key], current: Key) -> Union[list[Key], None]:
     if current not in came_from:
         return None
     total_path = [current]
@@ -315,7 +316,7 @@ def astar_lightest_path(
     heuristic: Mapping[Key, float],
     root: Key,
     goal: Key,
-) -> list[Key] | None:
+) -> Union[list[Key], None]:
     """Find the path of least weight between two vertices of a graph using the A* search algorithm.
 
     Parameters
@@ -404,7 +405,7 @@ def _get_points(structure):
     raise Exception("Points cannot be found for object of type {}".format(type(structure)))
 
 
-def astar_shortest_path(graph: "Graph | Mesh", root: Key, goal: Key) -> list[Key] | None:
+def astar_shortest_path(graph: "Union[Graph, Mesh]", root: Key, goal: Key) -> Union[list[Key], None]:
     """Find the shortest path between two vertices of a graph or mesh using the A* search algorithm.
 
     Parameters
@@ -498,7 +499,7 @@ def dijkstra_path(
     weight: Mapping[tuple[Key, Key], float],
     source: Key,
     target: Key,
-    dist: Mapping[Key, float] | None = None,
+    dist: Union[Mapping[Key, float], None] = None,
 ) -> list[Key]:
     """Find the shortest path between two nodes of a graph if the weights of the connecting edges are not all the same.
 

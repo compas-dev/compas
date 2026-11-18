@@ -1,6 +1,7 @@
 from collections.abc import Sequence
 from typing import Any
-from typing import TypeAlias
+
+from typing_extensions import TypeAlias
 
 from compas.typing import PointLike as _PointLike
 

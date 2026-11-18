@@ -5,7 +5,9 @@ from math import sqrt
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import Literal
-from typing import Self
+from typing import Union
+
+from typing_extensions import Self
 
 from compas.geometry import Frame
 from compas.geometry import Point
@@ -81,12 +83,12 @@ class Hyperbola(Conic):
         major: float,
         minor: float,
         branch: Literal[-1, 1] = 1,
-        frame: Frame | None = None,
-        name: str | None = None,
+        frame: Union[Frame, None] = None,
+        name: Union[str, None] = None,
     ) -> None:
         super().__init__(frame=frame, name=name)
-        self._major: float | None = None
-        self._minor: float | None = None
+        self._major: Union[float, None] = None
+        self._minor: Union[float, None] = None
         self._branch: Literal[-1, 1] = 1
         self.major = major
         self.minor = minor
@@ -220,7 +222,7 @@ class Hyperbola(Conic):
     # Conversions
     # ==========================================================================
 
-    def to_polyline(self, n: int = 128, domain: tuple[float, float] | None = None) -> "Polyline":
+    def to_polyline(self, n: int = 128, domain: Union[tuple[float, float], None] = None) -> "Polyline":
         """Convert a hyperbola branch to a polyline over a finite interval.
 
         Supply two distinct finite hyperbolic parameters as `domain`.

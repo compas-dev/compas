@@ -4,6 +4,7 @@ from collections.abc import Iterable
 from collections.abc import Iterator
 from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
+from typing import Union
 
 if TYPE_CHECKING:
     from .gltf_document import GLTFDocument
@@ -66,7 +67,7 @@ class GLTFChildren(MutableSequence[int]):
         """
         return self._values.pop(index)
 
-    def index(self, value: int, start: int = 0, stop: int | None = None) -> int:
+    def index(self, value: int, start: int = 0, stop: Union[int, None] = None) -> int:
         """Return the position of a node key.
 
         Returns

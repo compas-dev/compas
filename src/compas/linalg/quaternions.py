@@ -1,5 +1,6 @@
 import math
 from collections.abc import Sequence
+from typing import Union
 
 import numpy as np
 
@@ -75,7 +76,7 @@ def quaternion_unitize(q: Sequence[float]) -> list[float]:
     return [x / n for x in q]
 
 
-def quaternion_is_unit(q: FloatSequenceLike, tol: float | None = None) -> bool | np.bool_:
+def quaternion_is_unit(q: FloatSequenceLike, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
     """Checks if a quaternion is unit-length.
 
     Parameters

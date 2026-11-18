@@ -27,8 +27,10 @@ from math import pi
 from random import sample
 from typing import Any
 from typing import Literal
-from typing import Self
+from typing import Union
 from typing import overload
+
+from typing_extensions import Self
 
 from compas.datastructures.attributes import EdgeAttributeView
 from compas.datastructures.attributes import FaceAttributeView
@@ -228,17 +230,17 @@ class Mesh(Datastructure):
 
     def __init__(
         self,
-        default_vertex_attributes: AttributeDict | None = None,
-        default_edge_attributes: AttributeDict | None = None,
-        default_face_attributes: AttributeDict | None = None,
-        name: str | None = None,
+        default_vertex_attributes: Union[AttributeDict, None] = None,
+        default_edge_attributes: Union[AttributeDict, None] = None,
+        default_face_attributes: Union[AttributeDict, None] = None,
+        name: Union[str, None] = None,
         **kwargs: Any,
     ) -> None:
         super().__init__(kwargs, name=name)
         self._max_vertex = -1
         self._max_face = -1
         self.vertex: dict[Vertex, AttributeDict] = {}
-        self.halfedge: dict[Vertex, dict[Vertex, Face | None]] = {}
+        self.halfedge: dict[Vertex, dict[Vertex, Union[Face, None]]] = {}
         self.face: dict[Face, list[Vertex]] = {}
         self.facedata: dict[Face, AttributeDict] = {}
         self.edgedata: dict[str, AttributeDict] = {}
@@ -261,7 +263,7 @@ class Mesh(Datastructure):
     # --------------------------------------------------------------------------
 
     @property
-    def adjacency(self) -> dict[Vertex, dict[Vertex, Face | None]]:
+    def adjacency(self) -> dict[Vertex, dict[Vertex, Union[Face, None]]]:
         return self.halfedge
 
     # --------------------------------------------------------------------------
@@ -269,7 +271,7 @@ class Mesh(Datastructure):
     # --------------------------------------------------------------------------
 
     @classmethod
-    def from_obj(cls, filepath: Any, precision: int | None = None) -> Self:
+    def from_obj(cls, filepath: Any, precision: Union[int, None] = None) -> Self:
         """Construct a mesh object from the data described in an OBJ file.
 
         Parameters
@@ -310,7 +312,7 @@ class Mesh(Datastructure):
         return cls()
 
     @classmethod
-    def from_ply(cls, filepath: Any, precision: int | None = None) -> Self:
+    def from_ply(cls, filepath: Any, precision: Union[int, None] = None) -> Self:
         """Construct a mesh object from the data described in a PLY file.
 
         Parameters
@@ -328,7 +330,7 @@ class Mesh(Datastructure):
         return cls.from_vertices_and_faces(data.vertices, data.faces)
 
     @classmethod
-    def from_stl(cls, filepath: Any, precision: int | None = None) -> Self:
+    def from_stl(cls, filepath: Any, precision: Union[int, None] = None) -> Self:
         """Construct a mesh object from the data described in a STL file.
 
         Parameters
@@ -370,7 +372,7 @@ class Mesh(Datastructure):
         cls,
         lines: Iterable[Sequence[PointLike]],
         delete_boundary_face: bool = False,
-        precision: int | None = None,
+        precision: Union[int, None] = None,
     ) -> Self:
         """Construct a mesh object from a list of lines described by start and end point coordinates.
 
@@ -481,8 +483,8 @@ class Mesh(Datastructure):
     @classmethod
     def from_vertices_and_faces(
         cls,
-        vertices: PointsLike | Mapping[Vertex, PointLike | Iterable[float]],
-        faces: IndexGroupsLike | Mapping[Face, IndicesLike],
+        vertices: Union[PointsLike, Mapping[Vertex, Union[PointLike, Iterable[float]]]],
+        faces: Union[IndexGroupsLike, Mapping[Face, IndicesLike]],
     ) -> Self:
         """Construct a mesh object from a list of vertices and faces.
 
@@ -562,7 +564,7 @@ class Mesh(Datastructure):
     def from_polygons(
         cls,
         polygons: Iterable[Sequence[PointLike]],
-        precision: int | None = None,
+        precision: Union[int, None] = None,
     ) -> Self:
         """Construct a mesh from a series of polygons.
 
@@ -600,8 +602,8 @@ class Mesh(Datastructure):
         cls,
         dx: float,
         nx: int,
-        dy: float | None = None,
-        ny: int | None = None,
+        dy: Union[float, None] = None,
+        ny: Union[int, None] = None,
     ) -> Self:
         """Construct a mesh from faces and vertices on a regular grid.
 
@@ -684,7 +686,7 @@ class Mesh(Datastructure):
         faces = [[vertex_index[vertex] for vertex in self.face_vertices(face)] for face in self.faces()]
         return vertices, faces
 
-    def triangulated(self, triangulator: Triangulator | None = None) -> Self:
+    def triangulated(self, triangulator: Union[Triangulator, None] = None) -> Self:
         """Return an independent triangulated copy of the mesh.
 
         Parameters
@@ -735,7 +737,7 @@ class Mesh(Datastructure):
     def to_obj(
         self,
         filepath: Any,
-        precision: int | None = None,
+        precision: Union[int, None] = None,
         unweld: bool = False,
         **kwargs: Any,
     ) -> None:
@@ -781,7 +783,7 @@ class Mesh(Datastructure):
     def to_stl(
         self,
         filepath: Any,
-        precision: int | None = None,
+        precision: Union[int, None] = None,
         binary: bool = False,
         **kwargs: Any,
     ) -> None:
@@ -943,7 +945,7 @@ class Mesh(Datastructure):
         """
         return dict(enumerate(self.vertices()))
 
-    def vertex_gkey(self, precision: int | None = None) -> dict[Vertex, str]:
+    def vertex_gkey(self, precision: Union[int, None] = None) -> dict[Vertex, str]:
         """Returns a dictionary that maps vertex dictionary keys to the corresponding
         *geometric key* up to a certain precision.
 
@@ -963,7 +965,7 @@ class Mesh(Datastructure):
         xyz = self.vertex_coordinates
         return {key: gkey(xyz(key), precision) for key in self.vertices()}
 
-    def gkey_vertex(self, precision: int | None = None) -> dict[str, Vertex]:
+    def gkey_vertex(self, precision: Union[int, None] = None) -> dict[str, Vertex]:
         """Returns a dictionary that maps *geometric keys* of a certain precision
         to the keys of the corresponding vertices.
 
@@ -989,8 +991,8 @@ class Mesh(Datastructure):
 
     def add_vertex(
         self,
-        key: Vertex | None = None,
-        attr_dict: Mapping[str, Any] | None = None,
+        key: Union[Vertex, None] = None,
+        attr_dict: Union[Mapping[str, Any], None] = None,
         **kwattr: Any,
     ) -> Vertex:
         """Add a vertex to the mesh object.
@@ -1056,10 +1058,10 @@ class Mesh(Datastructure):
     def add_face(
         self,
         vertices: IndicesLike,
-        fkey: Face | None = None,
-        attr_dict: Mapping[str, Any] | None = None,
+        fkey: Union[Face, None] = None,
+        attr_dict: Union[Mapping[str, Any], None] = None,
         **kwattr: Any,
-    ) -> Face | None:
+    ) -> Union[Face, None]:
         """Add a face to the mesh object.
 
         Parameters
@@ -1126,7 +1128,7 @@ class Mesh(Datastructure):
 
     # rename this to "add"
     # and add an alias
-    def join(self, other: "Mesh", weld: bool = False, precision: int | None = None) -> None:
+    def join(self, other: "Mesh", weld: bool = False, precision: Union[int, None] = None) -> None:
         """Add the vertices and faces of another mesh to the current mesh.
 
         Parameters
@@ -1325,10 +1327,10 @@ class Mesh(Datastructure):
     def insert_vertex(
         self,
         fkey: Face,
-        key: Vertex | None = None,
-        xyz: PointLike | None = None,
+        key: Union[Vertex, None] = None,
+        xyz: Union[PointLike, None] = None,
         return_fkeys: bool = False,
-    ) -> Vertex | tuple[Vertex, list[Face]]:
+    ) -> Union[Vertex, tuple[Vertex, list[Face]]]:
         """Insert a vertex in the specified face.
 
         Parameters
@@ -1373,7 +1375,7 @@ class Mesh(Datastructure):
     def vertices(self, data: Literal[True]) -> Iterator[tuple[Vertex, VertexAttributeView]]: ...
 
     @overload
-    def vertices(self, data: bool) -> Iterator[Vertex | tuple[Vertex, VertexAttributeView]]: ...
+    def vertices(self, data: bool) -> Iterator[Union[Vertex, tuple[Vertex, VertexAttributeView]]]: ...
 
     def vertices(self, data: bool = False) -> Iterator[Any]:
         """Iterate over the vertices of the mesh.
@@ -1409,7 +1411,7 @@ class Mesh(Datastructure):
     def faces(self, data: Literal[True]) -> Iterator[tuple[Face, FaceAttributeView]]: ...
 
     @overload
-    def faces(self, data: bool) -> Iterator[Face | tuple[Face, FaceAttributeView]]: ...
+    def faces(self, data: bool) -> Iterator[Union[Face, tuple[Face, FaceAttributeView]]]: ...
 
     def faces(self, data: bool = False) -> Iterator[Any]:
         """Iterate over the faces of the mesh.
@@ -1445,7 +1447,7 @@ class Mesh(Datastructure):
     def edges(self, data: Literal[True]) -> Iterator[tuple[Edge, EdgeAttributeView]]: ...
 
     @overload
-    def edges(self, data: bool) -> Iterator[Edge | tuple[Edge, EdgeAttributeView]]: ...
+    def edges(self, data: bool) -> Iterator[Union[Edge, tuple[Edge, EdgeAttributeView]]]: ...
 
     def edges(self, data: bool = False) -> Iterator[Any]:
         """Iterate over the edges of the mesh.
@@ -1497,7 +1499,7 @@ class Mesh(Datastructure):
     @overload
     def vertices_where(
         self,
-        conditions: AttributeDict | None = None,
+        conditions: Union[AttributeDict, None] = None,
         data: Literal[False] = False,
         **kwargs: Any,
     ) -> Iterator[Vertex]: ...
@@ -1505,7 +1507,7 @@ class Mesh(Datastructure):
     @overload
     def vertices_where(
         self,
-        conditions: AttributeDict | None,
+        conditions: Union[AttributeDict, None],
         data: Literal[True],
         **kwargs: Any,
     ) -> Iterator[tuple[Vertex, VertexAttributeView]]: ...
@@ -1521,14 +1523,14 @@ class Mesh(Datastructure):
     @overload
     def vertices_where(
         self,
-        conditions: AttributeDict | None,
+        conditions: Union[AttributeDict, None],
         data: bool,
         **kwargs: Any,
-    ) -> Iterator[Vertex | tuple[Vertex, VertexAttributeView]]: ...
+    ) -> Iterator[Union[Vertex, tuple[Vertex, VertexAttributeView]]]: ...
 
     def vertices_where(
         self,
-        conditions: AttributeDict | None = None,
+        conditions: Union[AttributeDict, None] = None,
         data: bool = False,
         **kwargs: Any,
     ) -> Iterator[Any]:
@@ -1633,7 +1635,7 @@ class Mesh(Datastructure):
         self,
         predicate: Callable[[Vertex, VertexAttributeView], bool],
         data: bool,
-    ) -> Iterator[Vertex | tuple[Vertex, VertexAttributeView]]: ...
+    ) -> Iterator[Union[Vertex, tuple[Vertex, VertexAttributeView]]]: ...
 
     def vertices_where_predicate(
         self,
@@ -1674,7 +1676,7 @@ class Mesh(Datastructure):
     @overload
     def edges_where(
         self,
-        conditions: AttributeDict | None = None,
+        conditions: Union[AttributeDict, None] = None,
         data: Literal[False] = False,
         **kwargs: Any,
     ) -> Iterator[Edge]: ...
@@ -1682,7 +1684,7 @@ class Mesh(Datastructure):
     @overload
     def edges_where(
         self,
-        conditions: AttributeDict | None,
+        conditions: Union[AttributeDict, None],
         data: Literal[True],
         **kwargs: Any,
     ) -> Iterator[tuple[Edge, EdgeAttributeView]]: ...
@@ -1698,14 +1700,14 @@ class Mesh(Datastructure):
     @overload
     def edges_where(
         self,
-        conditions: AttributeDict | None,
+        conditions: Union[AttributeDict, None],
         data: bool,
         **kwargs: Any,
-    ) -> Iterator[Edge | tuple[Edge, EdgeAttributeView]]: ...
+    ) -> Iterator[Union[Edge, tuple[Edge, EdgeAttributeView]]]: ...
 
     def edges_where(
         self,
-        conditions: AttributeDict | None = None,
+        conditions: Union[AttributeDict, None] = None,
         data: bool = False,
         **kwargs: Any,
     ) -> Iterator[Any]:
@@ -1793,7 +1795,7 @@ class Mesh(Datastructure):
         self,
         predicate: Callable[[Edge, EdgeAttributeView], bool],
         data: bool,
-    ) -> Iterator[Edge | tuple[Edge, EdgeAttributeView]]: ...
+    ) -> Iterator[Union[Edge, tuple[Edge, EdgeAttributeView]]]: ...
 
     def edges_where_predicate(
         self,
@@ -1835,7 +1837,7 @@ class Mesh(Datastructure):
     @overload
     def faces_where(
         self,
-        conditions: AttributeDict | None = None,
+        conditions: Union[AttributeDict, None] = None,
         data: Literal[False] = False,
         **kwargs: Any,
     ) -> Iterator[Face]: ...
@@ -1843,7 +1845,7 @@ class Mesh(Datastructure):
     @overload
     def faces_where(
         self,
-        conditions: AttributeDict | None,
+        conditions: Union[AttributeDict, None],
         data: Literal[True],
         **kwargs: Any,
     ) -> Iterator[tuple[Face, FaceAttributeView]]: ...
@@ -1859,14 +1861,14 @@ class Mesh(Datastructure):
     @overload
     def faces_where(
         self,
-        conditions: AttributeDict | None,
+        conditions: Union[AttributeDict, None],
         data: bool,
         **kwargs: Any,
-    ) -> Iterator[Face | tuple[Face, FaceAttributeView]]: ...
+    ) -> Iterator[Union[Face, tuple[Face, FaceAttributeView]]]: ...
 
     def faces_where(
         self,
-        conditions: AttributeDict | None = None,
+        conditions: Union[AttributeDict, None] = None,
         data: bool = False,
         **kwargs: Any,
     ) -> Iterator[Any]:
@@ -1954,7 +1956,7 @@ class Mesh(Datastructure):
         self,
         predicate: Callable[[Face, FaceAttributeView], bool],
         data: bool,
-    ) -> Iterator[Face | tuple[Face, FaceAttributeView]]: ...
+    ) -> Iterator[Union[Face, tuple[Face, FaceAttributeView]]]: ...
 
     def faces_where_predicate(
         self,
@@ -1998,7 +2000,7 @@ class Mesh(Datastructure):
 
     def update_default_vertex_attributes(
         self,
-        attr_dict: AttributeDict | None = None,
+        attr_dict: Union[AttributeDict, None] = None,
         **kwattr: Any,
     ) -> None:
         """Update the default vertex attributes.
@@ -2115,8 +2117,8 @@ class Mesh(Datastructure):
     def vertex_attributes(
         self,
         key: Vertex,
-        names: Sequence[str] | None = None,
-        values: Iterable[Any] | None = None,
+        names: Union[Sequence[str], None] = None,
+        values: Union[Iterable[Any], None] = None,
     ) -> Any:
         """Get or set multiple attributes of a vertex.
 
@@ -2176,7 +2178,7 @@ class Mesh(Datastructure):
         self,
         name: str,
         *,
-        keys: Iterable[Vertex] | None = None,
+        keys: Union[Iterable[Vertex], None] = None,
     ) -> list[Any]: ...
 
     @overload
@@ -2184,15 +2186,15 @@ class Mesh(Datastructure):
         self,
         name: str,
         value: Any,
-        keys: Iterable[Vertex] | None = None,
+        keys: Union[Iterable[Vertex], None] = None,
     ) -> None: ...
 
     def vertices_attribute(
         self,
         name: str,
         value: Any = _MISSING,
-        keys: Iterable[Vertex] | None = None,
-    ) -> list[Any] | None:
+        keys: Union[Iterable[Vertex], None] = None,
+    ) -> Union[list[Any], None]:
         """Get or set an attribute of multiple vertices.
 
         Parameters
@@ -2234,9 +2236,9 @@ class Mesh(Datastructure):
 
     def vertices_attributes(
         self,
-        names: Sequence[str] | None = None,
-        values: Sequence[Any] | None = None,
-        keys: Iterable[Vertex] | None = None,
+        names: Union[Sequence[str], None] = None,
+        values: Union[Sequence[Any], None] = None,
+        keys: Union[Iterable[Vertex], None] = None,
     ) -> Any:
         """Get or set multiple attributes of multiple vertices.
 
@@ -2280,7 +2282,7 @@ class Mesh(Datastructure):
 
     def update_default_face_attributes(
         self,
-        attr_dict: AttributeDict | None = None,
+        attr_dict: Union[AttributeDict, None] = None,
         **kwattr: Any,
     ) -> None:
         """Update the default face attributes.
@@ -2401,8 +2403,8 @@ class Mesh(Datastructure):
     def face_attributes(
         self,
         key: Face,
-        names: Sequence[str] | None = None,
-        values: Sequence[Any] | None = None,
+        names: Union[Sequence[str], None] = None,
+        values: Union[Sequence[Any], None] = None,
     ) -> Any:
         """Get or set multiple attributes of a face.
 
@@ -2459,7 +2461,7 @@ class Mesh(Datastructure):
         self,
         name: str,
         *,
-        keys: Iterable[Face] | None = None,
+        keys: Union[Iterable[Face], None] = None,
     ) -> list[Any]: ...
 
     @overload
@@ -2467,15 +2469,15 @@ class Mesh(Datastructure):
         self,
         name: str,
         value: Any,
-        keys: Iterable[Face] | None = None,
+        keys: Union[Iterable[Face], None] = None,
     ) -> None: ...
 
     def faces_attribute(
         self,
         name: str,
         value: Any = _MISSING,
-        keys: Iterable[Face] | None = None,
-    ) -> list[Any] | None:
+        keys: Union[Iterable[Face], None] = None,
+    ) -> Union[list[Any], None]:
         """Get or set an attribute of multiple faces.
 
         Parameters
@@ -2517,9 +2519,9 @@ class Mesh(Datastructure):
 
     def faces_attributes(
         self,
-        names: Sequence[str] | None = None,
-        values: Sequence[Any] | None = None,
-        keys: Iterable[Face] | None = None,
+        names: Union[Sequence[str], None] = None,
+        values: Union[Sequence[Any], None] = None,
+        keys: Union[Iterable[Face], None] = None,
     ) -> Any:
         """Get or set multiple attributes of multiple faces.
 
@@ -2565,7 +2567,7 @@ class Mesh(Datastructure):
 
     def update_default_edge_attributes(
         self,
-        attr_dict: AttributeDict | None = None,
+        attr_dict: Union[AttributeDict, None] = None,
         **kwattr: Any,
     ) -> None:
         """Update the default edge attributes.
@@ -2690,8 +2692,8 @@ class Mesh(Datastructure):
     def edge_attributes(
         self,
         edge: Edge,
-        names: Sequence[str] | None = None,
-        values: Sequence[Any] | None = None,
+        names: Union[Sequence[str], None] = None,
+        values: Union[Sequence[Any], None] = None,
     ) -> Any:
         """Get or set multiple attributes of an edge.
 
@@ -2750,7 +2752,7 @@ class Mesh(Datastructure):
         self,
         name: str,
         *,
-        keys: Iterable[Edge] | None = None,
+        keys: Union[Iterable[Edge], None] = None,
     ) -> list[Any]: ...
 
     @overload
@@ -2758,15 +2760,15 @@ class Mesh(Datastructure):
         self,
         name: str,
         value: Any,
-        keys: Iterable[Edge] | None = None,
+        keys: Union[Iterable[Edge], None] = None,
     ) -> None: ...
 
     def edges_attribute(
         self,
         name: str,
         value: Any = _MISSING,
-        keys: Iterable[Edge] | None = None,
-    ) -> list[Any] | None:
+        keys: Union[Iterable[Edge], None] = None,
+    ) -> Union[list[Any], None]:
         """Get or set an attribute of multiple edges.
 
         Parameters
@@ -2807,9 +2809,9 @@ class Mesh(Datastructure):
 
     def edges_attributes(
         self,
-        names: Sequence[str] | None = None,
-        values: Sequence[Any] | None = None,
-        keys: Iterable[Edge] | None = None,
+        names: Union[Sequence[str], None] = None,
+        values: Union[Sequence[Any], None] = None,
+        keys: Union[Iterable[Edge], None] = None,
     ) -> Any:
         """Get or set multiple attributes of multiple edges.
 
@@ -3197,7 +3199,7 @@ class Mesh(Datastructure):
     # Cleanup
     # --------------------------------------------------------------------------
 
-    def weld(self, precision: int | None = None) -> None:
+    def weld(self, precision: Union[int, None] = None) -> None:
         """Weld vertices that are closer than a given precision.
 
         Parameters
@@ -3214,7 +3216,7 @@ class Mesh(Datastructure):
         """
         self.remove_duplicate_vertices(precision=precision)
 
-    def remove_duplicate_vertices(self, precision: int | None = None) -> None:
+    def remove_duplicate_vertices(self, precision: Union[int, None] = None) -> None:
         """Remove all duplicate vertices and clean up any affected faces.
 
         Parameters
@@ -3285,7 +3287,7 @@ class Mesh(Datastructure):
                 if u not in self.halfedge[v]:
                     self.halfedge[v][u] = None
 
-    def triangulate(self, triangulator: Triangulator | None = None) -> None:
+    def triangulate(self, triangulator: Union[Triangulator, None] = None) -> None:
         """Triangulate the faces in place.
 
         Parameters
@@ -3327,9 +3329,9 @@ class Mesh(Datastructure):
     # only reason this is here and not on the halfedge is because of the spatial tree
     def unify_cycles(
         self,
-        root: Face | None = None,
-        nmax: int | None = None,
-        max_distance: float | None = None,
+        root: Union[Face, None] = None,
+        nmax: Union[int, None] = None,
+        max_distance: Union[float, None] = None,
     ) -> None:
         """Unify the cycles of the mesh.
 
@@ -3588,12 +3590,12 @@ class Mesh(Datastructure):
     def vertex_faces(self, key: Vertex, ordered: bool = False, include_none: Literal[False] = False) -> list[Face]: ...
 
     @overload
-    def vertex_faces(self, key: Vertex, ordered: bool, include_none: Literal[True]) -> list[Face | None]: ...
+    def vertex_faces(self, key: Vertex, ordered: bool, include_none: Literal[True]) -> list[Union[Face, None]]: ...
 
     @overload
-    def vertex_faces(self, key: Vertex, *, include_none: Literal[True]) -> list[Face | None]: ...
+    def vertex_faces(self, key: Vertex, *, include_none: Literal[True]) -> list[Union[Face, None]]: ...
 
-    def vertex_faces(self, key: Vertex, ordered: bool = False, include_none: bool = False) -> list[Face] | list[Face | None]:
+    def vertex_faces(self, key: Vertex, ordered: bool = False, include_none: bool = False) -> Union[list[Face], list[Union[Face, None]]]:
         """The faces connected to a vertex.
 
         Parameters
@@ -3665,7 +3667,7 @@ class Mesh(Datastructure):
         u, v = key
         return u in self.halfedge and v in self.halfedge[u]
 
-    def edge_faces(self, edge: Edge) -> tuple[Face | None, Face | None]:
+    def edge_faces(self, edge: Edge) -> tuple[Union[Face, None], Union[Face, None]]:
         """Find the two faces adjacent to an edge.
 
         Parameters
@@ -3683,7 +3685,7 @@ class Mesh(Datastructure):
         u, v = edge
         return self.halfedge[u][v], self.halfedge[v][u]
 
-    def halfedge_face(self, edge: Edge) -> Face | None:
+    def halfedge_face(self, edge: Edge) -> Union[Face, None]:
         """Find the face corresponding to a halfedge.
 
         Parameters
@@ -3819,9 +3821,9 @@ class Mesh(Datastructure):
     def edge_strip(self, edge: Edge, return_faces: Literal[False] = False) -> list[Edge]: ...
 
     @overload
-    def edge_strip(self, edge: Edge, return_faces: Literal[True]) -> tuple[list[Edge], list[Face | None]]: ...
+    def edge_strip(self, edge: Edge, return_faces: Literal[True]) -> tuple[list[Edge], list[Union[Face, None]]]: ...
 
-    def edge_strip(self, edge: Edge, return_faces: bool = False) -> list[Edge] | tuple[list[Edge], list[Face | None]]:
+    def edge_strip(self, edge: Edge, return_faces: bool = False) -> Union[list[Edge], tuple[list[Edge], list[Union[Face, None]]]]:
         """Find all edges on the same strip as a given edge.
 
         Parameters
@@ -4105,7 +4107,7 @@ class Mesh(Datastructure):
         i = self.face[fkey].index(key)
         return self.face[fkey][(i + n) % len(self.face[fkey])]
 
-    def face_adjacency_halfedge(self, f1: Face, f2: Face) -> Edge | None:
+    def face_adjacency_halfedge(self, f1: Face, f2: Face) -> Union[Edge, None]:
         """Find one half-edge over which two faces are adjacent.
 
         Parameters
@@ -4255,7 +4257,7 @@ class Mesh(Datastructure):
         loop = self.halfedge_loop(edge)
         return [loop[0][0]] + [edge[1] for edge in loop]
 
-    def halfedge_strip_faces(self, edge: Edge) -> list[Face | None]:
+    def halfedge_strip_faces(self, edge: Edge) -> list[Union[Face, None]]:
         """Find all faces on the same strip as a given halfedge.
 
         Parameters
@@ -4287,7 +4289,7 @@ class Mesh(Datastructure):
         """
         return sum(self.face_area(fkey) for fkey in self.faces())
 
-    def volume(self, copy: bool = True, unify_cycles: bool = True) -> RealInput | None:
+    def volume(self, copy: bool = True, unify_cycles: bool = True) -> Union[RealInput, None]:
         """Calculate the volume of the mesh.
 
         Parameters
@@ -5258,7 +5260,7 @@ class Mesh(Datastructure):
     # Transformations
     # --------------------------------------------------------------------------
 
-    def transform(self, T: Transformation | Sequence[Sequence[float]]) -> None:  # type: ignore[override]
+    def transform(self, T: Union[Transformation, Sequence[Sequence[float]]]) -> None:  # type: ignore[override]
         """Transform the mesh.
 
         Parameters

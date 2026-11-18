@@ -1,6 +1,7 @@
 from collections.abc import Collection
 from typing import TYPE_CHECKING
 from typing import Literal
+from typing import Union
 
 from ..types import Edge
 from ..types import Vertex
@@ -85,8 +86,8 @@ def mesh_collapse_edge(
     edge: Edge,
     t: float = 0.5,
     allow_boundary: bool = False,
-    fixed: Collection[Vertex] | None = None,
-) -> Literal[False] | None:
+    fixed: Union[Collection[Vertex], None] = None,
+) -> Union[Literal[False], None]:
     """Collapse an edge to its first or second vertex, or to an intermediate point.
 
     Parameters
@@ -242,7 +243,7 @@ def trimesh_collapse_edge(
     edge: Edge,
     t: float = 0.5,
     allow_boundary: bool = False,
-    fixed: Collection[Vertex] | None = None,
+    fixed: Union[Collection[Vertex], None] = None,
 ) -> bool:
     """Collapse an edge to its first or second vertex, or to an intermediate point.
 

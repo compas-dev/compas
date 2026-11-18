@@ -2,6 +2,7 @@ from collections.abc import Sequence
 from typing import Any
 from typing import Literal
 from typing import NoReturn
+from typing import Union
 from typing import cast
 from typing import overload
 
@@ -17,8 +18,9 @@ from scipy.sparse import csr_matrix
 from scipy.sparse import diags
 from scipy.sparse import spmatrix
 from scipy.sparse import vstack as svstack
+from typing_extensions import TypeAlias
 
-MatrixResult = list[list[float]] | NDArray[Any] | spmatrix
+MatrixResult: TypeAlias = Union[list[list[float]], NDArray[Any], spmatrix]
 SparseFormat = Literal["csr", "csc", "coo"]
 
 
@@ -423,7 +425,7 @@ def equilibrium_matrix(C: ArrayLike, xyz: ArrayLike, free: Sequence[int], rtype:
 def mass_matrix(
     Ct: spmatrix,
     ks: NDArray[Any],
-    q: NDArray[Any] | float = 0,
+    q: Union[NDArray[Any], float] = 0,
     c: float = 1,
     tiled: bool = True,
 ) -> NDArray[Any]:

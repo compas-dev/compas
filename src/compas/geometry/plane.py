@@ -2,9 +2,10 @@ from collections.abc import Iterator
 from collections.abc import Sequence
 from math import sqrt
 from typing import TYPE_CHECKING
-from typing import Self
+from typing import Union
 
 import numpy as np
+from typing_extensions import Self
 
 from compas.geometry import Geometry
 from compas.geometry import bestfit_plane
@@ -96,10 +97,10 @@ class Plane(Geometry):
     # Dunder methods
     # ==========================================================================
 
-    def __init__(self, point: PointLike, normal: VectorLike, name: str | None = None) -> None:
+    def __init__(self, point: PointLike, normal: VectorLike, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
-        self._point: Point | None = None
-        self._normal: Vector | None = None
+        self._point: Union[Point, None] = None
+        self._normal: Union[Vector, None] = None
         self.point = point
         self.normal = normal
 
@@ -120,7 +121,7 @@ class Plane(Geometry):
     def __len__(self) -> int:
         return 2
 
-    def __getitem__(self, key: int) -> Point | Vector:
+    def __getitem__(self, key: int) -> Union[Point, Vector]:
         if key == 0:
             return self.point
         if key == 1:
@@ -136,7 +137,7 @@ class Plane(Geometry):
             return
         raise KeyError
 
-    def __iter__(self) -> Iterator[Point | Vector]:
+    def __iter__(self) -> Iterator[Union[Point, Vector]]:
         return iter([self.point, self.normal])
 
     def __eq__(self, other: object) -> bool:
@@ -442,7 +443,7 @@ class Plane(Geometry):
     # Methods
     # ==========================================================================
 
-    def is_parallel(self, other: "Plane", tol: float | None = None) -> bool | np.bool_:
+    def is_parallel(self, other: "Plane", tol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Verify if this plane is parallel to another plane.
 
         Parameters
@@ -473,7 +474,7 @@ class Plane(Geometry):
         """
         return TOL.is_close(abs(self.normal.dot(other.normal)), 1, rtol=0, atol=tol)
 
-    def is_perpendicular(self, other: "Plane", tol: float | None = None) -> bool | np.bool_:
+    def is_perpendicular(self, other: "Plane", tol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Verify if this plane is perpendicular to another plane.
 
         Parameters
@@ -500,7 +501,7 @@ class Plane(Geometry):
         """
         return TOL.is_zero(self.normal.dot(other.normal), tol)
 
-    def contains_point(self, point: PointLike, tol: float | None = None) -> bool | np.bool_:
+    def contains_point(self, point: PointLike, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Verify if a given point lies in the plane.
 
         Parameters
@@ -584,7 +585,7 @@ class Plane(Geometry):
     # move to Point.projected_on_plane?
     # point.projected_on_plane(plane)
     # point.project_on_plane(plane)
-    def projected_point(self, point: PointLike, direction: VectorLike | None = None) -> Point | None:
+    def projected_point(self, point: PointLike, direction: Union[VectorLike, None] = None) -> Union[Point, None]:
         """Returns the projection of a given point onto the plane.
 
         Parameters

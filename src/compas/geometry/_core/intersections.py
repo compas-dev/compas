@@ -2,6 +2,9 @@ from collections.abc import Sequence
 from math import fabs
 from math import sqrt
 from typing import Literal
+from typing import Union
+
+from typing_extensions import TypeAlias
 
 from compas.linalg.vectors import add_vectors
 from compas.linalg.vectors import cross_vectors
@@ -35,20 +38,20 @@ __all__ = [
     "intersection_sphere_sphere",
 ]
 
-type PointTuple = tuple[RealInput, RealInput, RealInput]
-SphereSphereIntersection = (
-    tuple[Literal["point"], list[RealInput]] | tuple[Literal["circle"], tuple[list[RealInput], float, list[RealInput]]] | tuple[Literal["sphere"], tuple[list[RealInput], float]]
-)
-CircleCircleXYIntersection = (
-    tuple[Literal["point"], PointTuple] | tuple[Literal["points"], tuple[PointTuple, PointTuple]] | tuple[Literal["circle"], tuple[PointTuple, RealInput, PointTuple]]
-)
+PointTuple: TypeAlias = tuple[RealInput, RealInput, RealInput]
+SphereSphereIntersection: TypeAlias = Union[
+    tuple[Literal["point"], list[RealInput]], tuple[Literal["circle"], tuple[list[RealInput], float, list[RealInput]]], tuple[Literal["sphere"], tuple[list[RealInput], float]]
+]
+CircleCircleXYIntersection: TypeAlias = Union[
+    tuple[Literal["point"], PointTuple], tuple[Literal["points"], tuple[PointTuple, PointTuple]], tuple[Literal["circle"], tuple[PointTuple, RealInput, PointTuple]]
+]
 
 
 def closest_points_line_line(
     line1: Sequence[PointLike],
     line2: Sequence[PointLike],
-    tol: float | None = None,
-) -> tuple[list[RealInput] | None, list[RealInput] | None]:
+    tol: Union[float, None] = None,
+) -> tuple[Union[list[RealInput], None], Union[list[RealInput], None]]:
     a, b = line1
     c, d = line2
     ab = subtract_vectors(b, a)
@@ -68,8 +71,8 @@ def closest_points_line_line(
 def intersection_line_plane(
     line: PointsLike,
     plane: PointsLike,
-    tol: float | None = None,
-) -> list[RealInput] | None:
+    tol: Union[float, None] = None,
+) -> Union[list[RealInput], None]:
     a, b = line
     o, n = plane
     ab = subtract_vectors(b, a)
@@ -86,8 +89,8 @@ def intersection_line_plane(
 def intersection_line_line_xy(
     line1: PointsLike,
     line2: PointsLike,
-    tol: float | None = None,
-) -> PointTuple | None:
+    tol: Union[float, None] = None,
+) -> Union[PointTuple, None]:
     a, b = line1
     c, d = line2
     x1, y1 = a[0], a[1]
@@ -109,8 +112,8 @@ def intersection_line_line_xy(
 def intersection_circle_circle_xy(
     circle1: tuple[PointsLike, RealInput],
     circle2: tuple[PointsLike, RealInput],
-    tol: float | None = None,
-) -> CircleCircleXYIntersection | None:
+    tol: Union[float, None] = None,
+) -> Union[CircleCircleXYIntersection, None]:
     plane1, radius1 = circle1
     plane2, radius2 = circle2
     center1, normal1 = plane1
@@ -157,8 +160,8 @@ def intersection_circle_circle_xy(
 def intersection_ellipse_line_xy(
     ellipse: tuple[float, float],
     line: PointsLike,
-    tol: float | None = None,
-) -> PointTuple | tuple[PointTuple, PointTuple] | None:
+    tol: Union[float, None] = None,
+) -> Union[PointTuple, tuple[PointTuple, PointTuple], None]:
     x1, y1 = line[0][0], line[0][1]
     x2, y2 = line[1][0], line[1][1]
     major, minor = ellipse
@@ -190,8 +193,8 @@ def intersection_ellipse_line_xy(
 def intersection_plane_plane(
     plane1: Sequence[PointLike],
     plane2: Sequence[PointLike],
-    tol: float | None = None,
-) -> tuple[list[RealInput], list[RealInput]] | None:
+    tol: Union[float, None] = None,
+) -> Union[tuple[list[RealInput], list[RealInput]], None]:
     o1, n1 = plane1
     o2, n2 = plane2
     direction = cross_vectors(n1, n2)
@@ -209,8 +212,8 @@ def intersection_plane_plane(
 def intersection_sphere_sphere(
     sphere1: SphereData,
     sphere2: SphereData,
-    tol: float | None = None,
-) -> SphereSphereIntersection | None:
+    tol: Union[float, None] = None,
+) -> Union[SphereSphereIntersection, None]:
     center1, radius1 = sphere1
     center2, radius2 = sphere2
 
@@ -244,8 +247,8 @@ def intersection_sphere_sphere(
 def intersection_sphere_line(
     sphere: SphereData,
     line: Sequence[PointLike],
-    tol: float | None = None,
-) -> PointTuple | tuple[PointTuple, PointTuple] | None:
+    tol: Union[float, None] = None,
+) -> Union[PointTuple, tuple[PointTuple, PointTuple], None]:
     start, end = line
     center, radius = sphere
 
@@ -299,8 +302,8 @@ def intersection_sphere_line(
 def intersection_plane_circle(
     plane: Sequence[PointLike],
     circle: tuple[Sequence[PointLike], RealInput],
-    tol: float | None = None,
-) -> PointTuple | tuple[PointTuple, PointTuple] | None:
+    tol: Union[float, None] = None,
+) -> Union[PointTuple, tuple[PointTuple, PointTuple], None]:
     circle_plane, circle_radius = circle
     line = intersection_plane_plane(plane, circle_plane, tol=tol)
     if line is None:
@@ -311,8 +314,8 @@ def intersection_plane_circle(
 def intersection_segment_plane(
     segment: Sequence[PointLike],
     plane: Sequence[PointLike],
-    tol: float | None = None,
-) -> list[RealInput] | None:
+    tol: Union[float, None] = None,
+) -> Union[list[RealInput], None]:
     a, b = segment
     o, n = plane
     ab = subtract_vectors(b, a)
@@ -331,8 +334,8 @@ def intersection_segment_plane(
 def intersection_line_triangle(
     line: PointsLike,
     triangle: PointsLike,
-    tol: float | None = None,
-) -> list[RealInput] | None:
+    tol: Union[float, None] = None,
+) -> Union[list[RealInput], None]:
     a, b, c = triangle
     ab = subtract_vectors(b, a)
     ac = subtract_vectors(c, a)

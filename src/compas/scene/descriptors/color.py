@@ -1,5 +1,7 @@
-from typing import Self
+from typing import Union
 from typing import overload
+
+from typing_extensions import Self
 
 from compas.colors import Color
 from compas.colors.color import ColorInput
@@ -37,9 +39,9 @@ class ColorAttribute:
     def __get__(self, obj: None, otype: type[object]) -> Self: ...
 
     @overload
-    def __get__(self, obj: object, otype: type[object] | None = None) -> Color | None: ...
+    def __get__(self, obj: object, otype: Union[type[object], None] = None) -> Union[Color, None]: ...
 
-    def __get__(self, obj: object | None, otype: type[object] | None = None) -> Self | Color | None:
+    def __get__(self, obj: Union[object, None], otype: Union[type[object], None] = None) -> Union[Self, Color, None]:
         """Get the stored color or initialize it from the default.
 
         Parameters

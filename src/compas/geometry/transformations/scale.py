@@ -1,4 +1,6 @@
-from typing import Self
+from typing import Union
+
+from typing_extensions import Self
 
 from compas.itertools import flatten
 from compas.linalg.matrices import matrix_inverse
@@ -56,7 +58,7 @@ class Scale(Transformation):
     # Dunder methods
     # ==========================================================================
 
-    def __init__(self, matrix: MatrixInput | None = None, check: bool = False, name: str | None = None) -> None:
+    def __init__(self, matrix: Union[MatrixInput, None] = None, check: bool = False, name: Union[str, None] = None) -> None:
         if matrix and check:
             scale, _, _, _, _ = decompose_matrix(matrix)
             if not TOL.is_allclose(flatten(matrix), flatten(matrix_from_scale_factors(scale))):
@@ -68,7 +70,7 @@ class Scale(Transformation):
     # ==========================================================================
 
     @classmethod
-    def from_factors(cls, factors: FloatSequenceLike, frame: PointsLike | None = None) -> Self:
+    def from_factors(cls, factors: FloatSequenceLike, frame: Union[PointsLike, None] = None) -> Self:
         """Construct a scale transformation from scale factors.
 
         Parameters

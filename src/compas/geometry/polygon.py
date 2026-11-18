@@ -2,8 +2,10 @@ import math
 from collections.abc import Iterator
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
-from typing import Self
+from typing import Union
 from typing import overload
+
+from typing_extensions import Self
 
 from compas.geometry import Frame
 from compas.geometry import Geometry
@@ -91,10 +93,10 @@ class Polygon(Geometry):
     # Dunder methods
     # ==========================================================================
 
-    def __init__(self, points: PointsLike, name: str | None = None) -> None:
+    def __init__(self, points: PointsLike, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._points: list[Point] = []
-        self._lines: list[Line] | None = None
+        self._lines: Union[list[Line], None] = None
         self.points = points
 
     def __repr__(self) -> str:
@@ -112,7 +114,7 @@ class Polygon(Geometry):
     @overload
     def __getitem__(self, key: slice) -> list[Point]: ...
 
-    def __getitem__(self, key: int | slice) -> Point | list[Point]:
+    def __getitem__(self, key: Union[int, slice]) -> Union[Point, list[Point]]:
         return self.points[key]
 
     def __setitem__(self, key: int, value: PointLike) -> None:
@@ -305,7 +307,7 @@ class Polygon(Geometry):
     # Conversions
     # =============================================================================
 
-    def triangulated(self, triangulator: Triangulator | None = None) -> "Tessellation":
+    def triangulated(self, triangulator: Union[Triangulator, None] = None) -> "Tessellation":
         """Triangulate the polygon without modifying it.
 
         Parameters

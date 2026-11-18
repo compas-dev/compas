@@ -5,7 +5,9 @@ from numbers import Real
 from operator import index as integer_index
 from typing import Literal
 from typing import SupportsIndex
-from typing import TypeAlias
+from typing import Union
+
+from typing_extensions import TypeAlias
 
 from compas.tolerance import TOL
 from compas.typing import PointsLike
@@ -130,7 +132,7 @@ def _minimum_area_triangulation(vertices: PointsLike) -> list[list[int]]:
     _validate_polygon_boundary(vertices)
     count = len(vertices)
     costs = [[float("inf")] * count for _ in range(count)]
-    splits: list[list[int | None]] = [[None] * count for _ in range(count)]
+    splits: list[list[Union[int, None]]] = [[None] * count for _ in range(count)]
     for index in range(count):
         costs[index][index] = 0.0
         if index + 1 < count:

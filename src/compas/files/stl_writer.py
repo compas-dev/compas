@@ -8,6 +8,7 @@ from target writing, following the XML API.
 """
 
 import struct
+from typing import Union
 
 from compas import _iotools
 
@@ -16,14 +17,14 @@ from .stl_document import STLFacet
 from .stl_types import STLFormat
 
 
-def _number(value: float, precision: int | None) -> str:
+def _number(value: float, precision: Union[int, None]) -> str:
     if precision is None:
         return str(float(value))
     number = f"{value:.{precision}f}".rstrip("0").rstrip(".")
     return "0" if number in ("", "-0") else number
 
 
-def _ascii_body(document: STLDocument, precision: int | None, encoding: str) -> bytes:
+def _ascii_body(document: STLDocument, precision: Union[int, None], encoding: str) -> bytes:
     lines = []
     for solid in document.solids:
         lines.append(f"solid {solid.name}")
@@ -51,13 +52,13 @@ def _binary_body(document: STLDocument) -> bytes:
     return header + struct.pack("<I", len(facets)) + b"".join(_binary_facet(facet) for facet in facets)
 
 
-def _body(document: STLDocument, format: STLFormat, precision: int | None, encoding: str) -> bytes:
+def _body(document: STLDocument, format: STLFormat, precision: Union[int, None], encoding: str) -> bytes:
     if format == "ascii":
         return _ascii_body(document, precision, encoding)
     return _binary_body(document)
 
 
-def _output_format(document_format: STLFormat, requested_format: STLFormat | None) -> STLFormat:
+def _output_format(document_format: STLFormat, requested_format: Union[STLFormat, None]) -> STLFormat:
     if requested_format is None:
         return document_format
     return requested_format
@@ -69,12 +70,12 @@ class STLWriter:
     def __init__(
         self,
         target: _iotools.IOTarget,
-        format: STLFormat | None = None,
-        precision: int | None = None,
+        format: Union[STLFormat, None] = None,
+        precision: Union[int, None] = None,
         encoding: str = "utf-8",
     ) -> None:
         self.target: _iotools.IOTarget = target
-        self.format: STLFormat | None = format
+        self.format: Union[STLFormat, None] = format
         self.precision = precision
         self.encoding = encoding
 

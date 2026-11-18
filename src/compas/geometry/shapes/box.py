@@ -1,6 +1,8 @@
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
-from typing import Self
+from typing import Union
+
+from typing_extensions import Self
 
 from compas.geometry import Frame
 from compas.geometry import Line
@@ -96,15 +98,15 @@ class Box(Shape):
     def __init__(
         self,
         xsize: float = 1.0,
-        ysize: float | None = None,
-        zsize: float | None = None,
-        frame: Frame | None = None,
-        name: str | None = None,
+        ysize: Union[float, None] = None,
+        zsize: Union[float, None] = None,
+        frame: Union[Frame, None] = None,
+        name: Union[str, None] = None,
     ) -> None:
         super().__init__(frame=frame, name=name)
-        self._xsize: float | None = None
-        self._ysize: float | None = None
-        self._zsize: float | None = None
+        self._xsize: Union[float, None] = None
+        self._ysize: Union[float, None] = None
+        self._zsize: Union[float, None] = None
         self.xsize = xsize
         self.ysize = xsize if ysize is None else ysize
         self.zsize = xsize if zsize is None else zsize
@@ -371,7 +373,7 @@ class Box(Shape):
         return cls(xsize=width, ysize=depth, zsize=height, frame=frame)
 
     @classmethod
-    def from_diagonal(cls, diagonal: Line | Sequence[PointLike]) -> Self:
+    def from_diagonal(cls, diagonal: Union[Line, Sequence[PointLike]]) -> Self:
         """Construct a box from its main diagonal.
 
         Parameters
@@ -467,7 +469,7 @@ class Box(Shape):
         """
         return self._to_polygonal_surface(())
 
-    def to_tessellation(self, *, quad_diagonal: QuadDiagonal | None = None) -> "Tessellation":
+    def to_tessellation(self, *, quad_diagonal: Union[QuadDiagonal, None] = None) -> "Tessellation":
         """Triangulate the natural polygonal boundary of the box.
 
         Parameters
@@ -530,7 +532,7 @@ class Box(Shape):
     #     self.ysize *= scaley
     #     self.zsize *= scalez
 
-    def scale(self, x: float, y: float | None = None, z: float | None = None) -> None:
+    def scale(self, x: float, y: Union[float, None] = None, z: Union[float, None] = None) -> None:
         """Scale the box.
 
         Parameters
@@ -550,7 +552,7 @@ class Box(Shape):
         self.ysize *= y if y is not None else x
         self.zsize *= z if z is not None else x
 
-    def scaled(self, x: float, y: float | None = None, z: float | None = None) -> Self:
+    def scaled(self, x: float, y: Union[float, None] = None, z: Union[float, None] = None) -> Self:
         """Return a scaled copy of the box.
 
         Parameters

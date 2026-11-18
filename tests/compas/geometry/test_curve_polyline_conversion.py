@@ -39,27 +39,26 @@ def curve_and_span(request, nurbs_curve):
     frame = Frame([9, -3, 4], [0, 1, 0], [0, 0, 1])
     bounded_span = (0.2, 0.7)
     unbounded_span = (-2.3, 1.7)
-    match request.param:
-        case "circle":
-            return Circle(2, frame=frame), bounded_span
-        case "arc":
-            return Arc(2, pi, 0, frame=frame), bounded_span
-        case "ellipse":
-            return Ellipse(2, 1, frame=frame), bounded_span
-        case "parabola":
-            return Parabola(2, frame=frame), unbounded_span
-        case "positive_hyperbola":
-            return Hyperbola(2, 1, branch=1, frame=frame), unbounded_span
-        case "negative_hyperbola":
-            return Hyperbola(2, 1, branch=-1, frame=frame), unbounded_span
-        case "bezier":
-            curve = Bezier([[0, 0, 0], [1, 1, 0], [2, 0, 0]])
-        case "nurbs":
-            return nurbs_curve(lambda t: Point(t + 9, t * t - 3, 4)), (2.2, 3.7)
-        case "linecurve":
-            curve = LineCurve([0, 0, 0], [2, 0, 0])
-        case _:
-            raise AssertionError(request.param)
+    if request.param == "circle":
+        return Circle(2, frame=frame), bounded_span
+    elif request.param == "arc":
+        return Arc(2, pi, 0, frame=frame), bounded_span
+    elif request.param == "ellipse":
+        return Ellipse(2, 1, frame=frame), bounded_span
+    elif request.param == "parabola":
+        return Parabola(2, frame=frame), unbounded_span
+    elif request.param == "positive_hyperbola":
+        return Hyperbola(2, 1, branch=1, frame=frame), unbounded_span
+    elif request.param == "negative_hyperbola":
+        return Hyperbola(2, 1, branch=-1, frame=frame), unbounded_span
+    elif request.param == "bezier":
+        curve = Bezier([[0, 0, 0], [1, 1, 0], [2, 0, 0]])
+    elif request.param == "nurbs":
+        return nurbs_curve(lambda t: Point(t + 9, t * t - 3, 4)), (2.2, 3.7)
+    elif request.param == "linecurve":
+        curve = LineCurve([0, 0, 0], [2, 0, 0])
+    else:
+        raise AssertionError(request.param)
 
     curve.transform(Translation.from_vector([9, -3, 4]) * Rotation.from_axis_and_angle([0, 0, 1], pi / 2))
     return curve, bounded_span
@@ -78,7 +77,7 @@ def test_polyline_order_and_samples(curve_and_span):
     assert len(polyline.lines) == len(reverse.lines) == 4
     assert tuple(polyline.start) == tuple(reverse.end) == source_start
     assert tuple(polyline.end) == tuple(reverse.start) == source_end
-    for index, (sample, reversed_sample) in enumerate(zip(polyline.points, reversed(reverse.points), strict=True)):
+    for index, (sample, reversed_sample) in enumerate(zip(polyline.points, reversed(reverse.points))):
         assert tuple(sample) == pytest.approx(tuple(reversed_sample))
         assert tuple(sample) == pytest.approx(tuple(curve.point_at(start + (end - start) * index / 4)))
     if isinstance(curve, LineCurve):

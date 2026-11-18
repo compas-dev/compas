@@ -8,6 +8,7 @@ or writer state.
 from dataclasses import dataclass
 from dataclasses import field
 from typing import Literal
+from typing import Union
 
 
 @dataclass(frozen=True)
@@ -26,8 +27,8 @@ class OBJVertexReference:
     """
 
     vertex: int
-    texture: int | None = None
-    normal: int | None = None
+    texture: Union[int, None] = None
+    normal: Union[int, None] = None
 
 
 @dataclass
@@ -74,8 +75,8 @@ class OBJFace:
     """
 
     vertices: list[OBJVertexReference]
-    material: str | None = None
-    smoothing: str | None = None
+    material: Union[str, None] = None
+    smoothing: Union[str, None] = None
 
 
 OBJElementKind = Literal["point", "line", "face"]
@@ -210,7 +211,7 @@ class OBJDocument:
     # Private helpers
     # =============================================================================
 
-    def _elements(self) -> list[OBJPoint | OBJLine | OBJFace]:
+    def _elements(self) -> list[Union[OBJPoint, OBJLine, OBJFace]]:
         return [*self.points, *self.lines, *self.faces]
 
     def _element_count(self, kind: OBJElementKind) -> int:

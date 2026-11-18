@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from typing import Any
 from typing import Literal
 from typing import TypeVar
+from typing import Union
 
 from compas.geometry import centroid_points
 from compas.geometry import offset_polygon
@@ -273,7 +274,7 @@ def mesh_subdivide_corner(mesh: MeshT, k: int = 1) -> MeshT:
 def mesh_subdivide_catmullclark(
     mesh: MeshT,
     k: int = 1,
-    fixed: Collection[Vertex] | None = None,
+    fixed: Union[Collection[Vertex], None] = None,
 ) -> MeshT:
     """Subdivide a mesh using the Catmull-Clark algorithm.
 
@@ -465,7 +466,7 @@ def mesh_subdivide_catmullclark(
 def mesh_subdivide_doosabin(
     mesh: MeshT,
     k: int = 1,
-    fixed: Collection[Vertex] | None = None,
+    fixed: Union[Collection[Vertex], None] = None,
 ) -> MeshT:
     """Subdivide a mesh following the doo-sabin scheme.
 
@@ -583,7 +584,7 @@ def mesh_subdivide_doosabin(
 
 def mesh_subdivide_frames(
     mesh: MeshT,
-    offset: float | Mapping[Face, float],
+    offset: Union[float, Mapping[Face, float]],
     add_windows: bool = False,
 ) -> MeshT:
     """Subdivide a mesh by creating offset frames and windows on its faces.
@@ -657,7 +658,7 @@ def mesh_subdivide_frames(
 def trimesh_subdivide_loop(
     mesh: MeshT,
     k: int = 1,
-    fixed: Collection[Vertex] | None = None,
+    fixed: Union[Collection[Vertex], None] = None,
 ) -> MeshT:
     """Subdivide a triangle mesh using the Loop algorithm.
 

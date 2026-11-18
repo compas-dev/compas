@@ -3,6 +3,7 @@ from math import sqrt
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import Literal
+from typing import Union
 from typing import overload
 
 from compas.typing import FilePath
@@ -91,7 +92,7 @@ class NurbsCurve(Curve):
             data["is_periodic"],
         )
 
-    def __init__(self, native_curve: Any = None, name: str | None = None) -> None:
+    def __init__(self, native_curve: Any = None, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._native_curve = native_curve
 
@@ -454,7 +455,7 @@ class NurbsCurve(Curve):
     # Conversions
     # ==============================================================================
 
-    def to_polyline(self, n: int = 128, domain: tuple[float, float] | None = None) -> "Polyline":
+    def to_polyline(self, n: int = 128, domain: Union[tuple[float, float], None] = None) -> "Polyline":
         """Convert a NURBS curve to a polyline over its declared domain or a subinterval.
 
         A full selection of a periodic curve spans one period and repeats
@@ -512,7 +513,7 @@ class NurbsCurve(Curve):
         """Compute the point at a curve parameter."""
         return curve_point_at(self, t, world=world)
 
-    def normal_at(self, t: float, world: bool = True) -> "Vector | None":
+    def normal_at(self, t: float, world: bool = True) -> "Union[Vector, None]":
         """Compute the normal at a curve parameter."""
         return curve_normal_at(self, t, world=world)
 
@@ -534,7 +535,7 @@ class NurbsCurve(Curve):
     @overload
     def closest_point(self, point: PointLike, return_parameter: Literal[True]) -> tuple["Point", float]: ...
 
-    def closest_point(self, point: PointLike, return_parameter: bool = False) -> "Point | tuple[Point, float]":
+    def closest_point(self, point: PointLike, return_parameter: bool = False) -> "Union[Point, tuple[Point, float]]":
         """Compute the closest point on the curve."""
         return curve_closest_point(self, point, return_parameter=return_parameter)
 
@@ -544,7 +545,7 @@ class NurbsCurve(Curve):
     @overload
     def divide_by_count(self, count: int, return_points: Literal[True]) -> tuple[list[float], list["Point"]]: ...
 
-    def divide_by_count(self, count: int, return_points: bool = False) -> "list[float] | tuple[list[float], list[Point]]":
+    def divide_by_count(self, count: int, return_points: bool = False) -> "Union[list[float], tuple[list[float], list[Point]]]":
         """Divide the curve into a number of equal-length segments."""
         return curve_divide_by_count(self, count, return_points=return_points)
 
@@ -554,7 +555,7 @@ class NurbsCurve(Curve):
     @overload
     def divide_by_length(self, length: float, return_points: Literal[True]) -> tuple[list[float], list["Point"]]: ...
 
-    def divide_by_length(self, length: float, return_points: bool = False) -> "list[float] | tuple[list[float], list[Point]]":
+    def divide_by_length(self, length: float, return_points: bool = False) -> "Union[list[float], tuple[list[float], list[Point]]]":
         """Divide the curve into segments of a target length."""
         return curve_divide_by_length(self, length, return_points=return_points)
 

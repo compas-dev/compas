@@ -1,11 +1,12 @@
 from collections.abc import Iterator
 from collections.abc import Sequence
-from typing import Self
 from typing import SupportsFloat
+from typing import Union
 from typing import overload
 
 from numpy import floating
 from numpy import integer
+from typing_extensions import Self
 
 from compas.geometry import Geometry
 from compas.geometry import angle_vectors
@@ -138,13 +139,13 @@ class Vector(Geometry, CoordinateProtocol[float]):
     # Dunder methods
     # ==========================================================================
 
-    def __init__(self, x: SupportsFloat, y: SupportsFloat, z: SupportsFloat = 0.0, name: str | None = None) -> None:
+    def __init__(self, x: SupportsFloat, y: SupportsFloat, z: SupportsFloat = 0.0, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._x = 0.0
         self._y = 0.0
         self._z = 0.0
-        self._direction: Vector | None = None
-        self._magnitude: float | None = None
+        self._direction: Union[Vector, None] = None
+        self._magnitude: Union[float, None] = None
         self.x = x
         self.y = y
         self.z = z
@@ -174,7 +175,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
     @overload
     def __getitem__(self, key: slice) -> list[float]: ...
 
-    def __getitem__(self, key: int | slice) -> float | list[float]:
+    def __getitem__(self, key: Union[int, slice]) -> Union[float, list[float]]:
         if isinstance(key, slice):
             return [self[i] for i in range(*key.indices(len(self)))]
         if key == 0 or key == -3:
@@ -227,7 +228,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         """
         return Vector(self.x - other[0], self.y - other[1], self.z - other[2])
 
-    def __mul__(self, other: RealInput | VectorLike) -> "Vector":
+    def __mul__(self, other: Union[RealInput, VectorLike]) -> "Vector":
         """Multiply by a scalar or multiply component-wise by another coordinate.
 
         Examples
@@ -245,7 +246,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         except TypeError:
             raise TypeError("Cannot cast {} {} to Vector".format(other, type(other)))
 
-    def __truediv__(self, other: RealInput | VectorLike) -> "Vector":
+    def __truediv__(self, other: Union[RealInput, VectorLike]) -> "Vector":
         """Divide by a scalar or divide component-wise by another coordinate.
 
         Examples
@@ -339,7 +340,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         self.z **= n
         return self
 
-    def __rmul__(self, other: RealInput | VectorLike) -> "Vector":
+    def __rmul__(self, other: Union[RealInput, VectorLike]) -> "Vector":
         """Multiply by a scalar or component-wise coordinate on the left.
 
         Examples
@@ -680,7 +681,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         """
         return [angle_vectors(u, v) for u, v in zip(left, right)]
 
-    def copy(self, cls: type[Self] | None = None, copy_guid: bool = False) -> Self:  # type: ignore[override]
+    def copy(self, cls: Union[type[Self], None] = None, copy_guid: bool = False) -> Self:  # type: ignore[override]
         """Make a copy of this vector.
 
         Parameters
@@ -953,7 +954,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
     # Transformations
     # ==========================================================================
 
-    def scale(self, x: RealInput, y: RealInput | None = None, z: RealInput | None = None) -> None:
+    def scale(self, x: RealInput, y: Union[RealInput, None] = None, z: Union[RealInput, None] = None) -> None:
         """Scale this vector by one or more factors.
 
         Parameters
@@ -983,7 +984,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         self.y *= y
         self.z *= z
 
-    def scaled(self, x: RealInput, y: RealInput | None = None, z: RealInput | None = None) -> Self:
+    def scaled(self, x: RealInput, y: Union[RealInput, None] = None, z: Union[RealInput, None] = None) -> Self:
         """Return a scaled copy of this vector.
 
         Parameters

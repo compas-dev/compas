@@ -1,5 +1,6 @@
 from collections.abc import Mapping
 from typing import Any
+from typing import Union
 from typing import cast
 
 from compas.colors import Color
@@ -45,12 +46,12 @@ class MeshObject(SceneObject):
 
     def __init__(
         self,
-        show_vertices: bool | list[int] = False,
-        show_edges: bool | list[tuple[int, int]] = False,
-        show_faces: bool | list[int] = True,
-        vertexcolor: Mapping[Any, ColorInput] | Color | None = None,
-        edgecolor: Mapping[Any, ColorInput] | Color | None = None,
-        facecolor: Mapping[Any, ColorInput] | Color | None = None,
+        show_vertices: Union[bool, list[int]] = False,
+        show_edges: Union[bool, list[tuple[int, int]]] = False,
+        show_faces: Union[bool, list[int]] = True,
+        vertexcolor: Union[Mapping[Any, ColorInput], Color, None] = None,
+        edgecolor: Union[Mapping[Any, ColorInput], Color, None] = None,
+        facecolor: Union[Mapping[Any, ColorInput], Color, None] = None,
         vertexsize: float = 1.0,
         edgewidth: float = 1.0,
         hide_coplanaredges: bool = False,

@@ -1,6 +1,7 @@
 from collections.abc import Iterable
 from typing import TYPE_CHECKING
 from typing import Any
+from typing import Union
 
 from compas.files.gltf.gltf_children import GLTFChildren
 
@@ -38,8 +39,8 @@ class GLTFScene:
     def __init__(
         self,
         context: "GLTFDocument",
-        children: Iterable[int] | None = None,
-        name: str | None = None,
+        children: Union[Iterable[int], None] = None,
+        name: Union[str, None] = None,
         extras: Any = None,
         extensions: Any = None,
     ) -> None:
@@ -66,7 +67,7 @@ class GLTFScene:
         return self._children
 
     @children.setter
-    def children(self, value: Iterable[int] | None) -> None:
+    def children(self, value: Union[Iterable[int], None]) -> None:
         self._children = GLTFChildren(self.context, value or [])
 
     @property
@@ -81,7 +82,7 @@ class GLTFScene:
     # Methods
     # =============================================================================
 
-    def add_child(self, node_name: str | None = None, node_extras: Any = None) -> "GLTFNode":
+    def add_child(self, node_name: Union[str, None] = None, node_extras: Any = None) -> "GLTFNode":
         """Create a node and add it as a scene root.
 
         Parameters

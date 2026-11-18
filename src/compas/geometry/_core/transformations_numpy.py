@@ -1,6 +1,7 @@
 from collections.abc import Iterable
 from collections.abc import Sequence
 from typing import Any
+from typing import Union
 
 from numpy import asarray
 from numpy import cross
@@ -15,7 +16,7 @@ from scipy.linalg import solve
 from compas.typing import RealInput
 
 
-def transform_points_numpy(points: ArrayLike, T: Iterable[Iterable[RealInput]] | ArrayLike) -> NDArray[Any]:
+def transform_points_numpy(points: ArrayLike, T: Union[Iterable[Iterable[RealInput]], ArrayLike]) -> NDArray[Any]:
     """Transform multiple points with one Transformation using numpy.
 
     Parameters

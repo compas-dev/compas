@@ -1,6 +1,7 @@
 from copy import deepcopy
 from typing import TYPE_CHECKING
 from typing import Any
+from typing import Union
 
 from compas.files.gltf.data_classes import AnimationData
 from compas.files.gltf.data_classes import CameraData
@@ -59,7 +60,7 @@ class GLTFDocument:
 
     def __init__(self) -> None:
         self.scenes: dict[int, GLTFScene] = {}
-        self.default_scene_key: int | None = None
+        self.default_scene_key: Union[int, None] = None
         self.nodes: dict[int, GLTFNode] = {}
         self.meshes: dict[int, GLTFMesh] = {}
         self.cameras: dict[int, CameraData] = {}
@@ -71,8 +72,8 @@ class GLTFDocument:
         self.images: dict[int, ImageData] = {}
         self.extras: Any = None
         self.extensions: Any = None
-        self.extensions_used: list[str] | None = None
-        self.extensions_required: list[str] | None = None
+        self.extensions_used: Union[list[str], None] = None
+        self.extensions_required: Union[list[str], None] = None
         self.asset: dict[str, Any] = {"version": "2.0"}
         self.unknown: dict[str, Any] = {}
 
@@ -330,7 +331,7 @@ class GLTFDocument:
                     child.position = transform_points([origin], child_transform)[0]
                     queue.append((child_key, child_transform))
 
-    def get_node_faces(self, node: GLTFNode) -> list[tuple[int, ...]] | None:
+    def get_node_faces(self, node: GLTFNode) -> Union[list[tuple[int, ...]], None]:
         """Return the faces of the mesh attached to a node.
 
         Parameters
@@ -351,7 +352,7 @@ class GLTFDocument:
             return None
         return mesh_data.faces
 
-    def get_node_vertices(self, node: GLTFNode) -> list[tuple[float, ...]] | None:
+    def get_node_vertices(self, node: GLTFNode) -> Union[list[tuple[float, ...]], None]:
         """Return the vertices of the mesh attached to a node.
 
         Parameters
@@ -374,7 +375,7 @@ class GLTFDocument:
             return mesh_data.vertices
         return get_weighted_mesh_vertices(mesh_data, node.weights)
 
-    def get_node_by_name(self, name: str) -> GLTFNode | None:
+    def get_node_by_name(self, name: str) -> Union[GLTFNode, None]:
         """Return the node with a specific name.
 
         Parameters
@@ -447,7 +448,7 @@ class GLTFDocument:
         self.images[key] = image
         return key
 
-    def get_material_index_by_name(self, name: str) -> int | None:
+    def get_material_index_by_name(self, name: str) -> Union[int, None]:
         """Return the key of a material with a specific name.
 
         Parameters
@@ -466,7 +467,7 @@ class GLTFDocument:
                 return key
         return None
 
-    def add_scene(self, name: str | None = None, extras: Any = None) -> GLTFScene:
+    def add_scene(self, name: Union[str, None] = None, extras: Any = None) -> GLTFScene:
         """Add a scene to the document.
 
         Parameters
@@ -483,7 +484,7 @@ class GLTFDocument:
         """
         return GLTFScene(self, name=name, extras=extras)
 
-    def add_node_to_scene(self, scene: GLTFScene, node_name: str | None = None, node_extras: Any = None) -> GLTFNode:
+    def add_node_to_scene(self, scene: GLTFScene, node_name: Union[str, None] = None, node_extras: Any = None) -> GLTFNode:
         """Create a node and add it as a scene root.
 
         Parameters
@@ -506,7 +507,7 @@ class GLTFDocument:
         scene.children.append(node.key)
         return node
 
-    def add_child_to_node(self, parent_node: GLTFNode, child_name: str | None = None, child_extras: Any = None) -> GLTFNode:
+    def add_child_to_node(self, parent_node: GLTFNode, child_name: Union[str, None] = None, child_extras: Any = None) -> GLTFNode:
         """Create a node and add it as a child of another node.
 
         Parameters
@@ -542,7 +543,7 @@ class GLTFDocument:
         """
         return GLTFMesh.from_mesh(self, mesh)
 
-    def add_mesh_to_node(self, node: GLTFNode, mesh: "int | Mesh") -> GLTFMesh:
+    def add_mesh_to_node(self, node: GLTFNode, mesh: "Union[int, Mesh]") -> GLTFMesh:
         """Attach an existing or converted mesh to a node.
 
         Parameters

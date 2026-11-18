@@ -1,6 +1,8 @@
 from typing import TYPE_CHECKING
 from typing import Any
-from typing import Self
+from typing import Union
+
+from typing_extensions import Self
 
 from compas.geometry import Frame
 from compas.geometry import Plane
@@ -63,12 +65,12 @@ class PlanarSurface(Surface):
         self,
         xsize: float = 1.0,
         ysize: float = 1.0,
-        frame: Frame | None = None,
-        name: str | None = None,
+        frame: Union[Frame, None] = None,
+        name: Union[str, None] = None,
     ) -> None:
         super().__init__(frame=frame, name=name)
-        self._xsize: float | None = None
-        self._ysize: float | None = None
+        self._xsize: Union[float, None] = None
+        self._ysize: Union[float, None] = None
         self.xsize = xsize
         self.ysize = ysize
 
@@ -200,8 +202,8 @@ class PlanarSurface(Surface):
 
     def normal_at(
         self,
-        u: float | None = None,
-        v: float | None = None,
+        u: Union[float, None] = None,
+        v: Union[float, None] = None,
         world: bool = True,
     ) -> Vector:
         """Compute the normal at a point on the planar surface.

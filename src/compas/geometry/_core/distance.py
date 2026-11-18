@@ -4,6 +4,7 @@ from math import sqrt
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import Literal
+from typing import Union
 from typing import overload
 
 if TYPE_CHECKING:
@@ -390,7 +391,7 @@ def distance_point_plane_signed(point: PointLike, plane: PointsLike) -> RealInpu
     return dot_vectors(vector, normal)
 
 
-def distance_line_line(l1: PointsLike, l2: PointsLike, tol: float | None = None) -> float:
+def distance_line_line(l1: PointsLike, l2: PointsLike, tol: Union[float, None] = None) -> float:
     r"""Compute the shortest distance between two lines.
 
     Parameters
@@ -539,7 +540,7 @@ def closest_points_in_cloud_numpy(
     cloud: "ArrayLike",
     distances: bool = True,
     num_nbrs: int = 1,
-) -> "NDArray[Any] | tuple[NDArray[Any], NDArray[Any]]":
+) -> "Union[NDArray[Any], tuple[NDArray[Any], NDArray[Any]]]":
     """Find the closest points in a point cloud to a set of sample points.
 
     Parameters

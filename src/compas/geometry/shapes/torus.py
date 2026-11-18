@@ -3,7 +3,9 @@ from math import pi
 from math import sin
 from math import sqrt
 from typing import TYPE_CHECKING
-from typing import Self
+from typing import Union
+
+from typing_extensions import Self
 
 from compas.geometry import Frame
 from compas.geometry import Plane
@@ -65,12 +67,12 @@ class Torus(Shape):
         self,
         radius_axis: float,
         radius_pipe: float,
-        frame: Frame | None = None,
-        name: str | None = None,
+        frame: Union[Frame, None] = None,
+        name: Union[str, None] = None,
     ) -> None:
         super().__init__(frame=frame, name=name)
-        self._radius_axis: float | None = None
-        self._radius_pipe: float | None = None
+        self._radius_axis: Union[float, None] = None
+        self._radius_pipe: Union[float, None] = None
         self.radius_axis = radius_axis
         self.radius_pipe = radius_pipe
 
@@ -258,7 +260,7 @@ class Torus(Shape):
         nv = self._validate_resolution(nv, "nv", 3)
         return self._to_polygonal_surface((nu, nv))
 
-    def to_tessellation(self, *, nu: int = 64, nv: int = 64, quad_diagonal: QuadDiagonal | None = None) -> "Tessellation":
+    def to_tessellation(self, *, nu: int = 64, nv: int = 64, quad_diagonal: Union[QuadDiagonal, None] = None) -> "Tessellation":
         """Triangulate the torus's polygonal boundary.
 
         Parameters
@@ -295,7 +297,7 @@ class Torus(Shape):
     # Transformations
     # ==========================================================================
 
-    def scale(self, x: float, y: float | None = None, z: float | None = None) -> None:
+    def scale(self, x: float, y: Union[float, None] = None, z: Union[float, None] = None) -> None:
         """Scale the torus by multiplying the axis radius and pipe radius by a factor.
 
         Parameters

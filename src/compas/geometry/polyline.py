@@ -1,7 +1,9 @@
 from collections.abc import Iterator
 from collections.abc import Sequence
-from typing import Self
+from typing import Union
 from typing import overload
+
+from typing_extensions import Self
 
 from compas.itertools import pairwise
 from compas.tolerance import TOL
@@ -69,7 +71,7 @@ class Polyline(Geometry):
     # Dunder methods
     # ==========================================================================
 
-    def __init__(self, points: PointsLike, name: str | None = None) -> None:
+    def __init__(self, points: PointsLike, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._points: list[Point] = []
         self.points = points
@@ -86,7 +88,7 @@ class Polyline(Geometry):
     @overload
     def __getitem__(self, key: slice) -> list[Point]: ...
 
-    def __getitem__(self, key: int | slice) -> Point | list[Point]:
+    def __getitem__(self, key: Union[int, slice]) -> Union[Point, list[Point]]:
         return self.points[key]
 
     def __setitem__(self, key: int, value: PointLike) -> None:
@@ -250,7 +252,7 @@ class Polyline(Geometry):
         """
         self.points.insert(i, Point(point[0], point[1], point[2]))
 
-    def point_at(self, t: float, snap: bool = False) -> Point | None:
+    def point_at(self, t: float, snap: bool = False) -> Union[Point, None]:
         """Point on the polyline at a specific normalized parameter.
 
         Parameters
@@ -303,7 +305,7 @@ class Polyline(Geometry):
             x += dx
         return points[-1]
 
-    def parameter_at(self, point: PointLike, tol: float | None = None) -> float:
+    def parameter_at(self, point: PointLike, tol: Union[float, None] = None) -> float:
         """Parameter of the polyline at a specific point.
 
         Parameters
@@ -345,7 +347,7 @@ class Polyline(Geometry):
             break
         return dx / polyline_length
 
-    def tangent_at(self, t: float) -> Vector | None:
+    def tangent_at(self, t: float) -> Union[Vector, None]:
         """Tangent vector at a specific normalized parameter.
 
         Parameters
@@ -520,7 +522,7 @@ class Polyline(Geometry):
         segment_length = self.length / num_segments
         return self.divide_by_length(segment_length, False)
 
-    def divide_by_length(self, length: float, strict: bool = True, tol: float | None = None) -> list[Point]:
+    def divide_by_length(self, length: float, strict: bool = True, tol: Union[float, None] = None) -> list[Point]:
         """Divide a polyline in segments of a given length.
 
         Parameters
@@ -684,7 +686,7 @@ class Polyline(Geometry):
         segment_length = total_length / num_segments
         return self.split_by_length(segment_length, False)
 
-    def extend(self, length: float | Sequence[float]) -> None:
+    def extend(self, length: Union[float, Sequence[float]]) -> None:
         """Extend the polyline tangentially at one or both ends.
 
         Parameters
@@ -701,7 +703,7 @@ class Polyline(Geometry):
             end = length
         self.points[-1] = self.points[-1] + self.lines[-1].vector.unitized().scaled(end)
 
-    def extended(self, length: float | Sequence[float]) -> Self:
+    def extended(self, length: Union[float, Sequence[float]]) -> Self:
         """Return an extended copy of the polyline.
 
         Parameters
@@ -720,7 +722,7 @@ class Polyline(Geometry):
         polyline.extend(length)
         return polyline
 
-    def shorten(self, length: float | Sequence[float]) -> None:
+    def shorten(self, length: Union[float, Sequence[float]]) -> None:
         """Shorten the polyline at one or both ends.
 
         Parameters
@@ -763,7 +765,7 @@ class Polyline(Geometry):
                 self.points[-1] = line.start + line.vector.unitized().scaled(total_length - end)
                 break
 
-    def shortened(self, length: float | Sequence[float]) -> Self:
+    def shortened(self, length: Union[float, Sequence[float]]) -> Self:
         """Return a shortened copy of the polyline.
 
         Parameters

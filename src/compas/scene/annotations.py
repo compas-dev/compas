@@ -2,9 +2,12 @@ from math import isfinite
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import Literal
-from typing import Self
+from typing import Union
 from typing import cast
 from uuid import UUID
+
+from typing_extensions import Self
+from typing_extensions import TypeAlias
 
 from compas.data import Data
 from compas.geometry import Line
@@ -27,12 +30,12 @@ if TYPE_CHECKING:
     from .scene import Scene
 
 
-type HorizontalAlignment = Literal["left", "center", "right"]
-type VerticalAlignment = Literal["bottom", "center", "top"]
-type HeightMode = Literal["screen", "world"]
-type ComponentType = Literal["point", "vertex", "node", "line", "edge"]
-type ComponentKey = int | str | tuple[ComponentKey, ...]
-type EdgeKey = tuple[ComponentKey, ComponentKey]
+HorizontalAlignment: TypeAlias = Literal["left", "center", "right"]
+VerticalAlignment: TypeAlias = Literal["bottom", "center", "top"]
+HeightMode: TypeAlias = Literal["screen", "world"]
+ComponentType: TypeAlias = Literal["point", "vertex", "node", "line", "edge"]
+ComponentKey: TypeAlias = Union[int, str, tuple["ComponentKey", ...]]
+EdgeKey: TypeAlias = tuple[ComponentKey, ComponentKey]
 
 
 class PointAnchor(Data):
@@ -72,14 +75,14 @@ class PointAnchor(Data):
         _validate_schema(data, {"point"}, "point-anchor")
         return cls(data["point"])
 
-    def __init__(self, point: PointLike, name: str | None = None) -> None:
+    def __init__(self, point: PointLike, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self.point = _copy_point(point)
 
     def __eq__(self, other: object) -> bool:
         return isinstance(other, PointAnchor) and self.point == other.point
 
-    def resolve(self, transformation: Transformation | None = None) -> Point:
+    def resolve(self, transformation: Union[Transformation, None] = None) -> Point:
         """Return the fixed point, optionally transformed to world coordinates.
 
         Parameters
@@ -155,7 +158,7 @@ class ComponentAnchor(Data):
 
         """
         _validate_schema(data, {"object_guid", "component_type", "component", "parameter"}, "component-anchor")
-        component = cast(ComponentKey | EdgeKey | None, _restore_component_key(data["component"]))
+        component = cast(Union[ComponentKey, EdgeKey, None], _restore_component_key(data["component"]))
         return cls(
             UUID(data["object_guid"]),
             data["component_type"],
@@ -167,10 +170,10 @@ class ComponentAnchor(Data):
         self,
         object_guid: UUID,
         component_type: ComponentType,
-        component: ComponentKey | EdgeKey | None = None,
-        parameter: float | None = None,
+        component: Union[ComponentKey, EdgeKey, None] = None,
+        parameter: Union[float, None] = None,
         *,
-        name: str | None = None,
+        name: Union[str, None] = None,
     ) -> None:
         super().__init__(name=name)
         if not isinstance(object_guid, UUID):
@@ -207,7 +210,7 @@ class ComponentAnchor(Data):
             and self.parameter == other.parameter
         )
 
-    def resolve(self, scene: "Scene") -> Point | None:
+    def resolve(self, scene: "Scene") -> Union[Point, None]:
         """Resolve the component to its current world-coordinate point.
 
         Parameters
@@ -334,7 +337,7 @@ class TextAnnotation(Data):
         horizontal_alignment: HorizontalAlignment = "left",
         vertical_alignment: VerticalAlignment = "bottom",
         *,
-        name: str | None = None,
+        name: Union[str, None] = None,
     ) -> None:
         super().__init__(name=name)
         if not isinstance(text, str):
@@ -399,7 +402,7 @@ class ArrowAnnotation(Data):
         _validate_schema(data, {"start", "end"}, "arrow-annotation")
         return cls(**data)
 
-    def __init__(self, start: PointLike, end: PointLike, *, name: str | None = None) -> None:
+    def __init__(self, start: PointLike, end: PointLike, *, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         start_point = _copy_point(start)
         end_point = _copy_point(end)
@@ -466,13 +469,13 @@ class DistanceDimension(Data):
 
     def __init__(
         self,
-        start: PointAnchor | ComponentAnchor,
-        end: PointAnchor | ComponentAnchor,
-        unit: str | None = None,
+        start: Union[PointAnchor, ComponentAnchor],
+        end: Union[PointAnchor, ComponentAnchor],
+        unit: Union[str, None] = None,
         precision: int = 2,
-        label: str | None = None,
+        label: Union[str, None] = None,
         *,
-        name: str | None = None,
+        name: Union[str, None] = None,
     ) -> None:
         super().__init__(name=name)
         if not isinstance(start, (PointAnchor, ComponentAnchor)):
@@ -491,7 +494,7 @@ class DistanceDimension(Data):
         return isinstance(other, DistanceDimension) and self.__data__ == other.__data__
 
     @property
-    def unit(self) -> str | None:
+    def unit(self) -> Union[str, None]:
         """The informational unit suffix, or `None` for no suffix.
 
         The suffix is retained exactly as assigned and does not convert or
@@ -509,7 +512,7 @@ class DistanceDimension(Data):
         return self._unit
 
     @unit.setter
-    def unit(self, unit: str | None) -> None:
+    def unit(self, unit: Union[str, None]) -> None:
         if unit is not None and not isinstance(unit, str):
             raise TypeError("Distance-dimension unit should be a string or None.")
         if unit is not None and not unit.strip():
@@ -543,9 +546,9 @@ class DistanceDimension(Data):
 
     def resolve(
         self,
-        scene: "Scene | None" = None,
-        transformation: Transformation | None = None,
-    ) -> tuple[Point, Point] | None:
+        scene: "Union[Scene, None]" = None,
+        transformation: Union[Transformation, None] = None,
+    ) -> Union[tuple[Point, Point], None]:
         """Resolve both anchors to world-coordinate points.
 
         Parameters
@@ -571,9 +574,9 @@ class DistanceDimension(Data):
 
     def distance(
         self,
-        scene: "Scene | None" = None,
-        transformation: Transformation | None = None,
-    ) -> float | None:
+        scene: "Union[Scene, None]" = None,
+        transformation: Union[Transformation, None] = None,
+    ) -> Union[float, None]:
         """Return the current resolved distance, or `None` if unresolved.
 
         Returns
@@ -589,9 +592,9 @@ class DistanceDimension(Data):
 
     def formatted_label(
         self,
-        scene: "Scene | None" = None,
-        transformation: Transformation | None = None,
-    ) -> str | None:
+        scene: "Union[Scene, None]" = None,
+        transformation: Union[Transformation, None] = None,
+    ) -> Union[str, None]:
         """Return the verbatim override or current formatted distance label.
 
         Returns
@@ -610,10 +613,10 @@ class DistanceDimension(Data):
 
     @staticmethod
     def _resolve_anchor(
-        anchor: PointAnchor | ComponentAnchor,
-        scene: "Scene | None",
-        transformation: Transformation | None,
-    ) -> Point | None:
+        anchor: Union[PointAnchor, ComponentAnchor],
+        scene: "Union[Scene, None]",
+        transformation: Union[Transformation, None],
+    ) -> Union[Point, None]:
         if isinstance(anchor, PointAnchor):
             return anchor.resolve(transformation)
         if scene is None:

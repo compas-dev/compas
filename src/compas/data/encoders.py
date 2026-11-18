@@ -2,6 +2,7 @@ import json
 from functools import cache
 from importlib import import_module
 from typing import Any
+from typing import Union
 
 import numpy as np
 
@@ -15,7 +16,7 @@ def _cls_from_dtype(dtype: str) -> type[Data]:
     return getattr(import_module(module_name), class_name)
 
 
-def cls_from_dtype(dtype: str, inheritance: list[str] | None = None) -> type[Data]:
+def cls_from_dtype(dtype: str, inheritance: Union[list[str], None] = None) -> type[Data]:
     """Get the class object corresponding to a COMPAS data type specification.
 
     Parameters

@@ -2,6 +2,9 @@ from collections.abc import Iterable
 from math import fabs
 from typing import TYPE_CHECKING
 from typing import Any
+from typing import Union
+
+from typing_extensions import TypeAlias
 
 from compas.files.gltf.gltf_children import GLTFChildren
 from compas.linalg.matrices import multiply_matrices
@@ -17,7 +20,7 @@ if TYPE_CHECKING:
     from .gltf_document import GLTFDocument
     from .gltf_mesh import GLTFMesh
 
-type Matrix = list[list[float]] | list[list[RealInput]]
+Matrix: TypeAlias = Union[list[list[float]], list[list[RealInput]]]
 
 
 class GLTFNode:
@@ -77,7 +80,7 @@ class GLTFNode:
     def __init__(
         self,
         context: "GLTFDocument",
-        name: str | None = None,
+        name: Union[str, None] = None,
         extras: Any = None,
         extensions: Any = None,
     ) -> None:
@@ -88,10 +91,10 @@ class GLTFNode:
         self._rotation = None
         self._scale = None
         self._mesh_key = None
-        self.weights: list[float] | None = None
+        self.weights: Union[list[float], None] = None
 
-        self.position: list[RealInput] | None = None
-        self.transform: Matrix | None = None
+        self.position: Union[list[RealInput], None] = None
+        self.transform: Union[Matrix, None] = None
         self._key = None
 
         self._camera = None
@@ -116,45 +119,45 @@ class GLTFNode:
         return self._children
 
     @children.setter
-    def children(self, value: Iterable[int] | None) -> None:
+    def children(self, value: Union[Iterable[int], None]) -> None:
         self._children = GLTFChildren(self.context, value or [])
 
     @property
-    def mesh_key(self) -> int | None:
+    def mesh_key(self) -> Union[int, None]:
         return self._mesh_key
 
     @mesh_key.setter
-    def mesh_key(self, value: int | None) -> None:
+    def mesh_key(self, value: Union[int, None]) -> None:
         if value is not None and value not in self.context.meshes:
             raise ValueError(f"Cannot find glTF mesh {value}.")
         self._mesh_key = value
 
     @property
-    def camera(self) -> int | None:
+    def camera(self) -> Union[int, None]:
         return self._camera
 
     @camera.setter
-    def camera(self, value: int | None) -> None:
+    def camera(self, value: Union[int, None]) -> None:
         if value is not None and value not in self.context.cameras:
             raise ValueError(f"Cannot find glTF camera {value}.")
         self._camera = value
 
     @property
-    def skin(self) -> int | None:
+    def skin(self) -> Union[int, None]:
         return self._skin
 
     @skin.setter
-    def skin(self, value: int | None) -> None:
+    def skin(self, value: Union[int, None]) -> None:
         if value is not None and value not in self.context.skins:
             raise ValueError(f"Cannot find glTF skin {value}.")
         self._skin = value
 
     @property
-    def translation(self) -> list[float] | None:
+    def translation(self) -> Union[list[float], None]:
         return self._translation
 
     @translation.setter
-    def translation(self, value: list[float] | None) -> None:
+    def translation(self, value: Union[list[float], None]) -> None:
         if value is None:
             self._translation = value
             return
@@ -165,11 +168,11 @@ class GLTFNode:
         self._translation = value
 
     @property
-    def rotation(self) -> list[float] | None:
+    def rotation(self) -> Union[list[float], None]:
         return self._rotation
 
     @rotation.setter
-    def rotation(self, value: list[float] | None) -> None:
+    def rotation(self, value: Union[list[float], None]) -> None:
         if value is None:
             self._rotation = value
             return
@@ -180,11 +183,11 @@ class GLTFNode:
         self._rotation = value
 
     @property
-    def scale(self) -> list[float] | None:
+    def scale(self) -> Union[list[float], None]:
         return self._scale
 
     @scale.setter
-    def scale(self, value: list[float] | None) -> None:
+    def scale(self, value: Union[list[float], None]) -> None:
         if value is None:
             self._scale = value
             return
@@ -195,13 +198,13 @@ class GLTFNode:
         self._scale = value
 
     @property
-    def matrix(self) -> Matrix | None:
+    def matrix(self) -> Union[Matrix, None]:
         if not (self.translation or self.rotation or self.scale or self._matrix):
             return identity_matrix(4)
         return self._matrix
 
     @matrix.setter
-    def matrix(self, value: Matrix | None) -> None:
+    def matrix(self, value: Union[Matrix, None]) -> None:
         if value is None:
             self._matrix = value
             return
@@ -218,7 +221,7 @@ class GLTFNode:
         self._matrix = value
 
     @property
-    def mesh_data(self) -> "GLTFMesh | None":
+    def mesh_data(self) -> "Union[GLTFMesh, None]":
         if self.mesh_key is None:
             return None
         return self.context.meshes.get(self.mesh_key)
@@ -256,7 +259,7 @@ class GLTFNode:
             matrix = multiply_matrices(matrix, scale)
         return matrix
 
-    def add_child(self, child_name: str | None = None, child_extras: Any = None) -> "GLTFNode":
+    def add_child(self, child_name: Union[str, None] = None, child_extras: Any = None) -> "GLTFNode":
         """Create and attach a child node.
 
         Parameters
@@ -274,7 +277,7 @@ class GLTFNode:
         """
         return self.context.add_child_to_node(self, child_name, child_extras)
 
-    def add_mesh(self, mesh: "int | Mesh") -> "GLTFMesh":
+    def add_mesh(self, mesh: "Union[int, Mesh]") -> "GLTFMesh":
         """Attach an existing or converted mesh to this node.
 
         Parameters

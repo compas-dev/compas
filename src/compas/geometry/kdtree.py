@@ -1,6 +1,7 @@
 from collections.abc import Collection
 from collections.abc import Sequence
 from typing import NamedTuple
+from typing import Union
 
 from compas.typing import PointLike
 from compas.typing import RealInput
@@ -14,8 +15,8 @@ class Node(NamedTuple):
     point: PointLike
     axis: int
     label: int
-    left: "Node | None"
-    right: "Node | None"
+    left: "Union[Node, None]"
+    right: "Union[Node, None]"
 
 
 class Neighbor(NamedTuple):
@@ -57,8 +58,8 @@ class KDTree:
     # Dunder methods
     # ==========================================================================
 
-    def __init__(self, objects: Sequence[PointLike] | None = None) -> None:
-        self.root: Node | None = None
+    def __init__(self, objects: Union[Sequence[PointLike], None] = None) -> None:
+        self.root: Union[Node, None] = None
         if objects:
             self.root = self.build([(point, index) for index, point in enumerate(objects)])
 
@@ -66,7 +67,7 @@ class KDTree:
     # Methods
     # ==========================================================================
 
-    def build(self, objects: list[tuple[PointLike, int]], axis: int = 0) -> Node | None:
+    def build(self, objects: list[tuple[PointLike, int]], axis: int = 0) -> Union[Node, None]:
         """Build a tree from labeled points.
 
         Parameters
@@ -101,8 +102,8 @@ class KDTree:
     def nearest_neighbor(
         self,
         point: PointLike,
-        exclude: Collection[int] | None = None,
-    ) -> Neighbor | None:
+        exclude: Union[Collection[int], None] = None,
+    ) -> Union[Neighbor, None]:
         """Find the nearest non-excluded point.
 
         Parameters
@@ -119,10 +120,10 @@ class KDTree:
 
         """
         excluded = set(exclude or ())
-        best: Neighbor | None = None
+        best: Union[Neighbor, None] = None
         best_distance_sqrd = float("inf")
 
-        def search(node: Node | None) -> None:
+        def search(node: Union[Node, None]) -> None:
             nonlocal best
             nonlocal best_distance_sqrd
 

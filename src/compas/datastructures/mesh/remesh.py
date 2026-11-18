@@ -2,6 +2,7 @@ from collections.abc import Callable
 from collections.abc import Collection
 from typing import TYPE_CHECKING
 from typing import Any
+from typing import Union
 
 from .operations.collapse import trimesh_collapse_edge
 from .operations.split import trimesh_split_edge
@@ -26,8 +27,8 @@ def trimesh_remesh(
     allow_boundary_swap: bool = False,
     allow_boundary_collapse: bool = False,
     smooth: bool = True,
-    fixed: Collection[Vertex] | None = None,
-    callback: RemeshCallback | None = None,
+    fixed: Union[Collection[Vertex], None] = None,
+    callback: Union[RemeshCallback, None] = None,
     callback_args: Any = None,
 ) -> None:
     """Remesh until all edges have a specified target length.

@@ -1,6 +1,7 @@
 from collections.abc import Iterable
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
+from typing import Union
 
 from compas.itertools import pairwise
 from compas.tolerance import TOL
@@ -44,7 +45,7 @@ def graph_join_edges(graph: "Graph", key: Node) -> None:
 
 def graph_polylines(
     graph: "Graph",
-    splits: Iterable[Sequence[float]] | None = None,
+    splits: Union[Iterable[Sequence[float]], None] = None,
 ) -> list[list[list[float]]]:
     """Join graph edges into polylines.
 

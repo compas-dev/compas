@@ -4,9 +4,12 @@ from math import isfinite
 from numbers import Integral
 from typing import TYPE_CHECKING
 from typing import Literal
-from typing import Self
 from typing import TypeVar
+from typing import Union
 from typing import overload
+
+from typing_extensions import Self
+from typing_extensions import TypeAlias
 
 import compas.geometry
 from compas.geometry import Frame
@@ -30,7 +33,7 @@ if TYPE_CHECKING:
     from compas.geometry import Tessellation
 
 SurfaceType = TypeVar("SurfaceType", bound="Surface")
-type SurfaceCurve = compas.geometry.Curve | compas.geometry.Line
+SurfaceCurve: TypeAlias = Union["compas.geometry.Curve", "compas.geometry.Line"]
 
 
 @pluggable(category="factories")
@@ -56,9 +59,9 @@ class Surface(Geometry):
 
     """
 
-    def __init__(self, frame: Frame | None = None, name: str | None = None) -> None:
+    def __init__(self, frame: Union[Frame, None] = None, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
-        self._frame: Frame | None = None
+        self._frame: Union[Frame, None] = None
         self.frame = frame
 
     def __repr__(self) -> str:
@@ -88,7 +91,7 @@ class Surface(Geometry):
         return self._frame
 
     @frame.setter
-    def frame(self, frame: Frame | None) -> None:
+    def frame(self, frame: Union[Frame, None]) -> None:
         if frame is None:
             self._frame = None
         else:
@@ -250,7 +253,7 @@ class Surface(Geometry):
         faces = self._compute_faces(nu, nv)
         return PolygonalSurface(vertices, faces)
 
-    def to_tessellation(self, *, nu: int = 64, nv: int = 64, quad_diagonal: QuadDiagonal | None = None) -> "Tessellation":
+    def to_tessellation(self, *, nu: int = 64, nv: int = 64, quad_diagonal: Union[QuadDiagonal, None] = None) -> "Tessellation":
         """Triangulate the surface's structured polygonal grid.
 
         Parameters
@@ -501,20 +504,20 @@ class Surface(Geometry):
         raise NotImplementedError
 
     @overload
-    def closest_point(self, point: PointLike, return_parameters: Literal[False] = False) -> Point | None: ...
+    def closest_point(self, point: PointLike, return_parameters: Literal[False] = False) -> Union[Point, None]: ...
 
     @overload
     def closest_point(
         self,
         point: PointLike,
         return_parameters: Literal[True],
-    ) -> tuple[Point, tuple[float, float]] | None: ...
+    ) -> Union[tuple[Point, tuple[float, float]], None]: ...
 
     def closest_point(
         self,
         point: PointLike,
         return_parameters: bool = False,
-    ) -> Point | tuple[Point, tuple[float, float]] | None:
+    ) -> Union[Point, tuple[Point, tuple[float, float]], None]:
         """Compute the closest point on the surface to a given point.
 
         Parameters

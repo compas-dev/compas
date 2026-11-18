@@ -1,7 +1,9 @@
 from collections.abc import Iterator
 from random import uniform
 from typing import TYPE_CHECKING
-from typing import Self
+from typing import Union
+
+from typing_extensions import Self
 
 from compas.geometry import Geometry
 from compas.geometry import KDTree
@@ -51,7 +53,7 @@ class Pointcloud(Geometry):
     # Dunder methods
     # ==========================================================================
 
-    def __init__(self, points: PointsLike, name: str | None = None) -> None:
+    def __init__(self, points: PointsLike, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._points = None
         self._tree = None
@@ -146,9 +148,9 @@ class Pointcloud(Geometry):
     @classmethod
     def from_bounds(
         cls,
-        x: float | tuple[float, float],
-        y: float | tuple[float, float],
-        z: float | tuple[float, float],
+        x: Union[float, tuple[float, float]],
+        y: Union[float, tuple[float, float]],
+        z: Union[float, tuple[float, float]],
         n: int,
     ) -> Self:
         """Construct a point cloud within a given box.
@@ -317,7 +319,7 @@ class Pointcloud(Geometry):
         tree = self.tree
         return [self.points[neighbor.label] for neighbor in tree.nearest_neighbors(point, k, True)]
 
-    def add(self, other: "Pointcloud", tol: float | None = None) -> None:
+    def add(self, other: "Pointcloud", tol: Union[float, None] = None) -> None:
         """Add another pointcloud to this pointcloud.
 
         Parameters
@@ -343,7 +345,7 @@ class Pointcloud(Geometry):
                 points.append(point)
         self.points += points
 
-    def union(self, other: "Pointcloud", tol: float | None = None) -> Self:
+    def union(self, other: "Pointcloud", tol: Union[float, None] = None) -> Self:
         """Compute the union with another pointcloud.
 
         Parameters
@@ -370,7 +372,7 @@ class Pointcloud(Geometry):
                 points.append(point)
         return type(self)(self.points + points)
 
-    def subtract(self, other: "Pointcloud", tol: float | None = None) -> None:
+    def subtract(self, other: "Pointcloud", tol: Union[float, None] = None) -> None:
         """Subtract another pointcloud from this pointcloud.
 
         Parameters
@@ -392,7 +394,7 @@ class Pointcloud(Geometry):
                 points.append(point)
         self.points = points
 
-    def difference(self, other: "Pointcloud", tol: float | None = None) -> Self:
+    def difference(self, other: "Pointcloud", tol: Union[float, None] = None) -> Self:
         """Compute the difference with another pointcloud.
 
         Parameters
