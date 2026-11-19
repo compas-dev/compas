@@ -194,14 +194,18 @@ All readers accept paths, URLs, and open text or binary streams.
 
 ## Serialised data
 
-COMPAS 3 reads JSON written by COMPAS 2 for the geometry primitives, shapes,
-analytic surfaces, transformations, meshes, graphs, and volmeshes. Known
-exceptions:
+COMPAS 3 reads JSON written by COMPAS 2 for geometry, data structures, and
+colors. Some data is completed or interpreted on reading:
 
-- `Hyperbola` data from COMPAS 2 does not contain the `branch` of the
-  hyperbola and cannot be read.
-- `ColorDict` data from COMPAS 2, and therefore scenes saved with COMPAS 2,
-  cannot be read.
+- A COMPAS 2 `Hyperbola` contains both branches of the hyperbola. COMPAS 3
+  reads it as the branch on the positive x-axis of its frame, which has the
+  vertex of the COMPAS 2 hyperbola.
+- The keys of a COMPAS 2 `ColorDict`, for example the vertex and face colors
+  of a mesh, are strings, as when COMPAS 2 reads them. COMPAS 3 keeps integer
+  and tuple keys when it writes and reads its own data.
+
+Scenes are the exception: COMPAS 3 stores scenes in a new versioned format and
+raises `ValueError` for a scene written by COMPAS 2.
 
 JSON written by COMPAS 3 is not guaranteed to be readable by COMPAS 2.
 

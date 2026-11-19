@@ -50,7 +50,11 @@ class ColorDict(Data, MutableMapping[ColorKey, Color]):
     @classmethod
     def __from_data__(cls, data: dict[str, object]) -> Self:
         colordict = cls(cast(ColorInput, data["default"]))
-        items = cast(Iterable[tuple[object, ColorInput]], data["items"])
+        if "items" in data:
+            items = cast(Iterable[tuple[object, ColorInput]], data["items"])
+        else:
+            # COMPAS 2 stored the colors as a mapping, with keys converted to strings by JSON.
+            items = cast(dict[object, ColorInput], data["dict"]).items()
         for key, color in items:
             colordict[_restore_json_key(key)] = color
         return colordict

@@ -74,7 +74,8 @@ class Hyperbola(Conic):
         return cls(
             major=data["major"],
             minor=data["minor"],
-            branch=data["branch"],
+            # COMPAS 2 hyperbolas had no branch; their primary vertex was on the positive x-axis.
+            branch=data.get("branch", 1),
             frame=Frame.__from_data__(data["frame"]),
         )
 
