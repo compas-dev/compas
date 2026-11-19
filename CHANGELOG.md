@@ -128,6 +128,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Made the `frame` setters of shapes, curves, and surfaces raise a descriptive `TypeError` for values other than a `Frame` or `None`, instead of an `AttributeError` about `copy`.
 * Fixed extension point identifiers losing a slash of the URL scheme, such as `https:/plugins.compas.dev/booleans/...`.
 * Made `ColorDict` and `Hyperbola` read data written by COMPAS 2. COMPAS 2 hyperbolas are read as their branch on the positive x-axis.
+* Deferred the `mapbox_earcut` import to ear-clipping triangulation, so that importing `compas.geometry` works without the compiled extension.
 
 ### Removed
 

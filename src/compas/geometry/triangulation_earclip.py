@@ -1,7 +1,6 @@
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
-import mapbox_earcut  # pyright: ignore[reportMissingImports]
 import numpy as np  # pyright: ignore[reportMissingImports]
 
 from compas.linalg import cross_vectors
@@ -92,6 +91,9 @@ def _earclip_boundaries(outer: "Polygon", holes: Sequence["Polygon"] = ()) -> tu
 
     vertices_xy = np.asarray([[point.x, point.y] for point in points], dtype=np.float64)
     ring_ends = np.cumsum([len(boundary) for boundary in boundaries], dtype=np.uint32)
+    # A compiled extension, imported here so that importing compas.geometry does not require it.
+    import mapbox_earcut  # pyright: ignore[reportMissingImports]
+
     indices = mapbox_earcut.triangulate_float64(vertices_xy, ring_ends).tolist()
     triangles = [indices[index : index + 3] for index in range(0, len(indices), 3)]
 

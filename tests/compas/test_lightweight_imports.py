@@ -21,3 +21,20 @@ assert transform_points_numpy([[1, 2, 3]], Frame.worldXY().to_transformation().m
 assert not any(name == 'scipy' or name.startswith('scipy.') for name in sys.modules)
 """
     subprocess.run([sys.executable, "-c", script], check=True)
+
+
+def test_geometry_import_does_not_require_mapbox_earcut():
+    script = """
+import importlib.abc
+import sys
+class BlockEarcut(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname == 'mapbox_earcut' or fullname.startswith('mapbox_earcut.'):
+            raise ModuleNotFoundError('mapbox_earcut deliberately unavailable')
+sys.meta_path.insert(0, BlockEarcut())
+from compas.geometry import Box, Polygon
+assert Box(1).volume() == 1
+assert abs(Polygon([[0, 0, 0], [1, 0, 0], [0, 1, 0]]).area() - 0.5) < 1e-12
+assert 'mapbox_earcut' not in sys.modules
+"""
+    subprocess.run([sys.executable, "-c", script], check=True)
