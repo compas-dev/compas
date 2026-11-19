@@ -1,0 +1,236 @@
+# Upgrading from COMPAS 2
+
+COMPAS 3 is a major release with breaking changes. Most of them remove
+compatibility code for Python 2 and IronPython, move functionality to the
+module where it belongs, or make the API more consistent. This page lists
+the changes that affect existing code and what to use instead.
+
+The detailed list of changes is in the
+[changelog](https://github.com/compas-dev/compas/blob/main/CHANGELOG.md).
+
+## Python and installation
+
+- COMPAS 3 requires CPython 3.9 or newer. IronPython is no longer supported.
+- The core package no longer contains the CAD integrations. `compas_rhino`,
+  `compas_ghpython`, and `compas_blender` are separate packages, installed
+  in addition to `compas`.
+- The distributed packages no longer contain the sample data files.
+  [`compas.get`][compas.get] returns a URL for those files, which the file
+  readers of COMPAS accept, so examples using sample data need internet access
+  when COMPAS is installed from PyPI.
+- Importing `compas.geometry` or `compas.linalg` no longer imports SciPy.
+  SciPy is still a dependency and is imported by the functions that use it.
+
+## Removed modules
+
+| COMPAS 2 | COMPAS 3 |
+|---|---|
+| `compas.rpc` | Removed. Run CPython code from the CAD host directly, which COMPAS 3 supports. |
+| `compas.utilities` | Removed. See [Removed utilities](#removed-utilities). |
+| `compas.datastructures.Assembly`, `Part`, `Feature` and their errors | Removed. |
+| `compas.data` schema helpers: `compas_dataclasses`, `dataclass_dataschema`, `dataclass_jsonschema`, `dataclass_typeschema` | Removed. |
+| Host detection: `compas.RHINO`, `compas.BLENDER`, `compas.IPY`, `compas.PY2`, `compas.PY3`, `compas.is_rhino()`, `compas.is_blender()`, `compas.is_grasshopper()`, `compas.is_ironpython()` | Removed. Host packages handle their own environment. |
+| Platform flags: `compas.WINDOWS`, `compas.LINUX`, `compas.OSX`, `compas.MONO`, `compas.is_windows()`, `compas.is_linux()`, `compas.is_osx()`, `compas.is_mono()` | Removed. Use `sys.platform`. |
+
+### Removed utilities
+
+| COMPAS 2 | COMPAS 3 |
+|---|---|
+| `memoize` | `functools.cache` or `functools.lru_cache` |
+| `print_profile` | `cProfile` and `pstats` |
+| `abstractclassmethod`, `abstractstaticmethod` | `abc.abstractmethod` combined with `classmethod` or `staticmethod` |
+| `timestamp`, `now` | `datetime.datetime.now()` |
+| `await_callback` | Removed. |
+| `SSH`, `download_file_from_remote` | Removed. Use `urllib.request` or a dedicated library. |
+
+## Vector and matrix functions moved to `compas.linalg`
+
+Functions that operate on raw vectors, matrices, and quaternions moved from
+`compas.geometry` to [`compas.linalg`][compas.linalg]. They are not available
+from `compas.geometry` anymore:
+
+```python
+# COMPAS 2
+from compas.geometry import add_vectors, cross_vectors, matrix_from_frame
+
+# COMPAS 3
+from compas.linalg import add_vectors, cross_vectors, matrix_from_frame
+```
+
+This applies to these functions:
+
+- **Vectors**: `add_vectors`, `subtract_vectors`, `multiply_vectors`,
+  `divide_vectors`, `scale_vector`, `scale_vectors`, `cross_vectors`,
+  `dot_vectors`, `length_vector`, `length_vector_sqrd`, `norm_vector`,
+  `norm_vectors`, `normalize_vector`, `normalize_vectors`, `power_vector`,
+  `power_vectors`, `square_vector`, `square_vectors`, `sum_vectors`,
+  `vector_average`, `vector_component`, `vector_variance`,
+  `vector_standard_deviation`, `orthonormalize_vectors`,
+  `homogenize_vectors`, `dehomogenize_vectors`, `argmin`, `argmax`, and the
+  `_xy` variants of these functions.
+- **Matrices**: `identity_matrix`, `transpose_matrix`, `multiply_matrices`,
+  `multiply_matrix_vector`, `matrix_determinant`, `matrix_inverse`,
+  `matrix_minor`, `is_matrix_square`, `compose_matrix`, `decompose_matrix`,
+  all `matrix_from_*` functions, `axis_and_angle_from_matrix`,
+  `axis_angle_vector_from_matrix`, `basis_vectors_from_matrix`,
+  `euler_angles_from_matrix`, and `translation_from_matrix`.
+- **Quaternions**: `quaternion_canonize`, `quaternion_conjugate`,
+  `quaternion_from_axis_angle`, `quaternion_from_euler_angles`,
+  `quaternion_from_matrix`, `quaternion_is_unit`, `quaternion_multiply`,
+  `quaternion_norm`, `quaternion_unitize`, `axis_angle_from_quaternion`, and
+  `euler_angles_from_quaternion`.
+
+Geometric functions, such as `distance_point_point`, `angle_vectors`,
+`centroid_points`, the intersection functions, and the transformation
+classes, stay in `compas.geometry`.
+
+## Renamed and removed functions
+
+| COMPAS 2 | COMPAS 3 |
+|---|---|
+| `compas.geometry.close`, `allclose` | `TOL.is_close`, `TOL.is_allclose` from `compas.tolerance` |
+| `pca_numpy`, `icp_numpy` | `pca`, `icp` |
+| `bestfit_circle_numpy`, `bestfit_frame_numpy`, `bestfit_line_numpy`, `bestfit_plane_numpy`, `bestfit_sphere_numpy` | The same names without `_numpy` |
+| `convex_hull_numpy`, `convex_hull_xy_numpy` | `convex_hull`, `convex_hull_xy` |
+| `oriented_bounding_box_numpy`, `oriented_bounding_box_xy_numpy` | `oriented_bounding_box`, `oriented_bounding_box_xy` |
+| `trimesh_descent_numpy`, `trimesh_gradient_numpy`, `trimesh_pull_points_numpy` | `trimesh_descent`, `trimesh_gradient`, `trimesh_pull_points` |
+| `trimesh_samplepoints_numpy` | `trimesh_sample_points` |
+| `trimesh_mean_curvature`, `trimesh_principal_curvature` | Removed. `trimesh_gaussian_curvature` remains. |
+| Module paths such as `compas.geometry.rotation` or `compas.geometry.interpolation_coons` | Import from `compas.geometry` |
+| `Tolerance.units` | `Tolerance.unit` |
+
+## Geometry
+
+### Measurements are methods
+
+Computed quantities are methods. Structural attributes, and lengths, remain
+properties.
+
+| COMPAS 2 | COMPAS 3 |
+|---|---|
+| `polygon.area`, `polygon.centroid`, `polygon.normal` | `polygon.area()`, `polygon.centroid()`, `polygon.normal()` |
+| `circle.area` | `circle.area()` |
+| `box.area`, `box.volume`, and the same on other shapes and `Polyhedron` | `box.area()`, `box.volume()` |
+| `pointcloud.centroid` | `pointcloud.centroid()` |
+| `polyhedron.is_closed()` | `polyhedron.is_closed` |
+| `curve.length()` | `curve.length` |
+| `mesh.aabb()`, `mesh.obb()`, and the same on `Graph` and `VolMesh` | `mesh.aabb`, `mesh.obb` |
+| `polygon.bounding_box` | `polygon.aabb` |
+
+### Shapes and surfaces: discretisation and tessellation
+
+Shapes and surfaces no longer store a resolution or a cached discretisation.
+Each conversion takes the resolution as an argument and returns a new
+object.
+
+| COMPAS 2 | COMPAS 3 |
+|---|---|
+| `shape.resolution_u = 16` then `shape.to_mesh()` | `shape.to_polygonal_surface(nu=16).to_mesh()` |
+| `shape.to_mesh(triangulated=True)` | `shape.to_tessellation().to_mesh()` |
+| `shape.to_vertices_and_faces()`, `shape.vertices`, `shape.faces` | `polygonal = shape.to_polygonal_surface()`, then `polygonal.vertices` and `polygonal.faces` |
+| `shape.to_polyhedron()` | `shape.to_polygonal_surface()` |
+| `Mesh.from_shape(shape)` | `shape.to_polygonal_surface().to_mesh()` |
+| `surface.to_mesh()`, `to_vertices_and_faces()`, `to_triangles()`, `to_quads()` | `surface.to_polygonal_surface(nu=..., nv=...)` or `surface.to_tessellation(nu=..., nv=...)` |
+| `polygon.to_mesh()` | `Mesh.from_polygons([polygon])`, or `polygon.triangulated().to_mesh()` for triangles |
+| `brep.to_tesselation()`, `brep.to_viewmesh()`, `brep.to_meshes()` | `brep.to_tessellation()` |
+| `box.xmin`, `box.xmax`, and the same for `y` and `z` | Compute from `box.points`, for example `min(point.x for point in box.points)` |
+
+A [`Tessellation`][compas.geometry.Tessellation] contains triangles, with
+normals and texture coordinates where available, and is meant for
+visualisation. `to_polygonal_surface()` keeps the natural faces of the
+geometry, such as quads. See
+[Geometry Discretization and Tessellation](advanced.tessellation.md).
+
+The `frame` of shapes, curves, and surfaces accepts a `Frame` or `None`.
+Other values, such as tuples of point and axes, raise `TypeError`.
+
+### Curves, surfaces, and Breps
+
+- `Line` and `Polyline` are not `Curve` subclasses. Use `LineCurve` for a line
+  with the parametric curve API. `Line.frame` and `Polyline.frame` were
+  removed.
+- `NurbsCurve`, `NurbsSurface`, and `Brep` are concrete classes of core, backed
+  by plugins. Backends no longer substitute their own subclasses, so
+  `isinstance(brep, Brep)` holds for every backend.
+- `NurbsSurface.points` is `NurbsSurface.control_points`, indexed
+  `control_points[v][u]`. `Surface.points` returns sampled points.
+- `NurbsCurve.insert_knot`, `refine_knot`, `remove_knot`, `elevate_degree`,
+  and `reduce_degree` were removed.
+- `Curve.offset`, `smooth`, `split`, `trim`, `fair`, and the
+  `intersections_with_*` methods of `Plane` and `Surface` were removed. Use the
+  intersection functions in `compas.geometry`, such as
+  `intersection_line_surface` and `intersection_plane_brep`.
+
+## Data structures
+
+- `Tree` and `TreeNode` are generic. `TreeNode.children` is an immutable
+  sequence: use `TreeNode.add` and `TreeNode.remove` to change it.
+- `Mesh.quads_to_triangles()` was removed. Use `mesh.triangulated()`, which
+  returns a new mesh.
+- Some numerical results were corrected and differ from COMPAS 2: Gaussian
+  curvature counts each corner once, and `vector_variance` returns the
+  population variance.
+
+## Files
+
+The file classes `OBJ`, `PLY`, `OFF`, `STL`, `GLTF`, and `XML` were
+replaced by reader, parser, document, and writer classes, and by functions
+for the common cases. The `from_*` and `to_*` methods of the data structures,
+such as `Mesh.from_obj` and `Mesh.to_ply`, are unchanged.
+
+| COMPAS 2 | COMPAS 3 |
+|---|---|
+| `obj = OBJ(path); obj.read(); obj.vertices` | `data = obj_data(read_obj(path)); data.vertices` |
+| `OBJ(path).write(...)` | `write_obj(path, data)` |
+| `PLY(path)` | `read_ply(path)`, `ply_data(document)`, `write_ply(path, data)` |
+| `OFF(path)` | `read_off(path)`, `write_off(path, data)` |
+| `STL(path)` | `read_stl(path)`, `stl_data(document)`, `write_stl(path, data)` |
+| `GLTF(path)` | `read_gltf(path)`, `write_gltf(path, document)`, `Scene.from_gltf(document)`, `scene.to_gltf()` |
+| `XML.from_file(path)` | `read_xml(path)`, which returns an `xml.etree.ElementTree.Element` |
+| `XML.from_string(text)` | `parse_xml(text)` |
+| `prettify_string` | `xml_to_string(root, pretty=True)` |
+
+All readers accept paths, URLs, and open text or binary streams.
+
+## Serialised data
+
+COMPAS 3 reads JSON written by COMPAS 2 for the geometry primitives, shapes,
+analytic surfaces, transformations, meshes, graphs, and volmeshes. Known
+exceptions:
+
+- `Hyperbola` data from COMPAS 2 does not contain the `branch` of the
+  hyperbola and cannot be read.
+- `ColorDict` data from COMPAS 2, and therefore scenes saved with COMPAS 2,
+  cannot be read.
+
+JSON written by COMPAS 3 is not guaranteed to be readable by COMPAS 2.
+
+## Scenes
+
+- A `Scene` is a `Data` object, not a `Tree`. Use `scene.objects`,
+  `SceneObject.parent`, and `SceneObject.children` to traverse it.
+- COMPAS selects a visualisation context automatically only when exactly one
+  is registered. If several CAD integrations are installed, for example Rhino
+  and Grasshopper, pass the context explicitly:
+  `Scene(context="Rhino")`.
+
+## Plugins
+
+These changes affect packages that implement plugins:
+
+- Plugin modules are no longer discovered by importing every installed
+  `compas*` package. Declare them in the `compas.plugins` entry-point group,
+  as described in [Plugins](../background/plugins.md).
+- `tryfirst` and `trylast` were replaced by an integer `priority`. If several
+  available plugins have the same highest priority, the call raises
+  `PluginConflictError`.
+- `__all_plugins__` is no longer used.
+- Several extension points were renamed, split, or removed. For example,
+  mesh Booleans are now implemented as `_boolean_union_mesh_mesh`, and the
+  Brep queries are separate extension points such as `brep_vertices` and
+  `brep_is_solid`. A plugin with an outdated name is never called. Check
+  every plugin against [Extension Points](../background/extension-points.md).
+- NURBS and Brep plugins implement operations on the core `NurbsCurve`,
+  `NurbsSurface`, and `Brep` classes instead of providing subclasses.
+- Triangle-mesh plugins receive and return `(vertices, faces)` pairs, which
+  may be Python lists or NumPy arrays.

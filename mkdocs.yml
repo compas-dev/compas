@@ -137,6 +137,7 @@ nav:
   - Getting Started:
       - Overview: index.md
       - Installation: getting-started/installation.md
+      - Upgrading from COMPAS 2: getting-started/migration.md
       - First Steps: getting-started/first-steps.md
       - What's Next: getting-started/whats-next.md
       - Geometry:
