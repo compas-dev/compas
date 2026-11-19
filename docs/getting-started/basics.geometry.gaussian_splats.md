@@ -31,6 +31,30 @@ print(len(splats), splats.degree)
 splats.to_ply("scene-edited.ply")
 ```
 
+## Reading and writing SPZ files
+
+[SPZ](https://github.com/nianticlabs/spz) is a compressed format for splats,
+about ten times smaller than PLY according to its authors. It stores positions
+as fixed-point numbers and the other values with 8 bits or less, so writing SPZ
+loses some precision.
+
+```python
+splats = GaussianSplats.from_spz("scene.spz")
+splats.to_spz("scene-edited.spz")
+```
+
+Versions 2 and 3 of SPZ are read and written with the Python standard library.
+Version 4 uses Zstandard compression and requires Python 3.14 or newer, or the
+[`zstandard`](https://pypi.org/project/zstandard/) package. Use
+[`read_spz`][compas.files.read_spz] and [`write_spz`][compas.files.write_spz]
+for more control over the encoding.
+
+Neither format defines a coordinate system. SPZ files of Niantic usually have
+their Y axis pointing up and their Z axis pointing backwards, whereas PLY files
+of training tools usually have their Y axis pointing down and their Z axis
+pointing forwards. A rotation of 180 degrees about the X axis converts between
+the two.
+
 ## Inspecting and selecting splats
 
 The values of the splats are NumPy arrays, which can be used for queries and

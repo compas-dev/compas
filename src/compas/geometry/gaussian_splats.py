@@ -295,6 +295,30 @@ class GaussianSplats(Geometry):
             sh=sh,
         )
 
+    @classmethod
+    def from_spz(cls, filepath: _iotools.IOSource) -> Self:
+        """Construct splats from an SPZ file.
+
+        Parameters
+        ----------
+        filepath
+            Path, URL, or binary stream of the SPZ file.
+
+        Returns
+        -------
+        Self
+            The splats.
+
+        See Also
+        --------
+        [`read_spz`][compas.files.read_spz]
+
+        """
+        from compas.files import read_spz
+
+        splats = read_spz(filepath)
+        return cls(splats.positions, splats.scales, splats.rotations, splats.opacities, splats.sh, antialiased=splats.antialiased)
+
     # ==========================================================================
     # Conversions
     # ==========================================================================
@@ -334,6 +358,25 @@ class GaussianSplats(Geometry):
         values[:, start + 4 : start + 8] = self._rotations
         vertices = np.ascontiguousarray(values).view(np.dtype([(field, "f4") for field in fields])).reshape(count)
         write_ply_arrays(filepath, {"vertex": vertices}, format=format)
+
+    def to_spz(self, filepath: _iotools.IOTarget, version: int = 3) -> None:
+        """Write the splats to an SPZ file.
+
+        Parameters
+        ----------
+        filepath
+            Path or binary stream of the SPZ file.
+        version
+            The SPZ version, 2, 3, or 4.
+
+        See Also
+        --------
+        [`write_spz`][compas.files.write_spz]
+
+        """
+        from compas.files import write_spz
+
+        write_spz(filepath, self, version=version)
 
     def to_pointcloud(self) -> "Pointcloud":
         """Convert the centers of the splats to a point cloud.
