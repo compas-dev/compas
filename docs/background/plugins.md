@@ -53,6 +53,9 @@ def brep_area(brep: "Brep") -> float:
 
 The function name, category, and domain identify the extension point. Use
 `pluggable_name` only when the implementation function needs a different name.
+The [extension points](extension-points.md) page lists every extension point of
+the core package, with its category and name.
+
 Higher numeric priorities are preferred. If multiple available implementations
 share the highest priority, selection raises `PluginConflictError` instead of
 depending on discovery order.

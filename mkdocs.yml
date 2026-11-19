@@ -194,5 +194,6 @@ nav:
       - Type Annotations: background/typing.md
       - Documentation: background/documentation.md
       - Plugins: background/plugins.md
+      - Extension Points: background/extension-points.md
       - Extensions: background/extensions.md
       - Data Types: background/dtypes.md
