@@ -150,6 +150,7 @@ nav:
           - Transformations: getting-started/basics.geometry.transformations.md
           - Distance and Membership: getting-started/basics.geometry.distance_and_membership.md
           - Intersections: getting-started/basics.geometry.intersections.md
+          - Gaussian Splats: getting-started/basics.geometry.gaussian_splats.md
       - Data Structures:
           - Overview: getting-started/basics.datastructures.md
           - Graphs: getting-started/basics.datastructures.graphs.md

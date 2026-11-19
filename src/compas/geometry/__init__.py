@@ -276,6 +276,7 @@ from .plane import Plane
 from .line import Line
 from .polyline import Polyline
 from .pointcloud import Pointcloud
+from .gaussian_splats import GaussianSplats
 from .tessellation import Tessellation
 from .triangulation import Triangulator
 from .triangulation import triangulate_polygon
@@ -567,6 +568,7 @@ __all__ = [
     "Line",
     "Polyline",
     "Pointcloud",
+    "GaussianSplats",
     "IntersectionResult",
     "Tessellation",
     "Triangulator",
