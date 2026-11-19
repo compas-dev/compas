@@ -961,33 +961,32 @@
   can carry per-vertex normals, texture coordinates, and independent boundary
   polylines. All per-vertex attributes share one index domain, so seams are
   represented by duplicated vertices and the buffers map directly to common
-  mesh and GPU layouts. Shapes, surfaces, polygons, planar regions, polygonal
-  surfaces, and polyhedra now provide `to_tessellation()`. Direct `to_mesh()` and
+  mesh and GPU layouts. Shapes and surfaces provide `to_tessellation()`, with
+  per-call resolution keywords such as `nu` and `nv`. Polygons, planar regions,
+  polygonal surfaces, and polyhedra provide `triangulated()`, which returns a
+  `Tessellation` and accepts an optional triangulator. Direct `to_mesh()` and
   `to_polygonal_surface()` conversions preserve the polygonal topology of the
-  source conversion, whereas converting a `Tessellation` produces triangular
-  geometry. Shapes and surfaces expose their polygonal parametric
-  representation through cached `vertices`, `edges`, and `faces` properties,
-  with `points`, `lines`, and `polygons` as geometry-object views. Public
-  `compute_vertices()`, `compute_edges()`, and `compute_faces()` methods provide
-  uncached computation. Here, discretisation means resolution-dependent
-  sampling that retains the natural polygonal topology; tessellation means the
-  separate conversion to indexed triangles, with rendering attributes where
-  available. Resolution and geometric parameter changes invalidate the full
-  discretisation. Placement changes invalidate only world-space vertices:
-  shapes reuse cached local vertices and topology, and surfaces preserve their
-  cached topology. Triangles exist only in the result of `to_tessellation()` and
-  are not stored as a parallel shape or surface representation. Per-call
-  resolution overrides remain non-mutating, and results of
-  `to_vertices_and_faces()` cannot mutate cached topology. Surface tessellation
-  additionally generates aligned analytic normals, normalized UVs, and
-  consistently oriented triangles.
+  source, whereas `Tessellation.to_mesh()` and
+  `Tessellation.to_polygonal_surface()` produce triangular geometry. Shapes and
+  surfaces have no direct `to_mesh()`: use
+  `to_polygonal_surface().to_mesh()` for the polygonal grid or
+  `to_tessellation().to_mesh()` for triangles. Here, discretisation means
+  resolution-dependent sampling that retains the natural polygonal topology;
+  tessellation means the separate conversion to indexed triangles, with
+  rendering attributes where available. Shapes and surfaces store no
+  resolution and cache no discretisation: every conversion computes a new,
+  independent result, so resolution overrides never mutate the geometry and
+  changes to its parameters or placement need no invalidation. Surface
+  tessellation additionally generates aligned analytic normals, normalized
+  UVs, and consistently oriented triangles.
 - Renamed the NURBS surface defining-point grid from `points` to
   `control_points`. This leaves `Surface.points` consistently available for
   the sampled polygonal representation and makes the V-by-U NURBS contract
   explicit as `control_points[v][u]`.
 - Removed `Shape.to_polyhedron()`. `Polyhedron` is a validated closed solid, not
   the generic polygonal representation of a discretized shape. Use
-  `Shape.to_polygonal_surface()`, `Shape.to_tessellation()`, or `Shape.to_mesh()`.
+  `Shape.to_polygonal_surface()` or `Shape.to_tessellation()`, and convert
+  either result with `to_mesh()` when a `Mesh` is needed.
 - Modernized `Polygon` as the single-boundary counterpart to `PlanarRegion`.
   Its public API is typed, its documentation uses the MkDocs conventions,
   transforms invalidate derived lines and bounds, and ear-clipped conversion no
