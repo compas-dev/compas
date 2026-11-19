@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Added parameter-derived continuous AABBs for analytic shapes and surfaces, minimum-volume OBBs where established, and certified conservative control-net bounds for positive-weight NURBS surfaces.
 * Added `LineCurve` as the finite linear implementation of the shared parametric `Curve` API while keeping `Line` as a lightweight geometry primitive.
 * Added pluggable line, plane, curve, surface, and BRep intersection operations returning `IntersectionResult`.
+* Added `read_ply_arrays()` and `write_ply_arrays()` to read and write PLY elements with scalar properties as NumPy structured arrays, without creating a Python object per value.
 
 ### Changed
 
