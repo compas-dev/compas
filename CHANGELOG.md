@@ -126,6 +126,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Deferred SciPy imports in `compas.linalg` and `compas.geometry` to the operations that use SciPy, so importing geometry no longer loads SciPy.
 * Defined `__all__` for the top-level `compas` package, added annotations to `compas.get()` and `compas.get_bunny()`, and corrected their documentation, including the remote URL used for samples that are not installed.
 * Made the `frame` setters of shapes, curves, and surfaces raise a descriptive `TypeError` for values other than a `Frame` or `None`, instead of an `AttributeError` about `copy`.
+* Fixed extension point identifiers losing a slash of the URL scheme, such as `https:/plugins.compas.dev/booleans/...`.
 
 ### Removed
 

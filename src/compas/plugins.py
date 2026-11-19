@@ -100,7 +100,8 @@ class ExtensionPoint:
     name: str
 
     def __str__(self) -> str:
-        return "{}/{}/{}".format(self.domain, self.category or "", self.name).replace("//", "/")
+        parts = [self.domain.rstrip("/"), self.category, self.name]
+        return "/".join(part for part in parts if part)
 
 
 @dataclass(frozen=True)
