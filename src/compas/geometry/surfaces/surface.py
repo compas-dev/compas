@@ -83,7 +83,8 @@ class Surface(Geometry):
         Notes
         -----
         Assigning a `Frame` creates an independent copy. Assigning `None`
-        resets the frame to world XY on the next access.
+        resets the frame to world XY on the next access. Assigning any other
+        value, including frame-like coordinate sequences, raises `TypeError`.
 
         """
         if self._frame is None:
@@ -94,8 +95,10 @@ class Surface(Geometry):
     def frame(self, frame: Union[Frame, None]) -> None:
         if frame is None:
             self._frame = None
-        else:
+        elif isinstance(frame, Frame):
             self._frame = frame.copy(cls=Frame)
+        else:
+            raise TypeError(f"The frame of a surface should be a Frame or None, not {type(frame).__name__}.")
 
     @property
     def transformation(self) -> Transformation:
