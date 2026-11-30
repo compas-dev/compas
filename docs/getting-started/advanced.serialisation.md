@@ -115,9 +115,10 @@ True
 
 ## BReps with a shared geometry payload
 
-Standard COMPAS JSON uses the shared geometry payload when a BRep has
-declared units and its native kernel's codec supports the geometry. This
-example uses the OCC plugin in an environment with `pythonocc-core`.
+Standard COMPAS JSON writes `Brep.__data__` into the usual object envelope.
+Writing a BRep requires declared model units and a codec for its native
+geometry. This example uses the OCC plugin in an environment with
+`pythonocc-core`.
 
 ```python
 import compas
@@ -134,29 +135,23 @@ with brep_json_context(backend="occ"):
     model = compas.json_load("model.json")
 ```
 
-The standard COMPAS envelope preserves object names and GUIDs. Shared
-payloads also restore `Brep.units`. Set the receiving application's codec
-with `brep_json_context(backend="occ")` to load those payloads. The writer
-is selected from the native geometry.
-
-The JSON encoder calls `__jsondump__` for each object, including nested
-BReps. The BRep hook selects the JSON payload. Direct access to
-`brep.__data__` continues to return the backend's legacy representation.
+The envelope preserves object names and GUIDs. The payload restores model
+units, shared topology, and trim geometry. Face surfaces and model-space
+edge curves carry native COMPAS geometry data, including planes, spheres,
+cylinders, cones, ring tori, and NURBS surfaces. Set the receiving application's
+codec with `brep_json_context(backend="occ")`. The writer is selected from the
+native geometry.
 
 For a document with one authoritative length unit, use
 `brep_json_context(units="mm")` while writing. The scope's units must
 agree with any per-BRep declarations. Units describe existing
 coordinates. The writer leaves their values unchanged. When writing BReps
-with different units together, set each BRep's units.
+with different units together, set each BRep's units and use codecs that
+support those units. The current OCC and Rhino 8 codecs exchange millimetres.
 
-Core uses the existing backend persistence format when units or a
-shared writer are unavailable, or when the shared writer reports
-unsupported geometry or units. Older files use their existing readers.
-Files written with the shared schema require a Core version with BRep
-interchange support and a receiving codec.
-To require the shared format and select a writer explicitly, pass both
-`backend` and `units` to `brep_json_context`. Invalid geometry and
-metadata errors surface in either mode.
+To select a writer explicitly, pass both `backend` and `units` to
+`brep_json_context`. Missing units, an unavailable codec, and unsupported
+geometry raise errors at the serialization call.
 
 Use [`Brep.to_interchange_data`][compas.geometry.Brep.to_interchange_data]
 and [`Brep.from_interchange_data`][compas.geometry.Brep.from_interchange_data]

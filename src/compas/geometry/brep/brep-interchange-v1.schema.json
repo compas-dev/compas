@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:compas:brep:interchange:1",
-  "title": "Proposed COMPAS BRep interchange, version 1",
+  "title": "COMPAS BRep interchange, version 1",
   "description": "Structural validation for the plain JSON boundary representation. Reference ranges, domain ordering, knot consistency, and topology require semantic validation.",
   "type": "object",
   "additionalProperties": false,
@@ -235,38 +235,30 @@
     },
     "curve2": {
       "oneOf": [
-        {
-          "$ref": "#/$defs/line",
-          "properties": { "points": { "items": { "$ref": "#/$defs/point2" } } }
-        },
-        {
-          "$ref": "#/$defs/nurbsCurve",
-          "properties": { "points": { "items": { "$ref": "#/$defs/point2" } } }
-        }
+        { "$ref": "#/$defs/uvLine" },
+        { "$ref": "#/$defs/uvNurbs" },
+        { "$ref": "#/$defs/circle" },
+        { "$ref": "#/$defs/arc" }
       ]
     },
     "curve3": {
       "oneOf": [
-        {
-          "$ref": "#/$defs/line",
-          "properties": { "points": { "items": { "$ref": "#/$defs/point3" } } }
-        },
-        {
-          "$ref": "#/$defs/nurbsCurve",
-          "properties": { "points": { "items": { "$ref": "#/$defs/point3" } } }
-        }
+        { "$ref": "#/$defs/line" },
+        { "$ref": "#/$defs/nurbsCurve" },
+        { "$ref": "#/$defs/circle" },
+        { "$ref": "#/$defs/arc" }
       ]
     },
-    "line": {
+    "uvLine": {
       "type": "object",
       "additionalProperties": false,
       "required": ["type", "points"],
       "properties": {
         "type": { "const": "line" },
-        "points": { "type": "array", "minItems": 2, "maxItems": 2 }
+        "points": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/point2" } }
       }
     },
-    "nurbsCurve": {
+    "uvNurbs": {
       "type": "object",
       "additionalProperties": false,
       "required": ["type", "degree", "knots", "points", "weights"],
@@ -274,67 +266,224 @@
         "type": { "const": "nurbs" },
         "degree": { "$ref": "#/$defs/degree" },
         "knots": { "$ref": "#/$defs/knots" },
-        "points": { "type": "array", "minItems": 2 },
+        "points": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/point2" } },
         "weights": { "$ref": "#/$defs/weights" }
+      }
+    },
+    "uniqueKnots": {
+      "type": "array",
+      "minItems": 2,
+      "items": { "type": "number" }
+    },
+    "multiplicities": {
+      "type": "array",
+      "minItems": 2,
+      "items": { "type": "integer", "minimum": 1 }
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["point", "xaxis", "yaxis"],
+      "properties": {
+        "point": { "$ref": "#/$defs/point3" },
+        "xaxis": { "$ref": "#/$defs/point3" },
+        "yaxis": { "$ref": "#/$defs/point3" }
       }
     },
     "surface": {
       "oneOf": [
         { "$ref": "#/$defs/plane" },
-        { "$ref": "#/$defs/nurbsSurface" }
+        { "$ref": "#/$defs/nurbsSurface" },
+        { "$ref": "#/$defs/sphere" },
+        { "$ref": "#/$defs/cylinder" },
+        { "$ref": "#/$defs/cone" },
+        { "$ref": "#/$defs/torus" }
       ]
+    },
+    "line": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "data"],
+      "properties": {
+        "type": { "const": "line" },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["start", "end"],
+          "properties": {
+            "start": { "$ref": "#/$defs/point3" },
+            "end": { "$ref": "#/$defs/point3" }
+          }
+        }
+      }
+    },
+    "nurbsCurve": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "data"],
+      "properties": {
+        "type": { "const": "nurbs" },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["degree", "knots", "multiplicities", "points", "weights", "is_periodic"],
+          "properties": {
+            "degree": { "$ref": "#/$defs/degree" },
+            "knots": { "$ref": "#/$defs/uniqueKnots" },
+            "multiplicities": { "$ref": "#/$defs/multiplicities" },
+            "points": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/point3" } },
+            "weights": { "$ref": "#/$defs/weights" },
+            "is_periodic": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "circle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "data"],
+      "properties": {
+        "type": { "const": "circle" },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["radius", "frame"],
+          "properties": {
+            "radius": { "$ref": "#/$defs/positiveNumber" },
+            "frame": { "$ref": "#/$defs/frame" }
+          }
+        }
+      }
+    },
+    "arc": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "data"],
+      "properties": {
+        "type": { "const": "arc" },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["radius", "frame", "start_angle", "end_angle"],
+          "properties": {
+            "radius": { "$ref": "#/$defs/positiveNumber" },
+            "frame": { "$ref": "#/$defs/frame" },
+            "start_angle": { "type": "number", "minimum": 0, "maximum": 6.283185307179586 },
+            "end_angle": { "type": "number", "minimum": 0, "maximum": 6.283185307179586 }
+          }
+        }
+      }
     },
     "plane": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "origin", "xaxis", "yaxis"],
+      "required": ["type", "data"],
       "properties": {
         "type": { "const": "plane" },
-        "origin": { "$ref": "#/$defs/point3" },
-        "xaxis": { "$ref": "#/$defs/point3" },
-        "yaxis": { "$ref": "#/$defs/point3" }
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["frame", "xsize", "ysize"],
+          "properties": {
+            "frame": { "$ref": "#/$defs/frame" },
+            "xsize": { "const": 1 },
+            "ysize": { "const": 1 }
+          }
+        }
       }
     },
     "nurbsSurface": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "degrees", "knots", "points", "weights", "periodic"],
+      "required": ["type", "data"],
       "properties": {
         "type": { "const": "nurbs" },
-        "degrees": {
-          "type": "array",
-          "minItems": 2,
-          "maxItems": 2,
-          "items": { "$ref": "#/$defs/degree" }
-        },
-        "knots": {
-          "type": "array",
-          "minItems": 2,
-          "maxItems": 2,
-          "items": { "$ref": "#/$defs/knots" }
-        },
-        "points": {
-          "description": "Control points in points[v][u] order.",
-          "type": "array",
-          "minItems": 2,
-          "items": {
-            "type": "array",
-            "minItems": 2,
-            "items": { "$ref": "#/$defs/point3" }
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["control_points", "weights", "degree_u", "degree_v", "knots_u", "knots_v", "mults_u", "mults_v", "is_periodic_u", "is_periodic_v"],
+          "properties": {
+            "control_points": { "description": "Control points in control_points[v][u] order.", "type": "array", "minItems": 2, "items": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/point3" } } },
+            "weights": { "description": "Control weights in weights[v][u] order.", "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/weights" } },
+            "degree_u": { "$ref": "#/$defs/degree" },
+            "degree_v": { "$ref": "#/$defs/degree" },
+            "knots_u": { "$ref": "#/$defs/uniqueKnots" },
+            "knots_v": { "$ref": "#/$defs/uniqueKnots" },
+            "mults_u": { "$ref": "#/$defs/multiplicities" },
+            "mults_v": { "$ref": "#/$defs/multiplicities" },
+            "is_periodic_u": { "type": "boolean" },
+            "is_periodic_v": { "type": "boolean" }
           }
-        },
-        "weights": {
-          "description": "Control weights in weights[v][u] order.",
-          "type": "array",
-          "minItems": 2,
-          "items": { "$ref": "#/$defs/weights" }
-        },
-        "periodic": {
-          "description": "Periodicity flags in U, V order.",
-          "type": "array",
-          "minItems": 2,
-          "maxItems": 2,
-          "items": { "type": "boolean" }
+        }
+      }
+    },
+    "sphere": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "data"],
+      "properties": {
+        "type": { "const": "sphere" },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["radius", "frame"],
+          "properties": {
+            "radius": { "$ref": "#/$defs/positiveNumber" },
+            "frame": { "$ref": "#/$defs/frame" }
+          }
+        }
+      }
+    },
+    "cylinder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "data"],
+      "properties": {
+        "type": { "const": "cylinder" },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["radius", "frame"],
+          "properties": {
+            "radius": { "$ref": "#/$defs/positiveNumber" },
+            "frame": { "$ref": "#/$defs/frame" }
+          }
+        }
+      }
+    },
+    "cone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "data"],
+      "properties": {
+        "type": { "const": "cone" },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["radius", "frame", "height"],
+          "properties": {
+            "radius": { "$ref": "#/$defs/positiveNumber" },
+            "frame": { "$ref": "#/$defs/frame" },
+            "height": { "$ref": "#/$defs/positiveNumber" }
+          }
+        }
+      }
+    },
+    "torus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "data"],
+      "properties": {
+        "type": { "const": "torus" },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["radius_axis", "radius_pipe", "frame"],
+          "properties": {
+            "radius_axis": { "$ref": "#/$defs/positiveNumber" },
+            "radius_pipe": { "$ref": "#/$defs/positiveNumber" },
+            "frame": { "$ref": "#/$defs/frame" }
+          }
         }
       }
     }

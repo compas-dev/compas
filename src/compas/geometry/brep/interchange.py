@@ -1,6 +1,6 @@
 """Plain JSON interchange for boundary representations."""
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Literal
@@ -22,7 +22,9 @@ __all__ = ["BrepInterchangeData", "brep_json_context"]
 _brep_json_options = ContextVar[tuple[str | None, str | None]]("brep_json_options", default=(None, None))
 
 type _BoundaryRole = Literal["outer", "inner"]
-type _CurveData = _LineData | _NurbsCurveData
+type _EdgeCurveData = _LineData | _NurbsCurveData | _CircleData | _ArcData
+type _TrimCurveData = _UVLineData | _UVNurbsCurveData | _CircleData | _ArcData
+type _SurfaceData = _PlaneData | _NurbsSurfaceData | _RoundSurfaceData | _ConeData | _TorusData
 type _TrimData = _RegularTrimData | _SingularTrimData
 
 
@@ -31,12 +33,12 @@ class _TolerancesData(TypedDict):
     uv: float
 
 
-class _LineData(TypedDict):
+class _UVLineData(TypedDict):
     type: Literal["line"]
     points: list[list[float]]
 
 
-class _NurbsCurveData(TypedDict):
+class _UVNurbsCurveData(TypedDict):
     type: Literal["nurbs"]
     degree: int
     knots: list[float]
@@ -44,40 +46,128 @@ class _NurbsCurveData(TypedDict):
     weights: list[float]
 
 
-class _PlaneData(TypedDict):
-    type: Literal["plane"]
-    origin: list[float]
+class _FrameData(TypedDict):
+    point: list[float]
     xaxis: list[float]
     yaxis: list[float]
 
 
+class _LineGeometry(TypedDict):
+    start: list[float]
+    end: list[float]
+
+
+class _LineData(TypedDict):
+    type: Literal["line"]
+    data: _LineGeometry
+
+
+class _NurbsCurveGeometry(TypedDict):
+    degree: int
+    knots: list[float]
+    multiplicities: list[int]
+    points: list[list[float]]
+    weights: list[float]
+    is_periodic: bool
+
+
+class _NurbsCurveData(TypedDict):
+    type: Literal["nurbs"]
+    data: _NurbsCurveGeometry
+
+
+class _RoundGeometry(TypedDict):
+    radius: float
+    frame: _FrameData
+
+
+class _ArcGeometry(_RoundGeometry):
+    start_angle: float
+    end_angle: float
+
+
+class _CircleData(TypedDict):
+    type: Literal["circle"]
+    data: _RoundGeometry
+
+
+class _ArcData(TypedDict):
+    type: Literal["arc"]
+    data: _ArcGeometry
+
+
+class _PlaneGeometry(TypedDict):
+    frame: _FrameData
+    xsize: Literal[1]
+    ysize: Literal[1]
+
+
+class _PlaneData(TypedDict):
+    type: Literal["plane"]
+    data: _PlaneGeometry
+
+
+class _NurbsSurfaceGeometry(TypedDict):
+    degree_u: int
+    degree_v: int
+    knots_u: list[float]
+    knots_v: list[float]
+    mults_u: list[int]
+    mults_v: list[int]
+    control_points: list[list[list[float]]]
+    weights: list[list[float]]
+    is_periodic_u: bool
+    is_periodic_v: bool
+
+
 class _NurbsSurfaceData(TypedDict):
     type: Literal["nurbs"]
-    degrees: list[int]
-    knots: list[list[float]]
-    points: list[list[list[float]]]
-    weights: list[list[float]]
-    periodic: list[bool]
+    data: _NurbsSurfaceGeometry
+
+
+class _RoundSurfaceData(TypedDict):
+    type: Literal["sphere", "cylinder"]
+    data: _RoundGeometry
+
+
+class _ConeGeometry(_RoundGeometry):
+    height: float
+
+
+class _ConeData(TypedDict):
+    type: Literal["cone"]
+    data: _ConeGeometry
+
+
+class _TorusGeometry(TypedDict):
+    radius_axis: float
+    radius_pipe: float
+    frame: _FrameData
+
+
+class _TorusData(TypedDict):
+    type: Literal["torus"]
+    data: _TorusGeometry
 
 
 class _EdgeData(TypedDict):
     vertices: list[int]
     domain: list[float]
-    curve: _CurveData
+    curve: _EdgeCurveData
 
 
 class _RegularTrimData(TypedDict):
     edge: int
     reversed: bool
     domain: list[float]
-    curve: _CurveData
+    curve: _TrimCurveData
 
 
 class _SingularTrimData(TypedDict):
     edge: None
     vertex: int
     domain: list[float]
-    curve: _CurveData
+    curve: _TrimCurveData
 
 
 class _LoopData(TypedDict):
@@ -86,7 +176,7 @@ class _LoopData(TypedDict):
 
 
 class _FaceData(TypedDict):
-    surface: _PlaneData | _NurbsSurfaceData
+    surface: _SurfaceData
     uv_bounds: list[list[float]]
     reversed: bool
     loops: list[_LoopData]
@@ -117,18 +207,17 @@ class BrepInterchangeData(TypedDict):
 
 
 @contextmanager
-def brep_json_context(*, backend: str | None = None, units: str | None = None) -> Iterator[None]:
+def brep_json_context(*, backend: str | None = None, units: str | None = None) -> Generator[None, None, None]:
     """Supply a receiving codec or model units for COMPAS BRep JSON.
 
-    Applies to standalone and nested BReps. The default writer uses the
-    native geometry's codec when the units are known and supported.
+    Applies to standalone and nested BReps. The writer uses the codec
+    that owns the native geometry unless explicitly selected.
 
     Parameters
     ----------
     backend
         The receiving codec key for reading shared BRep payloads. Supply
-        both `backend` and `units` to request a specific writer and
-        require the shared format.
+        both `backend` and `units` to request a specific writer.
     units
         Authoritative model units for all BReps written in the scope. These
         must agree with units carried by the BRep. With `None`, use the

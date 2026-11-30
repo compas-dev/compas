@@ -36,7 +36,6 @@ if TYPE_CHECKING:
     from compas.geometry import Transformation
     from compas.geometry import Vector
 
-from ._interchange_validation import SCHEMA as INTERCHANGE_SCHEMA
 from .interchange import BrepInterchangeData
 from .interchange import _brep_json_options
 from .interchange import _read_interchange_data
@@ -76,13 +75,11 @@ from .operations import brep_make_solid
 from .operations import brep_obb
 from .operations import brep_orientation
 from .operations import brep_overlap
-from .operations import brep_rebuild
 from .operations import brep_sew
 from .operations import brep_shells
 from .operations import brep_slice
 from .operations import brep_solids
 from .operations import brep_split
-from .operations import brep_to_data
 from .operations import brep_to_iges
 from .operations import brep_to_step
 from .operations import brep_to_stl
@@ -174,44 +171,28 @@ class Brep(Geometry):
 
     @property
     def __data__(self) -> dict[str, Any]:
-        return brep_to_data(self)
+        """The shared BRep data in declared model units.
 
-    def __jsondump__(self, minimal: bool = False) -> dict[str, Any]:
-        """Return the standard COMPAS JSON envelope for the selected BRep payload."""
+        A writer is selected from native geometry ownership. A JSON context
+        supplying both a backend and units explicitly selects the writer.
+
+        """
         backend, declared_units = _brep_json_options.get()
-        if backend is not None and declared_units is not None:
-            data = self.to_interchange_data(backend=backend, units=declared_units)
-            return self._jsondump_state(data, minimal=minimal)
-
         units = self._interchange_units(declared_units)
-        if units is not None:
-            writer = _resolve_writer_backend(self.native_brep)
-            if writer is not None:
-                try:
-                    data = self.to_interchange_data(backend=writer, units=units)
-                except (NotImplementedError, PluginNotInstalledError):
-                    pass
-                else:
-                    return self._jsondump_state(data, minimal=minimal)
-        state = super().__jsondump__(minimal=minimal)
-        payload = state["data"]
-        if units is not None and isinstance(payload, dict) and "units" in payload:
-            if payload["units"] is None:
-                state["data"] = {**payload, "units": units}
-            elif payload["units"] != units:
-                raise ValueError(f"Legacy BRep units {payload['units']!r} conflict with the declared units {units!r}.")
-        return state
+        if units is None:
+            raise ValueError("Declare model units with Brep.units or brep_json_context(units=...).")
+        writer = backend if declared_units is not None and backend is not None else _resolve_writer_backend(self.native_brep)
+        if writer is None:
+            raise PluginNotInstalledError("No BRep interchange writer claims the native payload.")
+        return dict(_write_interchange_data(self.native_brep, backend=writer, units=units))
 
     @classmethod
-    def __from_data__(cls, data: dict[str, Any]) -> "Brep":
-        if isinstance(data, dict) and data.get("schema") == INTERCHANGE_SCHEMA:
-            backend, _ = _brep_json_options.get()
-            if backend is None:
-                raise ValueError("Select a BRep JSON reader with brep_json_context(backend=...).")
-            return cls.from_interchange_data(cast(BrepInterchangeData, data), backend=backend)
-        brep = Brep()
-        brep_rebuild(brep, data)
-        return brep
+    def __from_data__(cls, data: dict[str, Any]) -> Self:
+        """Reconstruct shared BRep data using the reader selected in the JSON context."""
+        backend, _ = _brep_json_options.get()
+        if backend is None:
+            raise ValueError("Select a BRep JSON reader with brep_json_context(backend=...).")
+        return cls.from_interchange_data(cast(BrepInterchangeData, data), backend=backend)
 
     # ==========================================================================
     # Dunder methods

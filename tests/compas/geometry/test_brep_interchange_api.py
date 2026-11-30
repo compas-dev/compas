@@ -5,13 +5,15 @@ from types import ModuleType
 import pytest
 
 import compas
-import compas.geometry.brep.brep as brep_module
 import compas.geometry.brep.interchange as interchange
 import compas.plugins as plugins
 from compas.datastructures import Graph
 from compas.geometry import Brep
 from compas.geometry import BrepInterchangeData
 from compas.geometry import BrepInvalidError
+from compas.geometry import Frame
+from compas.geometry import Line
+from compas.geometry import PlanarSurface
 from compas.geometry import brep_json_context
 from compas.plugins import PluginManager
 from compas.plugins import PluginNotInstalledError
@@ -33,10 +35,12 @@ def face_data() -> BrepInterchangeData:
             {
                 "kind": "face",
                 "vertices": vertices,
-                "edges": [{"vertices": [start, end], "domain": [0, 1], "curve": {"type": "line", "points": [vertices[start], vertices[end]]}} for start, end in endpoints],
+                "edges": [
+                    {"vertices": [start, end], "domain": [0, 1], "curve": {"type": "line", "data": Line(vertices[start], vertices[end]).__data__}} for start, end in endpoints
+                ],
                 "faces": [
                     {
-                        "surface": {"type": "plane", "origin": [0, 0, 0], "xaxis": [1, 0, 0], "yaxis": [0, 1, 0]},
+                        "surface": {"type": "plane", "data": PlanarSurface(1, 1, frame=Frame.worldXY()).__data__},
                         "uv_bounds": [[0, 1], [0, 1]],
                         "reversed": False,
                         "loops": [
@@ -168,6 +172,7 @@ def test_brep_interchange_compas_json_file(manager, face_data, tmp_path):
 
     with brep_json_context(backend="source", units="mm"):
         source.to_json(path)
+        assert source.__data__ == face_data
         minimal = json.loads(source.to_jsonstring(minimal=True))
     assert minimal == {"dtype": "compas.geometry/Brep", "data": face_data}
     assert json.loads(path.read_text(encoding="utf-8")) == {**minimal, "name": "trimmed face", "guid": str(source.guid)}
@@ -201,41 +206,26 @@ def test_nested_brep_uses_compas_json_encoder_and_decoder(manager, face_data):
     assert restored.node_attribute(other, "label") == "plain node"
 
 
-def test_legacy_brep_json_remains_default_and_is_read_in_a_scope(monkeypatch, manager, face_data):
-    legacy = {"schema": "compas.brep", "version": 1}
-    native = object()
-    monkeypatch.setattr(brep_module, "brep_to_data", lambda brep: legacy)
+def test_pre_interchange_payload_is_rejected_before_reconstruction(manager):
+    def unexpected_reader(*args):
+        pytest.fail("Legacy data must be rejected before reconstruction")
 
-    def rebuild(brep, data):
-        assert data == legacy
-        brep._native_brep = native
-
-    monkeypatch.setattr(brep_module, "brep_rebuild", rebuild)
-    _register(manager, "test.write", lambda native, *, units: face_data)
-    source = Brep(native_brep=native)
-    baseline = source.to_jsonstring()
-    assert json.loads(baseline)["data"] == legacy
-    with brep_json_context(backend="test", units="mm"):
-        assert source.__data__ == legacy
-        assert json.loads(source.to_jsonstring())["data"] == face_data
-        assert Brep.from_jsonstring(baseline).native_brep is native
-        with brep_json_context(backend="read-only"):
-            assert source.to_jsonstring() == baseline
-        assert json.loads(source.to_jsonstring())["data"] == face_data
-    assert source.to_jsonstring() == baseline
+    _register(manager, "test.read", unexpected_reader)
+    legacy = {"schema": "compas.brep", "version": 1, "units": None}
+    content = json.dumps({"dtype": "compas.geometry/Brep", "data": legacy})
+    with brep_json_context(backend="test"), pytest.raises(ValueError, match=r"\$"):
+        Brep.from_jsonstring(content)
 
 
-def test_invalid_shared_payload_and_unsupported_writer_do_not_fall_back(manager, face_data, monkeypatch):
-    def unexpected_legacy(*args):
-        pytest.fail("Opted-in interchange must fail explicitly")
-
+def test_unsupported_codec_geometry_and_invalid_payload_fail_explicitly(manager, face_data):
     def unsupported(native, *, units):
         raise NotImplementedError("Unsupported surface")
 
-    monkeypatch.setattr(brep_module, "brep_to_data", unexpected_legacy)
-    monkeypatch.setattr(brep_module, "brep_rebuild", unexpected_legacy)
+    def unexpected_reader(*args):
+        pytest.fail("Invalid data must be rejected before reconstruction")
+
     _register(manager, "test.write", unsupported)
-    _register(manager, "test.read", unexpected_legacy)
+    _register(manager, "test.read", unexpected_reader)
     face_data["version"] = 99
     content = json.dumps({"dtype": "compas.geometry/Brep", "data": face_data})
 
@@ -278,48 +268,40 @@ def test_document_units_enable_default_writer_and_conflicting_units_raise(manage
         source.to_interchange_data(backend="source", units="mm")
 
 
-def test_nested_default_write_can_mix_shared_and_legacy_units(manager, monkeypatch, face_data):
-    shared = Brep(units="mm")
-    fallback = Brep(units="cm")
-    legacy = {"schema": "compas.brep", "version": 1, "units": None}
-    monkeypatch.setattr(brep_module, "brep_to_data", lambda brep: legacy)
+def test_nested_default_write_preserves_per_object_units(manager, face_data):
     _register(manager, "writer_backend", lambda native: "source")
+    _register(manager, "source.write", lambda native, *, units: {**face_data, "units": units})
+    _register(manager, "target.read", lambda data: object())
+    source = {"breps": [Brep(units="mm"), Brep(units="cm")]}
 
-    def write(native, *, units):
-        if units == "mm":
-            return face_data
-        raise NotImplementedError("Unsupported units")
-
-    _register(manager, "source.write", write)
-    shared_json, fallback_json = json.loads(compas.json_dumps({"breps": [shared, fallback]}))["breps"]
-    assert shared_json["data"] == face_data
-    assert fallback_json["data"] == {**legacy, "units": "cm"}
-    assert legacy["units"] is None
+    content = compas.json_dumps(source)
+    with brep_json_context(backend="target"):
+        restored = compas.json_loads(content)
+    assert [brep.units for brep in restored["breps"]] == ["mm", "cm"]
 
 
-@pytest.mark.parametrize("reason", ["unknown units", "unknown backend", "unavailable codec", "unsupported geometry"])
-def test_legacy_fallback_for_unavailable_interchange(manager, monkeypatch, reason):
-    legacy = {"schema": "compas.brep", "version": 1}
-    monkeypatch.setattr(brep_module, "brep_to_data", lambda brep: legacy)
-    if reason != "unknown backend":
-        _register(manager, "writer_backend", lambda native: "source")
-    if reason in {"unknown units", "unsupported geometry"}:
+def test_default_writer_requires_model_units(manager):
+    def unexpected_writer(*args, **kwargs):
+        pytest.fail("A writer cannot assume units")
 
-        def unsupported(native, *, units):
-            if reason == "unknown units":
-                pytest.fail("A writer cannot assume units")
-            raise NotImplementedError("Unsupported geometry")
-
-        _register(manager, "source.write", unsupported)
-    source = Brep(units=None if reason == "unknown units" else "mm")
-    assert json.loads(source.to_jsonstring())["data"] == legacy
+    _register(manager, "writer_backend", lambda native: "test")
+    _register(manager, "test.write", unexpected_writer)
+    with pytest.raises(ValueError, match="Declare model units"):
+        Brep().to_jsonstring()
 
 
-def test_ambiguous_owner_and_invalid_codec_state_fail_explicitly(manager, monkeypatch, face_data):
-    def unexpected_legacy(*args):
-        pytest.fail("Invalid writer state must not fall back to legacy")
+def test_default_writer_requires_native_owner(manager):
+    with pytest.raises(PluginNotInstalledError, match="claims the native payload"):
+        Brep(units="mm").to_jsonstring()
 
-    monkeypatch.setattr(brep_module, "brep_to_data", unexpected_legacy)
+
+def test_default_writer_requires_available_codec(manager):
+    _register(manager, "writer_backend", lambda native: "missing")
+    with pytest.raises(PluginNotInstalledError, match="write.*missing"):
+        Brep(units="mm").to_jsonstring()
+
+
+def test_ambiguous_owner_and_invalid_codec_state_fail_explicitly(manager, face_data):
     _register(manager, "writer_backend", lambda native: "first")
     _register(manager, "writer_backend", lambda native: "second", priority=10, module_name="another_owner")
     source = Brep(units="mm")

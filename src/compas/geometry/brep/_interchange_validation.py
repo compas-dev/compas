@@ -1,7 +1,10 @@
 """Validate shared BRep JSON structure and indexed topology without a native kernel."""
 
+from __future__ import annotations
+
 from collections import defaultdict
 from math import isclose
+from math import tau
 from sys import float_info
 
 SCHEMA = "compas.brep.interchange"
@@ -77,69 +80,111 @@ def _weights(value: object, count: int, path: str) -> list[object]:
     return weights
 
 
-def _curve(data: object, dimension: int, domain: tuple[float, float], path: str) -> None:
-    curve = _record(data, path)
-    kind = curve.get("type")
-    if kind == "line":
-        _record(curve, path, "type points")
-        points = _array(curve["points"], f"{path}.points", 2)
-    else:
-        _require(kind == "nurbs", path, "expected a line or NURBS curve")
-        _record(curve, path, "type degree knots points weights")
-        points = _array(curve["points"], f"{path}.points")
-        _weights(curve["weights"], len(points), f"{path}.weights")
-        degree, knots = _knots(curve["knots"], curve["degree"], len(points), f"{path}.knots")
+def _native_knots(knots: object, mults: object, degree: object, count: int, path: str) -> tuple[int, list[float]]:
+    values = _coordinates(knots, len(_array(knots, path)), path)
+    _require(all(a < b for a, b in zip(values, values[1:])), path, "unique knots must increase")
+    counts = _array(mults, f"{path} multiplicities", len(values))
+    if type(degree) is not int or not 1 <= degree < count:
+        raise ValueError(f"{path}: degree must be positive and less than the control point count")
+    multiplicities: list[int] = []
+    for value in counts:
+        if type(value) is not int or not 1 <= value <= degree + 1:
+            raise ValueError(f"{path}: invalid knot multiplicity")
+        multiplicities.append(value)
+    _require(sum(multiplicities) == count + degree + 1, path, "wrong expanded knot count")
+    return _knots([knot for knot, mult in zip(values, multiplicities) for _ in range(mult)], degree, count, path)
+
+
+def _frame(value: object, path: str, *, planar: bool = False) -> None:
+    frame = _record(value, path, "point xaxis yaxis")
+    point = _coordinates(frame["point"], 3, f"{path}.point")
+    xaxis = _coordinates(frame["xaxis"], 3, f"{path}.xaxis")
+    yaxis = _coordinates(frame["yaxis"], 3, f"{path}.yaxis")
+    for key, axis in (("xaxis", xaxis), ("yaxis", yaxis)):
         _require(
-            knots[degree] <= domain[0] < domain[1] <= knots[len(points)],
-            path,
-            "effective domain falls outside the knot support",
+            all(abs(value) <= 1.0 + 1e-9 for value in axis) and isclose(sum(value * value for value in axis), 1, rel_tol=0, abs_tol=1e-9),
+            f"{path}.{key}",
+            "expected a unit axis",
         )
+    _require(abs(sum(x * y for x, y in zip(xaxis, yaxis))) <= 1e-9, path, "frame axes must be orthogonal")
+    if planar:
+        _require(all(abs(vector[2]) <= 1e-9 for vector in (point, xaxis, yaxis)), path, "a UV frame must lie in the XY plane")
+
+
+def _circular_curve(curve: dict[str, object], domain: tuple[float, float], path: str, *, planar: bool) -> None:
+    _record(curve, path, "type data")
+    path = f"{path}.data"
+    fields = "frame radius" if curve["type"] == "circle" else "frame radius start_angle end_angle"
+    geometry = _record(curve["data"], path, fields)
+    _frame(geometry["frame"], f"{path}.frame", planar=planar)
+    _positive(geometry["radius"], f"{path}.radius")
+    if curve["type"] == "circle":
+        _require(domain[1] - domain[0] <= tau + 1e-9, path, "expected at most one full turn")
+    else:
+        start = _number(geometry["start_angle"], f"{path}.start_angle")
+        end = _number(geometry["end_angle"], f"{path}.end_angle")
+        _require(0 <= start < end <= tau, path, "expected increasing angles within [0, 2π]")
+        _require(start - 1e-9 <= domain[0] < domain[1] <= end + 1e-9, path, "effective domain falls outside the arc")
+
+
+def _curve(value: object, dimension: int, domain: tuple[float, float], path: str) -> None:
+    curve = _record(value, path)
+    kind = curve.get("type")
+    if kind in ("circle", "arc"):
+        _circular_curve(curve, domain, path, planar=dimension == 2)
+        return
+    if dimension == 3:
+        _record(curve, path, "type data")
+        path = f"{path}.data"
+        geometry = _record(curve["data"], path)
+        if kind == "line":
+            _record(geometry, path, "start end")
+            _coordinates(geometry["start"], 3, f"{path}.start")
+            _coordinates(geometry["end"], 3, f"{path}.end")
+            return
+        _require(kind == "nurbs", path, "expected a line, NURBS, circle or arc")
+        _record(geometry, path, "degree knots multiplicities points weights is_periodic")
+        points = _array(geometry["points"], f"{path}.points")
+        _flag(geometry["is_periodic"], f"{path}.is_periodic")
+        degree, knots = _native_knots(geometry["knots"], geometry["multiplicities"], geometry["degree"], len(points), f"{path}.knots")
+    elif kind == "line":
+        _record(curve, path, "type points")
+        for index, point in enumerate(_array(curve["points"], f"{path}.points", 2)):
+            _coordinates(point, 2, f"{path}.points[{index}]")
+        return
+    else:
+        _require(kind == "nurbs", path, "expected a line, NURBS, circle or arc")
+        geometry = _record(curve, path, "type degree knots points weights")
+        points = _array(geometry["points"], f"{path}.points")
+        degree, knots = _knots(geometry["knots"], geometry["degree"], len(points), f"{path}.knots")
+    _weights(geometry["weights"], len(points), f"{path}.weights")
+    _require(knots[degree] <= domain[0] < domain[1] <= knots[len(points)], path, "effective domain falls outside the knot support")
     for index, point in enumerate(points):
         _coordinates(point, dimension, f"{path}.points[{index}]")
 
 
-def _surface(data: object, path: str) -> None:
-    surface = _record(data, path)
-    kind = surface.get("type")
-    if kind == "plane":
-        _record(surface, path, "type origin xaxis yaxis")
-        _coordinates(surface["origin"], 3, f"{path}.origin")
-        xaxis = _coordinates(surface["xaxis"], 3, f"{path}.xaxis")
-        yaxis = _coordinates(surface["yaxis"], 3, f"{path}.yaxis")
-        for key, axis in (("xaxis", xaxis), ("yaxis", yaxis)):
-            _require(
-                all(abs(value) <= 1.0 + 1e-9 for value in axis) and isclose(sum(value * value for value in axis), 1, rel_tol=0, abs_tol=1e-9),
-                f"{path}.{key}",
-                "expected a unit axis",
-            )
-        _require(
-            abs(sum(x * y for x, y in zip(xaxis, yaxis))) <= 1e-9,
-            path,
-            "plane axes must be orthogonal",
-        )
-        return
-
-    _require(kind == "nurbs", path, "expected a plane or NURBS surface")
-    _record(surface, path, "type degrees knots points weights periodic")
-    degrees = _array(surface["degrees"], f"{path}.degrees", 2)
-    knots = _array(surface["knots"], f"{path}.knots", 2)
-    points = _array(surface["points"], f"{path}.points")
-    _require(points, f"{path}.points", "expected a control net")
-    count_u = len(_array(points[0], f"{path}.points[0]"))
-    weights = _array(surface["weights"], f"{path}.weights", len(points))
+def _nurbs_surface(surface: object, path: str) -> None:
+    geometry = _record(
+        surface,
+        path,
+        "degree_u degree_v knots_u knots_v mults_u mults_v control_points weights is_periodic_u is_periodic_v",
+    )
+    points = _array(geometry["control_points"], f"{path}.control_points")
+    _require(points, f"{path}.control_points", "expected a control net")
+    count_u = len(_array(points[0], f"{path}.control_points[0]"))
+    weights = _array(geometry["weights"], f"{path}.weights", len(points))
     point_rows = []
     weight_rows = []
     for v, (point_row, weight_row) in enumerate(zip(points, weights)):
-        row = _array(point_row, f"{path}.points[{v}]", count_u)
+        row = _array(point_row, f"{path}.control_points[{v}]", count_u)
         for u, point in enumerate(row):
-            _coordinates(point, 3, f"{path}.points[{v}][{u}]")
+            _coordinates(point, 3, f"{path}.control_points[{v}][{u}]")
         point_rows.append(row)
         weight_rows.append(_weights(weight_row, count_u, f"{path}.weights[{v}]"))
-    periodic = _array(surface["periodic"], f"{path}.periodic", 2)
-    for axis, count in enumerate((count_u, len(points))):
-        knot_path = f"{path}.knots[{axis}]"
-        degree, axis_knots = _knots(knots[axis], degrees[axis], count, knot_path)
-        if _flag(periodic[axis], f"{path}.periodic[{axis}]"):
+    for axis, count in (("u", count_u), ("v", len(points))):
+        knot_path = f"{path}.knots_{axis}"
+        degree, axis_knots = _native_knots(geometry[f"knots_{axis}"], geometry[f"mults_{axis}"], geometry[f"degree_{axis}"], count, knot_path)
+        if _flag(geometry[f"is_periodic_{axis}"], f"{path}.is_periodic_{axis}"):
             shift = count - degree
             period = axis_knots[count] - axis_knots[degree]
             _require(
@@ -148,13 +193,39 @@ def _surface(data: object, path: str) -> None:
                 knot_path,
                 "periodic knots must repeat at the active period",
             )
-            for key, net in (("points", point_rows), ("weights", weight_rows)):
-                rows = net if axis == 0 else zip(*net)
+            for key, net in (("control_points", point_rows), ("weights", weight_rows)):
+                rows = net if axis == "u" else zip(*net)
                 _require(
                     all(row[:degree] == row[-degree:] for row in rows),
                     f"{path}.{key}",
                     "periodic control rows must repeat the first degree-many entries",
                 )
+
+
+def _surface(data: object, path: str) -> None:
+    surface = _record(data, path, "type data")
+    kind = surface["type"]
+    path = f"{path}.data"
+    if kind == "nurbs":
+        _nurbs_surface(surface["data"], path)
+        return
+    geometry = _record(surface["data"], path)
+    if kind == "plane":
+        _record(geometry, path, "frame xsize ysize")
+        for key in ("xsize", "ysize"):
+            _require(_number(geometry[key], f"{path}.{key}") == 1, f"{path}.{key}", "planar chart sizes must be one")
+    elif kind == "torus":
+        _record(geometry, path, "frame radius_axis radius_pipe")
+        for key in ("radius_axis", "radius_pipe"):
+            _positive(geometry[key], f"{path}.{key}")
+        _require(_number(geometry["radius_axis"], path) > _number(geometry["radius_pipe"], path), path, "expected a ring torus")
+    else:
+        _require(kind in ("sphere", "cylinder", "cone"), path, "expected a supported analytic or NURBS surface")
+        _record(geometry, path, "frame radius height" if kind == "cone" else "frame radius")
+        _positive(geometry["radius"], f"{path}.radius")
+        if kind == "cone":
+            _positive(geometry["height"], f"{path}.height")
+    _frame(geometry["frame"], f"{path}.frame")
 
 
 def _edge(data: object, vertex_count: int, path: str) -> tuple[int, int]:
