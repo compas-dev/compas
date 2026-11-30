@@ -113,6 +113,48 @@ True
 True
 ```
 
+## BReps with a shared geometry payload
+
+Standard COMPAS JSON uses the shared geometry payload when a BRep has
+declared units and its native kernel's codec supports the geometry.
+
+```python
+import compas
+from compas.geometry import Brep, brep_json_context
+
+# brep is an OCC-backed Brep whose coordinates are already in millimetres.
+brep.units = "mm"
+brep.to_json("brep.json")
+compas.json_dump({"geometry": [brep]}, "model.json")
+
+with brep_json_context(backend="occ"):
+    restored = Brep.from_json("brep.json")
+    model = compas.json_load("model.json")
+```
+
+The standard COMPAS envelope preserves object names and GUIDs. Shared
+payloads also restore `Brep.units`. Set the receiving application's codec
+with `brep_json_context(backend="occ")` to load those payloads. The writer
+is selected from the native geometry.
+
+For a document with one authoritative length unit, use
+`brep_json_context(units="mm")` while writing. The scope's units must
+agree with any per-BRep declarations. Units describe existing
+coordinates. The writer leaves their values unchanged. When writing BReps
+with different units together, set each BRep's units.
+
+Core uses the existing backend persistence format when units or a
+shared writer are unavailable, or when the shared writer reports
+unsupported geometry or units. Older files use their existing readers.
+To require the shared format and select a writer explicitly, pass both
+`backend` and `units` to `brep_json_context`. Invalid geometry and
+metadata errors surface in either mode.
+
+Use [`Brep.to_interchange_data`][compas.geometry.Brep.to_interchange_data]
+and [`Brep.from_interchange_data`][compas.geometry.Brep.from_interchange_data]
+for the plain payload exchanged with tools such as the standalone Rhino 8
+codec.
+
 ## Working Sessions
 
 One of the most useful features of the serialization meshanisms provided by the data package is the ability to store and load entire COMPAS working sessions.
@@ -162,6 +204,34 @@ session = compas.json_load("session.json")
 mesh: Mesh = session["mesh"]
 boxes: List[Box] = session["boxes"]
 ```
+
+## BRep interchange
+
+Use [`Brep.to_interchange_data`][compas.geometry.Brep.to_interchange_data]
+and [`Brep.from_interchange_data`][compas.geometry.Brep.from_interchange_data]
+to exchange BReps between installed backend codecs. The interchange
+document uses the `compas.brep.interchange` identifier and version 1.
+The ordinary COMPAS data interface handles persistence of COMPAS objects.
+
+```python
+import json
+
+from compas.geometry import Brep
+
+
+def export_brep(brep: Brep, backend: str) -> str:
+    return json.dumps(brep.to_interchange_data(backend=backend, units="mm"), allow_nan=False)
+
+
+def import_brep(text: str, backend: str) -> Brep:
+    return Brep.from_interchange_data(json.loads(text), backend=backend)
+```
+
+Choose the writer for the source's native geometry and the reader for the
+destination kernel. Declare the units the source coordinates already use.
+Each codec determines which geometry, units, and tolerances it can handle.
+The packaged machine-readable schema is
+`compas.geometry.brep/brep-interchange-v1.schema.json`.
 
 ## Inheritance
 

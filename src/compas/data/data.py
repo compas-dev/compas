@@ -81,9 +81,12 @@ class Data:
         dict[str, Any]
 
         """
+        return self._jsondump_state(self.__data__, minimal=minimal)
+
+    def _jsondump_state(self, data: object, *, minimal: bool) -> dict[str, Any]:
         state = {
             "dtype": self.__dtype__,
-            "data": self.__data__,
+            "data": data,
         }
         if minimal:
             return state
