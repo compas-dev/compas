@@ -97,6 +97,29 @@
         "uv": { "$ref": "#/$defs/positiveNumber" }
       }
     },
+    "elementRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "id"],
+      "properties": {
+        "index": { "$ref": "#/$defs/index" },
+        "id": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+        "attributes_json": { "type": "string", "contentMediaType": "application/json" }
+      }
+    },
+    "elementRecords": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/elementRecord" }
+    },
+    "elementData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "vertices": { "$ref": "#/$defs/elementRecords" },
+        "edges": { "$ref": "#/$defs/elementRecords" },
+        "faces": { "$ref": "#/$defs/elementRecords" }
+      }
+    },
     "component": {
       "type": "object",
       "additionalProperties": false,
@@ -117,6 +140,7 @@
           "minItems": 1,
           "items": { "$ref": "#/$defs/face" }
         },
+        "element_data": { "$ref": "#/$defs/elementData" },
         "shells": {
           "type": "array",
           "minItems": 1,

@@ -4,8 +4,9 @@ from typing import Any
 from typing import Literal
 from typing import Self
 
-from compas.data import Data
 from compas.geometry import Polygon
+
+from ._element import _BrepElement
 
 if TYPE_CHECKING:
     from compas.geometry import Brep
@@ -40,7 +41,7 @@ class SurfaceType:
     OTHER_SURFACE = 10
 
 
-class BrepFace(Data):
+class BrepFace(_BrepElement):
     """Interface for a topological face of a boundary representation."""
 
     # ==========================================================================

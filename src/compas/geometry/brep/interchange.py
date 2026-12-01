@@ -187,12 +187,25 @@ class _ShellData(TypedDict):
     faces: list[int]
 
 
+class _ElementData(TypedDict):
+    index: int
+    id: str
+    attributes_json: NotRequired[str]
+
+
+class _ElementTables(TypedDict, total=False):
+    vertices: list[_ElementData]
+    edges: list[_ElementData]
+    faces: list[_ElementData]
+
+
 class _ComponentData(TypedDict):
     kind: Literal["face", "solid"]
     vertices: list[list[float]]
     edges: list[_EdgeData]
     faces: list[_FaceData]
     shells: NotRequired[list[_ShellData]]
+    element_data: NotRequired[_ElementTables]
 
 
 class BrepInterchangeData(TypedDict):

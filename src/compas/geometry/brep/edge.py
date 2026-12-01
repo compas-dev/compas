@@ -4,8 +4,9 @@ from typing import Any
 from typing import Literal
 from typing import Self
 
-from compas.data import Data
 from compas.typing import PointsLike
+
+from ._element import _BrepElement
 
 if TYPE_CHECKING:
     from compas.geometry import Bezier
@@ -33,7 +34,7 @@ class CurveType:
     CURVE2D = 8
 
 
-class BrepEdge(Data):
+class BrepEdge(_BrepElement):
     """Interface for a topological edge of a boundary representation."""
 
     # ==========================================================================

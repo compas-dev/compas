@@ -2,13 +2,13 @@ from typing import TYPE_CHECKING
 from typing import Any
 from typing import Self
 
-from compas.data import Data
+from ._element import _BrepElement
 
 if TYPE_CHECKING:
     from compas.geometry import Point
 
 
-class BrepVertex(Data):
+class BrepVertex(_BrepElement):
     """Interface for a topological vertex of a boundary representation."""
 
     # ==========================================================================

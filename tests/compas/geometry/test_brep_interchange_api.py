@@ -9,8 +9,11 @@ import compas.geometry.brep.interchange as interchange
 import compas.plugins as plugins
 from compas.datastructures import Graph
 from compas.geometry import Brep
+from compas.geometry import BrepEdge
+from compas.geometry import BrepFace
 from compas.geometry import BrepInterchangeData
 from compas.geometry import BrepInvalidError
+from compas.geometry import BrepVertex
 from compas.geometry import Frame
 from compas.geometry import Line
 from compas.geometry import PlanarSurface
@@ -155,6 +158,61 @@ def test_interchange_schema_is_a_packaged_resource():
     resource = files("compas.geometry.brep").joinpath("brep-interchange-v1.schema.json")
     schema = json.loads(resource.read_text(encoding="utf-8"))
     assert schema["$id"] == "urn:compas:brep:interchange:1"
+
+
+@pytest.mark.parametrize("element_class", [BrepVertex, BrepEdge, BrepFace])
+def test_element_attributes_are_mutable_and_independent(element_class):
+    first, second = element_class(), element_class()
+    first.attributes["analysis"] = {"zones": [1, 3]}
+    assert first.attributes == {"analysis": {"zones": [1, 3]}}
+    assert second.attributes == {}
+    assert first.guid != second.guid
+
+
+def test_brep_metadata_keeps_compas_envelope_keys_as_attribute_data(manager, face_data):
+    attributes = {"analysis": {"dtype": "compas.geometry/Point", "data": [1, 2, 3]}}
+    face_data["components"][0]["element_data"] = {
+        "faces": [{"index": 0, "id": "9ce80834-27a0-4105-9330-4329fced650e", "attributes_json": json.dumps(attributes)}],
+    }
+    restored_native = object()
+
+    def read(data):
+        record = data["components"][0]["element_data"]["faces"][0]
+        assert json.loads(record["attributes_json"]) == attributes
+        return restored_native
+
+    _register(manager, "occ.write", lambda native, *, units: face_data)
+    _register(manager, "occ.read", read)
+    with brep_json_context(backend="occ", units="mm"):
+        assert Brep.from_jsonstring(Brep().to_jsonstring()).native_brep is restored_native
+
+
+@pytest.mark.parametrize(
+    ("metadata", "message"),
+    [
+        ({"faces": [{"index": 1, "id": "9ce80834-27a0-4105-9330-4329fced650e"}]}, "index out of range"),
+        ({"faces": [{"index": 0, "id": "face-1"}]}, "canonical UUID"),
+        (
+            {
+                "vertices": [{"index": 0, "id": "9ce80834-27a0-4105-9330-4329fced650e"}],
+                "faces": [{"index": 0, "id": "9ce80834-27a0-4105-9330-4329fced650e"}],
+            },
+            "duplicate element UUID",
+        ),
+        (
+            {"faces": [{"index": 0, "id": "9ce80834-27a0-4105-9330-4329fced650e", "attributes_json": '{"zones": [1e999]}'}]},
+            "finite number",
+        ),
+        (
+            {"faces": [{"index": 0, "id": "9ce80834-27a0-4105-9330-4329fced650e", "attributes_json": "[]"}]},
+            "expected a JSON object",
+        ),
+    ],
+)
+def test_invalid_element_metadata_is_rejected(face_data, metadata, message):
+    face_data["components"][0]["element_data"] = metadata
+    with pytest.raises(ValueError, match=message):
+        interchange.validate_brep_interchange_data(face_data)
 
 
 def test_brep_interchange_compas_json_file(manager, face_data, tmp_path):

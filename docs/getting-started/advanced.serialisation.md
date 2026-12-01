@@ -158,6 +158,24 @@ and [`Brep.from_interchange_data`][compas.geometry.Brep.from_interchange_data]
 for the plain payload exchanged with tools such as the standalone Rhino 8
 codec.
 
+### Attributes on BRep topology
+
+Vertices, edges, and faces expose a mutable `attributes` dictionary.
+Use JSON-compatible values, including nested lists and dictionaries.
+For example, extend the BRep in the preceding example before saving it.
+
+```python
+face = brep.faces[0]
+face.attributes["material"] = "steel"
+face.attributes["analysis"] = {"load_case": "wind", "zones": [1, 3]}
+brep.to_json("attributed-brep.json")
+```
+
+With an attribute-aware codec, repeated queries for the same element
+share its dictionary. The JSON file preserves the element's GUID and
+attributes. The codec binds them to the corresponding native element
+when loading the BRep.
+
 ## Working Sessions
 
 One of the most useful features of the serialization meshanisms provided by the data package is the ability to store and load entire COMPAS working sessions.

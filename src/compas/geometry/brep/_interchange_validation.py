@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from collections import defaultdict
 from math import isclose
 from math import tau
 from sys import float_info
+from uuid import UUID
 
 SCHEMA = "compas.brep.interchange"
 VERSION = 1
@@ -16,11 +18,12 @@ def _require(condition: object, path: str, message: str) -> None:
         raise ValueError(f"{path}: {message}")
 
 
-def _record(value: object, path: str, fields: str | None = None) -> dict[str, object]:
+def _record(value: object, path: str, fields: str | None = None, *, optional: str = "") -> dict[str, object]:
     if not isinstance(value, dict):
         raise ValueError(f"{path}: expected a JSON object")
     if fields is not None:
-        _require(value.keys() == set(fields.split()), path, f"expected fields {fields}")
+        required = set(fields.split())
+        _require(required <= value.keys() <= required | set(optional.split()), path, f"expected fields {fields}")
     return value
 
 
@@ -357,9 +360,64 @@ def _shells(shells: object, face_count: int, uses: dict[int, list[tuple[int, boo
         _require(visited == faces, f"{path}[{index}]", "shell faces must be connected")
 
 
-def _component(data: object, kind: object, path: str) -> None:
+def _attribute_value(value: object, path: str) -> None:
+    if isinstance(value, dict):
+        for key, item in value.items():
+            _require(isinstance(key, str), path, "attribute keys must be strings")
+            _attribute_value(item, f"{path}.{key}")
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            _attribute_value(item, f"{path}[{index}]")
+    elif value is not None and not isinstance(value, (bool, str)):
+        _number(value, path)
+
+
+def _encode_element_attributes(attributes: object) -> str:
+    record = _record(attributes, "BRep element attributes")
+    try:
+        _attribute_value(record, "BRep element attributes")
+        return json.dumps(record, allow_nan=False, separators=(",", ":"))
+    except RecursionError as error:
+        raise ValueError("BRep element attributes must be finite, nested JSON values.") from error
+
+
+def _element_metadata(data: object, counts: dict[str, int], identifiers: set[str], path: str) -> None:
+    domains = _record(data, path)
+    _require(domains.keys() <= counts.keys(), path, "expected vertex, edge, or face metadata")
+    for domain, records in domains.items():
+        domain_path = f"{path}.{domain}"
+        indices: set[int] = set()
+        for position, item in enumerate(_array(records, domain_path)):
+            record_path = f"{domain_path}[{position}]"
+            record = _record(item, record_path, "index id", optional="attributes_json")
+            index = _reference(record["index"], counts[domain], f"{record_path}.index")
+            _require(index not in indices, record_path, "duplicate element index")
+            indices.add(index)
+            identifier = record["id"]
+            if not isinstance(identifier, str):
+                raise ValueError(f"{record_path}.id: expected a canonical UUID")
+            try:
+                canonical = str(UUID(identifier))
+            except ValueError as error:
+                raise ValueError(f"{record_path}.id: expected a canonical UUID") from error
+            _require(identifier == canonical, f"{record_path}.id", "expected a canonical UUID")
+            _require(identifier not in identifiers, f"{record_path}.id", "duplicate element UUID")
+            identifiers.add(identifier)
+            if "attributes_json" in record:
+                attrs_path = f"{record_path}.attributes_json"
+                raw = record["attributes_json"]
+                if not isinstance(raw, str):
+                    raise ValueError(f"{attrs_path}: expected JSON text")
+                try:
+                    attributes = _record(json.loads(raw), attrs_path)
+                    _attribute_value(attributes, attrs_path)
+                except (json.JSONDecodeError, RecursionError) as error:
+                    raise ValueError(f"{attrs_path}: expected JSON object text") from error
+
+
+def _component(data: object, kind: object, identifiers: set[str], path: str) -> None:
     fields = "kind vertices edges faces shells" if kind == "solid" else "kind vertices edges faces"
-    component = _record(data, path, fields)
+    component = _record(data, path, fields, optional="element_data")
     _require(component["kind"] == kind, path, f"expected a {kind} component")
     vertices = _array(component["vertices"], f"{path}.vertices")
     _require(vertices, path, "a component requires at least one vertex")
@@ -367,6 +425,8 @@ def _component(data: object, kind: object, path: str) -> None:
         _coordinates(vertex, 3, f"{path}.vertices[{index}]")
     edges = [_edge(edge, len(vertices), f"{path}.edges[{index}]") for index, edge in enumerate(_array(component["edges"], f"{path}.edges"))]
     faces = _array(component["faces"], f"{path}.faces")
+    if "element_data" in component:
+        _element_metadata(component["element_data"], {"vertices": len(vertices), "edges": len(edges), "faces": len(faces)}, identifiers, f"{path}.element_data")
     if kind == "face":
         _require(len(faces) == 1, path, "a face component contains exactly one face")
     uses: dict[int, list[tuple[int, bool]]] = defaultdict(list)
@@ -416,5 +476,6 @@ def validate(value: object) -> None:
         kind = "solid"
     else:
         _require(len(components) == 1, "$.components", "expected exactly one component")
+    identifiers: set[str] = set()
     for index, component in enumerate(components):
-        _component(component, kind, f"$.components[{index}]")
+        _component(component, kind, identifiers, f"$.components[{index}]")
