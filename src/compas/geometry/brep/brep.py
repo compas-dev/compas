@@ -9,6 +9,7 @@ from typing import cast
 
 from compas.data import Data
 from compas.geometry import Geometry
+from compas.plugins import PluginNotInstalledError
 from compas.tolerance import TOL
 
 if TYPE_CHECKING:
@@ -35,6 +36,11 @@ if TYPE_CHECKING:
     from compas.geometry import Transformation
     from compas.geometry import Vector
 
+from .interchange import BrepInterchangeData
+from .interchange import _brep_json_options
+from .interchange import _read_interchange_data
+from .interchange import _resolve_writer_backend
+from .interchange import _write_interchange_data
 from .operations import brep_aabb
 from .operations import brep_area
 from .operations import brep_cap_planar_holes
@@ -69,13 +75,11 @@ from .operations import brep_make_solid
 from .operations import brep_obb
 from .operations import brep_orientation
 from .operations import brep_overlap
-from .operations import brep_rebuild
 from .operations import brep_sew
 from .operations import brep_shells
 from .operations import brep_slice
 from .operations import brep_solids
 from .operations import brep_split
-from .operations import brep_to_data
 from .operations import brep_to_iges
 from .operations import brep_to_step
 from .operations import brep_to_stl
@@ -146,6 +150,8 @@ class Brep(Geometry):
         The backend-native boundary representation, if available.
     name
         The optional object name.
+    units
+        The length units already used by the native coordinates, if known.
 
     Notes
     -----
@@ -165,21 +171,37 @@ class Brep(Geometry):
 
     @property
     def __data__(self) -> dict[str, Any]:
-        return brep_to_data(self)
+        """The shared BRep data in declared model units.
+
+        A writer is selected from native geometry ownership. A JSON context
+        supplying both a backend and units explicitly selects the writer.
+
+        """
+        backend, declared_units = _brep_json_options.get()
+        units = self._interchange_units(declared_units)
+        if units is None:
+            raise ValueError("Declare model units with Brep.units or brep_json_context(units=...).")
+        writer = backend if declared_units is not None and backend is not None else _resolve_writer_backend(self.native_brep)
+        if writer is None:
+            raise PluginNotInstalledError("No BRep interchange writer claims the native payload.")
+        return dict(_write_interchange_data(self.native_brep, backend=writer, units=units))
 
     @classmethod
-    def __from_data__(cls, data: dict[str, Any]) -> "Brep":
-        brep = Brep()
-        brep_rebuild(brep, data)
-        return brep
+    def __from_data__(cls, data: dict[str, Any]) -> Self:
+        """Reconstruct shared BRep data using the reader selected in the JSON context."""
+        backend, _ = _brep_json_options.get()
+        if backend is None:
+            raise ValueError("Select a BRep JSON reader with brep_json_context(backend=...).")
+        return cls.from_interchange_data(cast(BrepInterchangeData, data), backend=backend)
 
     # ==========================================================================
     # Dunder methods
     # ==========================================================================
 
-    def __init__(self, native_brep: Any = None, name: str | None = None) -> None:
+    def __init__(self, native_brep: Any = None, name: str | None = None, *, units: str | None = None) -> None:
         super().__init__(name=name)
         self._native_brep = native_brep
+        self.units = units
 
     def __str__(self) -> str:
         lines = [
@@ -251,6 +273,22 @@ class Brep(Geometry):
     def native_brep(self) -> Any:
         """The backend-specific Brep object."""
         return self._native_brep
+
+    @property
+    def units(self) -> str | None:
+        """The length units of the native coordinates, or `None` when unknown.
+
+        Setting units declares the coordinates' meaning and leaves their
+        numerical values unchanged.
+
+        """
+        return getattr(self, "_units", None)
+
+    @units.setter
+    def units(self, value: str | None) -> None:
+        if value is not None and (not isinstance(value, str) or not value):
+            raise ValueError("BRep units must be a nonempty string or None.")
+        self._units = value
 
     @property
     def orientation(self) -> Literal[0, 1, 2, 3]:
@@ -554,6 +592,42 @@ class Brep(Geometry):
         return from_iges(filename)
 
     @classmethod
+    def from_interchange_data(cls, data: BrepInterchangeData, *, backend: str) -> Self:
+        """Reconstruct a BRep from plain COMPAS interchange JSON data.
+
+        Parameters
+        ----------
+        data
+            Decoded version 1 interchange data, including model units.
+        backend
+            The reader codec's key, such as `"occ"` or `"rhino"`.
+
+        Returns
+        -------
+        Brep
+            A BRep wrapping the selected codec's native result.
+
+        Raises
+        ------
+        ValueError
+            If the data does not satisfy the interchange contract.
+        PluginNotInstalledError
+            If the selected reader codec is unavailable.
+        NotImplementedError
+            If the reader cannot represent the requested geometry.
+        BrepInvalidError
+            If native reconstruction fails its validity checks.
+
+        See Also
+        --------
+        [`Brep.to_interchange_data`][compas.geometry.Brep.to_interchange_data]
+
+        """
+        brep = cls(native_brep=_read_interchange_data(data, backend=backend))
+        brep.units = data["units"]
+        return brep
+
+    @classmethod
     def from_loft(cls, curves: Sequence["Curve"]) -> "Brep":
         """Construct a Brep by lofting a set of curves.
 
@@ -844,6 +918,41 @@ class Brep(Geometry):
         """
         return brep_to_iges(self, filepath)
 
+    def to_interchange_data(self, *, backend: str, units: str) -> BrepInterchangeData:
+        """Export a BRep to plain COMPAS interchange JSON data.
+
+        Parameters
+        ----------
+        backend
+            The writer codec's key, such as `"occ"` or `"rhino"`.
+        units
+            The model unit already used by the native coordinates, such as `"mm"`.
+
+        Returns
+        -------
+        BrepInterchangeData
+            Version 1 data suitable for `json.dumps`.
+
+        Raises
+        ------
+        ValueError
+        If the requested units are empty, conflict with the BRep's declared
+        units, or the codec returns invalid data.
+        PluginNotInstalledError
+            If the selected writer codec is unavailable.
+        TypeError
+            If the native object belongs to an incompatible backend.
+        NotImplementedError
+            If the writer lacks a capability required by the native object or units.
+
+        See Also
+        --------
+        [`Brep.from_interchange_data`][compas.geometry.Brep.from_interchange_data]
+
+        """
+        self._interchange_units(units)
+        return _write_interchange_data(self.native_brep, backend=backend, units=units)
+
     def to_polygons(self) -> list["Polygon"]:
         """Convert the faces of this Brep shape to polygons.
 
@@ -996,6 +1105,7 @@ class Brep(Geometry):
         target_cls = cast(type[Self], cls or type(self))
         copied = brep_copy(self)
         result = target_cls(native_brep=copied.native_brep)
+        result.units = self.units
         if self._name is not None:
             result._name = self.name
         if copy_guid:
@@ -1278,6 +1388,12 @@ class Brep(Geometry):
     # ==============================================================================
     # Private helpers
     # ==============================================================================
+
+    def _interchange_units(self, declared: str | None) -> str | None:
+        units = self.units
+        if units is not None and declared is not None and units != declared:
+            raise ValueError(f"BRep units {units!r} conflict with the declared units {declared!r}.")
+        return units if declared is None else declared
 
     def _replace_from(self, other: "Brep") -> None:
         """Replace the backend payload with the payload of another Brep."""

@@ -198,16 +198,6 @@ def brep_transform(brep: "Brep", transformation: "Transformation") -> None:
     raise PluginNotInstalledError
 
 
-@pluggable(category="brep-serialization")
-def brep_rebuild(brep: "Brep", data: dict[str, Any]) -> None:
-    raise PluginNotInstalledError
-
-
-@pluggable(category="brep-serialization")
-def brep_to_data(brep: "Brep") -> dict[str, Any]:
-    raise PluginNotInstalledError
-
-
 @pluggable(category="brep-queries")
 def brep_area(brep: "Brep") -> float:
     raise PluginNotInstalledError

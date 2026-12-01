@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* Added plain JSON interchange methods on `Brep` with explicit reader and
+  writer selection and a packaged version 1 BRep schema.
+* Added `brep_json_context` to select a receiving codec and declare model
+  units for standalone and nested BReps using standard COMPAS JSON.
+* Use shared `Brep.__data__` with native COMPAS geometry records for planar,
+  NURBS, spherical, cylindrical, conical, and ring-toroidal face surfaces.
+* Preserve vertex, edge, and face GUIDs and attribute dictionaries in BRep JSON.
 * Added backend-neutral text, arrow, and fixed or associative distance
   annotations to `compas.scene`.
 * Added an ordered scene-scoped annotation collection and durable distance

@@ -330,6 +330,8 @@ from .brep.brep import (
     BrepType,
 )
 from .brep.edge import BrepEdge, CurveType
+from .brep.interchange import BrepInterchangeData
+from .brep.interchange import brep_json_context
 from .brep.loop import BrepLoop
 from .brep.face import BrepFace, SurfaceType
 from .brep.vertex import BrepVertex
@@ -605,6 +607,8 @@ __all__ = [
     "BrepTrimmingError",
     "BrepFilletError",
     "Brep",
+    "BrepInterchangeData",
+    "brep_json_context",
     "BrepOrientation",
     "BrepType",
     "BrepEdge",

@@ -95,6 +95,7 @@ where = ["src"]
 compas = ["py.typed"]
 "compas.colors.cmcrameri" = ["*.txt"]
 "compas.data.samples" = ["*.obj", "*.stl", "*.off", "*.ply", "*.json"]
+"compas.geometry.brep" = ["brep-interchange-v1.schema.json"]
 
 # ============================================================================
 # replace pytest.ini
