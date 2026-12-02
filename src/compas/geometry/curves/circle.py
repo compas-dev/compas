@@ -3,6 +3,7 @@ from math import atan2
 from math import cos
 from math import pi
 from math import sin
+from typing import TYPE_CHECKING
 from typing import Any
 from typing import Literal
 from typing import Self
@@ -16,6 +17,9 @@ from compas.typing import PointLike
 from compas.typing import RealInput
 
 from .conic import Conic
+
+if TYPE_CHECKING:
+    from compas.geometry import Polyline
 
 PI2 = 2 * pi
 
@@ -336,6 +340,23 @@ class Circle(Conic):
         plane_normal = [float(normal[0]), float(normal[1]), float(normal[2])]
         plane = Plane(plane_point, plane_normal)
         return cls.from_plane_and_radius(plane, radius)
+
+    # =============================================================================
+    # Conversions
+    # =============================================================================
+
+    def to_polyline(self, n: int = 128, domain: tuple[float, float] | None = None) -> "Polyline":
+        """Convert a circle to a polyline over an ordered interval in `[0, 1]`.
+
+        The full domain needs at least three segments and repeats the first
+        point's coordinates at the end.
+
+        See Also
+        --------
+        [`Curve.to_polyline`][compas.geometry.Curve.to_polyline]
+
+        """
+        return self._to_polyline(n, domain, full_domain_closed=True)
 
     # =============================================================================
     # Methods

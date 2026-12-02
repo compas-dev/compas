@@ -45,6 +45,7 @@ if TYPE_CHECKING:
     from compas.geometry import Ellipse
     from compas.geometry import Line
     from compas.geometry import Point
+    from compas.geometry import Polyline
     from compas.geometry import Vector
 
 
@@ -452,6 +453,21 @@ class NurbsCurve(Curve):
     # ==============================================================================
     # Conversions
     # ==============================================================================
+
+    def to_polyline(self, n: int = 128, domain: tuple[float, float] | None = None) -> "Polyline":
+        """Convert a NURBS curve to a polyline over its declared domain or a subinterval.
+
+        A full selection of a periodic curve spans one period and repeats
+        the first point's coordinates at the end. A full nonperiodic selection
+        keeps its evaluated endpoints. A complete loop requires at least
+        three segments.
+
+        See Also
+        --------
+        [`Curve.to_polyline`][compas.geometry.Curve.to_polyline]
+
+        """
+        return self._to_polyline(n, domain, full_domain_closed=None)
 
     def to_step(self, filepath: FilePath, schema: str = "AP203") -> None:
         """Write the curve to a STEP file.

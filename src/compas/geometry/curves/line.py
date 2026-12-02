@@ -1,4 +1,5 @@
 from math import isclose
+from typing import TYPE_CHECKING
 from typing import Any
 from typing import Literal
 from typing import Self
@@ -15,6 +16,9 @@ from compas.typing import VectorLike
 
 from .._typing import TransformationType
 from .curve import Curve
+
+if TYPE_CHECKING:
+    from compas.geometry import Polyline
 
 
 class LineCurve(Curve):
@@ -189,6 +193,19 @@ class LineCurve(Curve):
 
         """
         return Line(self.start, self.end)
+
+    def to_polyline(self, n: int = 128, domain: tuple[float, float] | None = None) -> "Polyline":
+        """Convert a linear curve to a polyline over an ordered interval in `[0, 1]`.
+
+        Descending bounds reverse the sample order. Uniform parameter spacing
+        gives equal-length segments, including on a zero-length curve.
+
+        See Also
+        --------
+        [`Curve.to_polyline`][compas.geometry.Curve.to_polyline]
+
+        """
+        return self._to_polyline(n, domain)
 
     def point_at(self, t: RealInput, world: bool = True) -> Point:
         """Compute the point at a normalized parameter.

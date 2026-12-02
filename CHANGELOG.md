@@ -46,6 +46,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+* Standardized `to_polyline()` for Circle, Arc, Ellipse, Parabola, Hyperbola,
+  Bézier, NURBS, and LineCurve. The conversion validates ordered bounds and
+  segment counts, preserves open endpoints, and closes full periodic seams.
 * Made `DistanceDimension.unit` and `DistanceDimension.precision` validated
   mutable properties. Unit declarations remain informational and precision
   is limited to 0–15 inclusive; rejected assignments leave the stored value

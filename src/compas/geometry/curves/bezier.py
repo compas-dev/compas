@@ -1,6 +1,7 @@
 from collections.abc import Sequence
 from math import comb
 from math import factorial
+from typing import TYPE_CHECKING
 from typing import Any
 
 from compas.geometry import Frame
@@ -10,6 +11,9 @@ from compas.typing import PointLike
 
 from .._typing import TransformationType
 from .curve import Curve
+
+if TYPE_CHECKING:
+    from compas.geometry import Polyline
 
 
 def binomial_coefficient(n: int, k: int) -> int:
@@ -262,6 +266,23 @@ class Bezier(Curve):
     def is_periodic(self) -> bool:
         """Whether the curve is periodic, which is always `False`."""
         return False
+
+    # ==========================================================================
+    # Conversions
+    # ==========================================================================
+
+    def to_polyline(self, n: int = 128, domain: tuple[float, float] | None = None) -> "Polyline":
+        """Convert a Bézier curve to a polyline over an ordered interval in `[0, 1]`.
+
+        A full-domain loop with exactly matching evaluated endpoints needs
+        at least three segments. The result preserves both samples.
+
+        See Also
+        --------
+        [`Curve.to_polyline`][compas.geometry.Curve.to_polyline]
+
+        """
+        return self._to_polyline(n, domain, full_domain_closed=None)
 
     # ==========================================================================
     # Transformations

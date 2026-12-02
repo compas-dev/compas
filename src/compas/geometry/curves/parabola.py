@@ -1,4 +1,5 @@
 from math import inf
+from typing import TYPE_CHECKING
 from typing import Any
 from typing import Self
 
@@ -8,6 +9,9 @@ from compas.geometry import Vector
 
 from ..line import Line
 from .conic import Conic
+
+if TYPE_CHECKING:
+    from compas.geometry import Polyline
 
 
 class Parabola(Conic):
@@ -155,6 +159,23 @@ class Parabola(Conic):
     def is_periodic(self) -> bool:
         """Whether the parabola is periodic."""
         return False
+
+    # ==========================================================================
+    # Conversions
+    # ==========================================================================
+
+    def to_polyline(self, n: int = 128, domain: tuple[float, float] | None = None) -> "Polyline":
+        """Convert a parabola to a polyline over a finite interval.
+
+        Supply two distinct finite local x-coordinates as `domain`.
+        Descending parameters traverse the span in reverse.
+
+        See Also
+        --------
+        [`Curve.to_polyline`][compas.geometry.Curve.to_polyline]
+
+        """
+        return self._to_polyline(n, domain)
 
     # ==========================================================================
     # Methods

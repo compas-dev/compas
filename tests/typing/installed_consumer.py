@@ -5,14 +5,23 @@ from typing import assert_type
 import numpy as np
 
 from compas.datastructures import Mesh
+from compas.geometry import Arc
+from compas.geometry import Bezier
 from compas.geometry import Box
 from compas.geometry import Brep
+from compas.geometry import Circle
+from compas.geometry import Ellipse
+from compas.geometry import Hyperbola
+from compas.geometry import LineCurve
+from compas.geometry import NurbsCurve
+from compas.geometry import Parabola
 from compas.geometry import PlanarRegion
 from compas.geometry import Point
 from compas.geometry import Plane
 from compas.geometry import Polygon
 from compas.geometry import PolygonalSurface
 from compas.geometry import Polyhedron
+from compas.geometry import Polyline
 from compas.geometry import Tessellation
 from compas.geometry import closest_point_on_polygon_xy
 from compas.geometry import closest_point_on_polyline_xy
@@ -68,6 +77,12 @@ class CustomSceneObject(SceneObject):
 
 custom_sceneobject = CustomSceneObject()
 custom_update: SceneAttributeUpdate[CustomSceneObject] = update_sceneobject
+
+
+def check_curve_polyline(curve: Arc | Bezier | Circle | Ellipse | Hyperbola | LineCurve | NurbsCurve | Parabola) -> None:
+    assert_type(curve.to_polyline(8, (0.25, 0.75)), Polyline)
+    assert_type(curve.to_polyline(n=8, domain=(0.75, 0.25)), Polyline)
+
 
 assert_type(Point(0.0, 0.0, 0.0).x, float)
 assert_type(tessellation.number_of_triangles, int)

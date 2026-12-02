@@ -1,4 +1,5 @@
 from math import isfinite
+from numbers import Integral
 from typing import TYPE_CHECKING
 from typing import Literal
 from typing import Self
@@ -313,18 +314,24 @@ class Curve(Geometry):
         domain
             Subset of the domain to use for the discretisation.
             Default is `None`, in which case the entire curve domain is used.
-            The domain endpoints must be finite.
+            The domain endpoints must be finite. The order of the endpoints
+            sets the sampling direction.
 
         Returns
         -------
         Polyline
-            The discretized curve.
+            A new polyline of uniformly parameter-spaced samples with
+            `n + 1` points and `n` segments.
 
         Raises
         ------
         ValueError
             If fewer than one line segment is requested or either domain
             endpoint is not finite.
+
+        Notes
+        -----
+        Concrete curve types can impose further domain and closure rules.
 
         """
         from compas.geometry import Polyline
@@ -658,3 +665,33 @@ class Curve(Geometry):
 
         """
         raise NotImplementedError
+
+    def _to_polyline(self, n: int, domain: tuple[float, float] | None, *, full_domain_closed: bool | None = False) -> "Polyline":
+        """Sample a validated interval. Use `None` to detect closure of a full spline domain."""
+        from compas.geometry import Polyline
+
+        if not isinstance(n, Integral) or isinstance(n, bool):
+            raise TypeError("The number of segments must be an integer.")
+        n = int(n)
+        if n < 1:
+            raise ValueError("A polyline requires at least one segment.")
+
+        lower, upper = self.domain
+        start, end = (lower, upper) if domain is None else domain
+        if not isfinite(start) or not isfinite(end):
+            raise ValueError("Curve discretization requires a finite domain.")
+        if start == end:
+            raise ValueError("Curve discretization requires distinct domain bounds.")
+        span = min(start, end), max(start, end)
+        if span[0] < lower or span[1] > upper:
+            raise ValueError("Discretization bounds must be within the curve domain.")
+
+        points = self.to_points(n=n + 1, domain=(start, end))
+        if span == (lower, upper):
+            copy_seam = self.is_periodic if full_domain_closed is None else full_domain_closed
+            closed = copy_seam or (full_domain_closed is None and tuple(points[0]) == tuple(points[-1]))
+            if closed and n < 3:
+                raise ValueError("A complete loop requires at least three segments.")
+            if copy_seam:
+                points[-1] = points[0]
+        return Polyline(points)

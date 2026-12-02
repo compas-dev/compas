@@ -1,6 +1,7 @@
 from math import cos
 from math import pi
 from math import sin
+from typing import TYPE_CHECKING
 from typing import Any
 from typing import Self
 
@@ -13,6 +14,9 @@ from compas.geometry import Vector
 from compas.tolerance import TOL
 
 from .curve import Curve
+
+if TYPE_CHECKING:
+    from compas.geometry import Polyline
 
 PI2 = 2.0 * pi
 
@@ -261,6 +265,27 @@ class Arc(Curve):
 
         """
         return cls(circle.radius, start_angle, end_angle, frame=circle.frame)
+
+    # =============================================================================
+    # Conversions
+    # =============================================================================
+
+    def to_polyline(self, n: int = 128, domain: tuple[float, float] | None = None) -> "Polyline":
+        """Convert an arc to a polyline over an ordered interval in `[0, 1]`.
+
+        A full turn over the complete domain needs at least three segments.
+        The last point repeats the first point's coordinates. A zero-sweep
+        arc raises `ValueError`.
+
+        See Also
+        --------
+        [`Curve.to_polyline`][compas.geometry.Curve.to_polyline]
+
+        """
+        sweep = self.angle
+        if sweep == 0.0:
+            raise ValueError("An arc with zero sweep cannot be converted to a polyline.")
+        return self._to_polyline(n, domain, full_domain_closed=abs(sweep) == PI2)
 
     # =============================================================================
     # Methods

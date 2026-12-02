@@ -2,6 +2,7 @@ from math import cosh
 from math import inf
 from math import sinh
 from math import sqrt
+from typing import TYPE_CHECKING
 from typing import Any
 from typing import Literal
 from typing import Self
@@ -13,6 +14,9 @@ from compas.typing import PointLike
 
 from ..line import Line
 from .conic import Conic
+
+if TYPE_CHECKING:
+    from compas.geometry import Polyline
 
 
 class Hyperbola(Conic):
@@ -211,6 +215,23 @@ class Hyperbola(Conic):
     def is_periodic(self) -> bool:
         """Whether the branch is periodic."""
         return False
+
+    # ==========================================================================
+    # Conversions
+    # ==========================================================================
+
+    def to_polyline(self, n: int = 128, domain: tuple[float, float] | None = None) -> "Polyline":
+        """Convert a hyperbola branch to a polyline over a finite interval.
+
+        Supply two distinct finite hyperbolic parameters as `domain`.
+        Descending parameters traverse the same branch in reverse.
+
+        See Also
+        --------
+        [`Curve.to_polyline`][compas.geometry.Curve.to_polyline]
+
+        """
+        return self._to_polyline(n, domain)
 
     # ==========================================================================
     # Methods
