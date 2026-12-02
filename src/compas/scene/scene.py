@@ -616,7 +616,9 @@ class Scene(Data):
             self._prune_items()
 
     def draw_object(self, sceneobject: SceneObject, context: str | None = None, runtime: object | None = None) -> list[object]:
-        """Draw one stable scene object through a registered operation."""
+        """Draw an object attached to this scene through a registered operation."""
+        if sceneobject.scene is not self:
+            raise ValueError("The scene object does not belong to this scene.")
         context_name = self._context_name(context)
         if sceneobject.guid in self._resources.get(context_name, {}):
             self.clear_object(sceneobject, context=context_name)
@@ -627,7 +629,9 @@ class Scene(Data):
         return handles
 
     def clear_object(self, sceneobject: SceneObject, context: str | None = None, runtime: object | None = None) -> None:
-        """Clear one object's transient context resources."""
+        """Clear transient context resources of an object attached to this scene."""
+        if sceneobject.scene is not self:
+            raise ValueError("The scene object does not belong to this scene.")
         context_name = self._context_name(context)
         stored_runtime, resources = self._resources.get(context_name, {}).get(sceneobject.guid, (runtime, []))
         implementation = get_scene_operation(context_name, type(sceneobject), "clear")

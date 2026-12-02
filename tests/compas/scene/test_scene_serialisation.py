@@ -3,6 +3,7 @@ from uuid import uuid4
 
 import pytest
 
+from compas.colors import Color
 from compas.geometry import Box
 from compas.geometry import Translation
 from compas.datastructures import Graph
@@ -330,6 +331,20 @@ def test_type_specific_sceneobject_state_roundtrips():
     assert isinstance(restored_volmesh, VolMeshObject)
     assert restored_volmesh.show_cells is False
     assert restored_volmesh.vertexsize == 4.0
+
+
+@pytest.mark.parametrize(("attribute", "key"), [("facecolor", 0), ("edgecolor", (0, 1)), ("vertexcolor", 0)])
+def test_mesh_color_overrides_roundtrip_without_explicit_color_keys(attribute, key):
+    mesh = Mesh.from_vertices_and_faces([[0, 0, 0], [1, 0, 0], [0, 1, 0]], [[0, 1, 2]])
+    scene = Scene()
+    meshobject = scene.add(mesh, color=Color.blue(), **{attribute: Color.red()})
+
+    restored = Scene.from_jsonstring(scene.to_jsonstring()).object(meshobject.guid)
+    colors = getattr(restored, attribute)
+
+    assert restored.color == Color.blue()
+    assert colors.default == Color.red()
+    assert colors[key] == Color.red()
 
 
 def test_geometry_specific_sceneobject_state_roundtrips():

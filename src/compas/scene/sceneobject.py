@@ -17,7 +17,6 @@ from compas.data import Data
 from compas.geometry import Frame
 from compas.geometry import Transformation
 
-from .context import get_scene_operation
 from .descriptors.color import ColorAttribute
 from .exceptions import SceneItemNotBoundError
 from .exceptions import SceneStateError
@@ -530,9 +529,6 @@ class SceneObject(Data):
     def invalidate(self) -> None:
         """Clear caches derived from the represented item or transformation."""
         self._invalidate_transformation_cache()
-
-    def _operation(self, context: str, operation: str) -> Any:
-        return get_scene_operation(context, type(self), operation)
 
     def _invalidate_transformation_cache(self) -> None:
         pass

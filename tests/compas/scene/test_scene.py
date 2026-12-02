@@ -176,6 +176,27 @@ def test_draw_and_clear_resolve_context_operations_by_mro(operation_registry):
     ]
 
 
+@pytest.mark.parametrize("attached", [True, False])
+def test_scene_draw_and_clear_require_an_owned_object(operation_registry, attached):
+    owner = Scene(context="Test")
+    sceneobject = owner.add(Box())
+    if not attached:
+        owner.remove(sceneobject)
+    other = Scene(context="Test")
+
+    def unexpected_operation(*args):
+        pytest.fail("The backend ran for an object outside its owning scene.")
+
+    register_scene_operation("Test", SceneObject, "draw", unexpected_operation)
+    register_scene_operation("Test", SceneObject, "clear", unexpected_operation)
+
+    with pytest.raises(ValueError, match="does not belong to this scene"):
+        other.draw_object(sceneobject)
+    with pytest.raises(ValueError, match="does not belong to this scene"):
+        other.clear_object(sceneobject)
+    assert other._resources == {}
+
+
 def test_annotation_draw_and_clear_use_shared_context_registry(operation_registry):
     calls = []
 

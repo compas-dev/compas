@@ -3,6 +3,7 @@ from typing import Any
 from typing import cast
 
 from compas.colors import Color
+from compas.colors import ColorDict
 from compas.colors.color import ColorInput
 from compas.datastructures import Mesh
 
@@ -60,9 +61,10 @@ class MeshObject(SceneObject):
         self.show_vertices = show_vertices
         self.show_edges = show_edges
         self.show_faces = show_faces
-        self.vertexcolor = vertexcolor or self.contrastcolor
-        self.edgecolor = edgecolor or self.contrastcolor
-        self.facecolor = facecolor or self.color
+        # A ColorDict can have a meaningful fallback even without explicit keys.
+        self.vertexcolor = vertexcolor if isinstance(vertexcolor, ColorDict) or vertexcolor else self.contrastcolor
+        self.edgecolor = edgecolor if isinstance(edgecolor, ColorDict) or edgecolor else self.contrastcolor
+        self.facecolor = facecolor if isinstance(facecolor, ColorDict) or facecolor else self.color
         self.vertexsize = vertexsize
         self.edgewidth = edgewidth
         self.hide_coplanaredges = hide_coplanaredges
