@@ -24,11 +24,12 @@ from compas.geometry import Torus
         (PlanarSurface(), {"nu": 2, "nv": 3}, 12, 6, 12),
     ],
 )
-def test_structured_conversions_are_exactly_composed(producer, kwargs, vertex_count, face_count, triangle_count):
+@pytest.mark.parametrize("options", [{}, {"quad_diagonal": "02"}, {"quad_diagonal": "13"}])
+def test_structured_conversions_are_exactly_composed(producer, kwargs, vertex_count, face_count, triangle_count, options):
     data = producer.__data__
     polygonal = producer.to_polygonal_surface(**kwargs)
-    direct = producer.to_tessellation(**kwargs)
-    composed = polygonal.triangulated()
+    direct = producer.to_tessellation(**kwargs, **options)
+    composed = polygonal.triangulated(**options)
 
     assert len(polygonal.vertices) == vertex_count
     assert len(polygonal.faces) == face_count
@@ -42,13 +43,37 @@ def test_surface_preserves_aligned_normals_and_uvs():
     result = PlanarSurface().to_tessellation(nu=2, nv=3)
     assert len(result.vertex_normals) == result.number_of_vertices
     assert len(result.texture_coordinates) == result.number_of_vertices
+    fixed = PlanarSurface().to_tessellation(nu=2, nv=3, quad_diagonal="13")
+    assert fixed.vertex_normals == result.vertex_normals
+    assert fixed.texture_coordinates == result.texture_coordinates
+
+
+@pytest.mark.parametrize(
+    ("diagonal", "quad_triangles"),
+    [("02", ((0, 1, 2), (0, 2, 3))), ("13", ((0, 1, 3), (1, 2, 3)))],
+)
+def test_sphere_quad_diagonal_preserves_pole_triangles(diagonal, quad_triangles):
+    sphere = Sphere(1.0)
+    polygonal = sphere.to_polygonal_surface(nu=64, nv=64)
+    tessellation = sphere.to_tessellation(nu=64, nv=64, quad_diagonal=diagonal)
+    expected = []
+    for face in polygonal.faces:
+        if len(face) == 3:
+            expected.append(face)
+        else:
+            expected.extend([face[index] for index in triangle] for triangle in quad_triangles)
+
+    assert tessellation.vertices == polygonal.vertices
+    assert tessellation.triangles == expected
+    assert tessellation.triangles == polygonal.triangulated(quad_diagonal=diagonal).triangles
 
 
 def test_default_resolutions_and_exact_signatures():
     assert str(inspect.signature(Box.to_polygonal_surface)) == "(self) -> 'PolygonalSurface'"
     assert str(inspect.signature(Cone.to_polygonal_surface)) == "(self, *, nu: int = 64) -> 'PolygonalSurface'"
-    assert str(inspect.signature(Sphere.to_tessellation)) == "(self, *, nu: int = 64, nv: int = 64) -> 'Tessellation'"
-    assert str(inspect.signature(PlanarSurface.to_tessellation)) == "(self, *, nu: int = 64, nv: int = 64) -> 'Tessellation'"
+    signature = "(self, *, nu: int = 64, nv: int = 64, quad_diagonal: QuadDiagonal | None = None) -> 'Tessellation'"
+    assert str(inspect.signature(Sphere.to_tessellation)) == signature
+    assert str(inspect.signature(PlanarSurface.to_tessellation)) == signature
     assert Sphere(1.0).to_tessellation().number_of_vertices == 4034
     assert PlanarSurface().to_tessellation().number_of_vertices == 4225
 

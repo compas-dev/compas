@@ -8,6 +8,7 @@ from compas.geometry import Circle
 from compas.geometry import Frame
 from compas.geometry import Line
 from compas.geometry import Point
+from compas.geometry._typing import QuadDiagonal
 from compas.typing import PointLike
 from compas.typing import PointsLike
 
@@ -246,7 +247,7 @@ class Sphere(Shape):
         nv = self._validate_resolution(nv, "nv", 3)
         return self._to_polygonal_surface((nu, nv))
 
-    def to_tessellation(self, *, nu: int = 64, nv: int = 64) -> "Tessellation":
+    def to_tessellation(self, *, nu: int = 64, nv: int = 64, quad_diagonal: QuadDiagonal | None = None) -> "Tessellation":
         """Triangulate the sphere's polygonal boundary.
 
         Parameters
@@ -255,6 +256,9 @@ class Sphere(Shape):
             The longitudinal cell count.
         nv
             The latitudinal cell count.
+        quad_diagonal
+            The quad split by local face indices (`"02"` or `"13"`).
+            Use `"shortest"` or `None` for the shortest valid diagonal.
 
         Returns
         -------
@@ -262,7 +266,7 @@ class Sphere(Shape):
             The indexed triangle representation.
 
         """
-        return self.to_polygonal_surface(nu=nu, nv=nv).triangulated()
+        return self.to_polygonal_surface(nu=nu, nv=nv).triangulated(quad_diagonal=quad_diagonal)
 
     def to_brep(self) -> "Brep":
         """Return a BRep representation of the sphere.

@@ -10,6 +10,7 @@ from compas.geometry import Frame
 from compas.geometry import Line
 from compas.geometry import Plane
 from compas.geometry import Point
+from compas.geometry._typing import QuadDiagonal
 from compas.typing import PointLike
 from compas.typing import PointsLike
 
@@ -305,13 +306,16 @@ class Cylinder(Shape):
         nu = self._validate_resolution(nu, "nu", 3)
         return self._to_polygonal_surface((nu,))
 
-    def to_tessellation(self, *, nu: int = 64) -> "Tessellation":
+    def to_tessellation(self, *, nu: int = 64, quad_diagonal: QuadDiagonal | None = None) -> "Tessellation":
         """Triangulate the cylinder's polygonal boundary.
 
         Parameters
         ----------
         nu
             The number of cells around the cylinder axis.
+        quad_diagonal
+            The quad split by local face indices (`"02"` or `"13"`).
+            Use `"shortest"` or `None` for the shortest valid diagonal.
 
         Returns
         -------
@@ -319,7 +323,7 @@ class Cylinder(Shape):
             The indexed triangle representation.
 
         """
-        return self.to_polygonal_surface(nu=nu).triangulated()
+        return self.to_polygonal_surface(nu=nu).triangulated(quad_diagonal=quad_diagonal)
 
     def to_brep(self) -> "Brep":
         """Return a BRep representation of the cylinder.

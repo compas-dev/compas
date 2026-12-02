@@ -74,6 +74,12 @@ def test_named_quadrilateral_triangulation():
     assert triangulate_quadrilateral(vertices, diagonal="02") == [[0, 1, 2], [0, 2, 3]]
     assert triangulate_quadrilateral(vertices, diagonal="13") == [[0, 1, 3], [1, 2, 3]]
     assert triangulate_polygon(vertices) == [[0, 1, 2], [0, 2, 3]]
+    assert triangulate_polygon(vertices, quad_diagonal="13") == [[0, 1, 3], [1, 2, 3]]
+
+
+def test_triangulate_polygon_rejects_unknown_quad_diagonal_for_triangle():
+    with pytest.raises(ValueError, match="diagonal should be"):
+        triangulate_polygon([[0, 0, 0], [1, 0, 0], [0, 1, 0]], quad_diagonal="03")
 
 
 def test_quadrilateral_shortest_uses_only_valid_interior_diagonals():
@@ -97,6 +103,8 @@ def test_quadrilateral_shortest_uses_only_valid_interior_diagonals():
 
     with pytest.raises(ValueError, match="outside"):
         triangulate_quadrilateral(concave, diagonal="13")
+    with pytest.raises(ValueError, match="outside"):
+        PolygonalSurface(concave, [[0, 1, 2, 3]]).triangulated(quad_diagonal="13")
 
 
 @pytest.mark.parametrize("triangulator", [triangulate_quadrilateral, triangulate_polygon])

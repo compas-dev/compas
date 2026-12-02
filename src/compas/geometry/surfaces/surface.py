@@ -14,6 +14,7 @@ from compas.geometry import Geometry
 from compas.geometry import Point
 from compas.geometry import Transformation
 from compas.geometry import Vector
+from compas.geometry._typing import QuadDiagonal
 from compas.itertools import linspace
 from compas.plugins import PluginNotInstalledError
 from compas.plugins import pluggable
@@ -246,7 +247,7 @@ class Surface(Geometry):
         faces = self._compute_faces(nu, nv)
         return PolygonalSurface(vertices, faces)
 
-    def to_tessellation(self, *, nu: int = 64, nv: int = 64) -> "Tessellation":
+    def to_tessellation(self, *, nu: int = 64, nv: int = 64, quad_diagonal: QuadDiagonal | None = None) -> "Tessellation":
         """Triangulate the surface's structured polygonal grid.
 
         Parameters
@@ -255,6 +256,9 @@ class Surface(Geometry):
             The number of cells in the U parameter direction.
         nv
             The number of cells in the V parameter direction.
+        quad_diagonal
+            The quad split by local face indices (`"02"` or `"13"`).
+            Use `"shortest"` or `None` for the shortest valid diagonal.
 
         Returns
         -------
@@ -266,7 +270,7 @@ class Surface(Geometry):
         from compas.geometry import Tessellation
 
         nu, nv, domain_u, domain_v = self._discretization_parameters(nu, nv)
-        triangulation = self.to_polygonal_surface(nu=nu, nv=nv).triangulated()
+        triangulation = self.to_polygonal_surface(nu=nu, nv=nv).triangulated(quad_diagonal=quad_diagonal)
         parameters = list(
             product(
                 linspace(domain_u[0], domain_u[1], nu + 1),

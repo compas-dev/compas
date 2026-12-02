@@ -139,11 +139,23 @@ def test_polygonal_surface_triangulates_concave_faces():
 
 
 def test_polygonal_surface_diagonal_split(quad):
-    split_02 = quad.triangulated(lambda vertices: triangulate_quadrilateral(vertices, diagonal="02"))
-    split_13 = quad.triangulated(lambda vertices: triangulate_quadrilateral(vertices, diagonal="13"))
+    split_02 = quad.triangulated(quad_diagonal="02")
+    split_13 = quad.triangulated(quad_diagonal="13")
 
     assert split_02.triangles == [[0, 1, 2], [0, 2, 3]]
     assert split_13.triangles == [[0, 1, 3], [1, 2, 3]]
+    assert quad.triangulated(quad_diagonal="shortest").triangles == quad.triangulated().triangles
+
+
+def test_polygonal_surface_rejects_diagonal_with_custom_triangulator(quad):
+    with pytest.raises(ValueError, match="only available with the built-in"):
+        quad.triangulated(triangulate_quadrilateral, quad_diagonal="shortest")
+
+
+def test_polygonal_surface_rejects_unknown_quad_diagonal_without_quads():
+    triangle = PolygonalSurface([[0, 0, 0], [1, 0, 0], [0, 1, 0]], [[0, 1, 2]])
+    with pytest.raises(ValueError, match="diagonal should be"):
+        triangle.triangulated(quad_diagonal="03")
 
 
 def test_polygonal_surface_requires_collection_strategy(quad):
@@ -182,6 +194,10 @@ def test_polygonal_surface_triangulates_mixed_faces():
 
     assert tessellation.triangles[:3] == [[0, 1, 2], [3, 4, 5], [3, 5, 6]]
     assert len(tessellation.triangles) == 7
+
+    fixed = surface.triangulated(quad_diagonal="13")
+    assert fixed.triangles[:3] == [[0, 1, 2], [3, 4, 6], [4, 5, 6]]
+    assert fixed.triangles[3:] == tessellation.triangles[3:]
 
 
 def test_polygonal_surface_warped_quad_policy():

@@ -6,6 +6,7 @@ from compas.geometry import Frame
 from compas.geometry import Geometry
 from compas.geometry import Transformation
 from compas.geometry import transform_points
+from compas.geometry._typing import QuadDiagonal
 from compas.typing import PointLike
 from compas.typing import PointsLike
 
@@ -111,11 +112,17 @@ class Shape(Geometry):
         """
         raise NotImplementedError
 
-    def to_tessellation(self) -> "Tessellation":
+    def to_tessellation(self, *, quad_diagonal: QuadDiagonal | None = None) -> "Tessellation":
         """Convert the shape to its default indexed-triangle representation.
 
         Concrete shapes override this method with their producer-specific
         resolution keywords while preserving the no-argument default call.
+
+        Parameters
+        ----------
+        quad_diagonal
+            The quad split by local face indices (`"02"` or `"13"`).
+            Use `"shortest"` or `None` for the shortest valid diagonal.
 
         Returns
         -------

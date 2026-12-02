@@ -1,5 +1,6 @@
 from collections import defaultdict
 from collections import deque
+from functools import partial
 from numbers import Real
 from operator import index as integer_index
 from typing import TYPE_CHECKING
@@ -19,7 +20,9 @@ from compas.typing import IndexGroupsLike
 from compas.typing import PointsLike
 from compas.typing import RealInput
 
+from ._typing import QuadDiagonal
 from .triangulation import Triangulator
+from .triangulation import _validate_quad_diagonal
 from .triangulation import _validate_triangulation
 from .triangulation import triangulate_polygon
 
@@ -230,7 +233,7 @@ class PolygonalSurface(Geometry):
     # Conversions
     # =============================================================================
 
-    def triangulated(self, triangulator: Triangulator | None = None) -> "Tessellation":
+    def triangulated(self, triangulator: Triangulator | None = None, *, quad_diagonal: QuadDiagonal | None = None) -> "Tessellation":
         """Triangulate the polygonal faces without modifying the surface.
 
         Parameters
@@ -240,16 +243,32 @@ class PolygonalSurface(Geometry):
             indices local to that face. It should return a complete,
             nondegenerate triangulation with the winding of the source
             boundary. If `None`, use `triangulate_polygon`.
+        quad_diagonal
+            For the built-in triangulator, use `"02"` or `"13"` to select
+            a diagonal by local face indices. Use `"shortest"` or `None`
+            for the shortest valid diagonal. This applies only to quads.
 
         Returns
         -------
         Tessellation
             The indexed triangular representation for visualization.
 
+        Raises
+        ------
+        ValueError
+            If the diagonal selector is unknown, a custom triangulator and
+            explicit diagonal are both supplied, or the diagonal is invalid
+            for a quad.
+
         """
         from compas.geometry import Tessellation
 
-        if triangulator is None:
+        if quad_diagonal is not None:
+            if triangulator is not None:
+                raise ValueError("quad_diagonal is only available with the built-in triangulator.")
+            _validate_quad_diagonal(quad_diagonal)
+            triangulator = partial(triangulate_polygon, quad_diagonal=quad_diagonal)
+        elif triangulator is None:
             triangulator = triangulate_polygon
         triangles = []
         for face in self.faces:

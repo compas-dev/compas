@@ -11,6 +11,7 @@ from compas.geometry import Plane
 from compas.geometry import Point
 from compas.geometry import Transformation
 from compas.geometry import transform_points
+from compas.geometry._typing import QuadDiagonal
 from compas.typing import PointLike
 from compas.typing import PointsLike
 
@@ -333,7 +334,7 @@ class Capsule(Shape):
             raise ValueError("nv should be even.")
         return self._to_polygonal_surface((nu, nv))
 
-    def to_tessellation(self, *, nu: int = 64, nv: int = 64) -> "Tessellation":
+    def to_tessellation(self, *, nu: int = 64, nv: int = 64, quad_diagonal: QuadDiagonal | None = None) -> "Tessellation":
         """Triangulate the capsule's polygonal boundary.
 
         Parameters
@@ -342,6 +343,9 @@ class Capsule(Shape):
             The circumferential cell count.
         nv
             The even longitudinal cell count.
+        quad_diagonal
+            The quad split by local face indices (`"02"` or `"13"`).
+            Use `"shortest"` or `None` for the shortest valid diagonal.
 
         Returns
         -------
@@ -349,7 +353,7 @@ class Capsule(Shape):
             The indexed triangle representation.
 
         """
-        return self.to_polygonal_surface(nu=nu, nv=nv).triangulated()
+        return self.to_polygonal_surface(nu=nu, nv=nv).triangulated(quad_diagonal=quad_diagonal)
 
     # =============================================================================
     # Transformations

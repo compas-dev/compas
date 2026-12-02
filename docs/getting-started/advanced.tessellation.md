@@ -27,13 +27,23 @@ polygonal = surface.to_polygonal_surface(nu=8, nv=4)
 triangles = surface.to_tessellation(nu=8, nv=4)
 
 sphere = Sphere(1.0)
-sphere_triangles = sphere.to_tessellation(nu=32, nv=16)
+sphere_triangles = sphere.to_tessellation(nu=32, nv=16, quad_diagonal="02")
 ```
 
-`to_tessellation(...)` uses exactly the vertices and triangle topology of
-`to_polygonal_surface(...).triangulated()` with the same arguments. Surface
-normals and texture coordinates are included when one aligned value exists for
-each polygonized vertex.
+`to_tessellation(...)` uses the same vertices and triangles as composing
+polygonization and triangulation with the same resolution and quad split:
+
+```python
+polygonal_sphere = sphere.to_polygonal_surface(nu=32, nv=16)
+sphere_triangles = polygonal_sphere.triangulated(quad_diagonal="02")
+```
+
+`"02"` connects local face indices 0 and 2 in every quad. `"13"` connects
+indices 1 and 3. Omit `quad_diagonal` or choose `"shortest"` for the shortest
+valid diagonal in each quad. The keyword affects only quads, so the sphere's
+pole triangles pass through. An explicitly selected diagonal must be valid
+for every quad. Surface normals and texture coordinates are included when
+one aligned value exists for each polygonized vertex.
 
 Default resolutions are:
 
@@ -48,7 +58,9 @@ Default resolutions are:
 
 Named functions select polygon algorithms. Aggregate `triangulated` methods
 accept any callable with the same structural contract. An omitted selector or
-explicit `None` uses `triangulate_polygon`.
+explicit `None` uses `triangulate_polygon`. On a `PolygonalSurface`, use
+`quad_diagonal` with the built-in triangulator to control quad splits on
+mixed surfaces.
 
 A callable returns exactly $n - 2$ nondegenerate triangles for an $n$-vertex
 face. Indices refer to the ordered source vertices, every source boundary edge
@@ -69,7 +81,8 @@ result = polygon.triangulated(triangulator)
 
 The public polygon operations are:
 
-- `triangulate_polygon` for the default arity-based behavior;
+- `triangulate_polygon` for arity-based behavior, with `quad_diagonal` to
+  choose the split when the input has four vertices;
 - `triangulate_quadrilateral` for explicit diagonal selection, with
   `"shortest"` choosing the shortest valid interior diagonal;
 - `triangulate_polygon_earclip` for planar polygons;

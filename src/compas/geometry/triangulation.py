@@ -10,6 +10,8 @@ from typing import TypeAlias
 from compas.tolerance import TOL
 from compas.typing import PointsLike
 
+from ._typing import QuadDiagonal
+
 __all__ = [
     "Triangulator",
     "triangulate_polygon",
@@ -20,6 +22,11 @@ __all__ = [
 ]
 
 Triangulator: TypeAlias = Callable[[PointsLike], Iterable[Iterable[SupportsIndex]]]
+
+
+def _validate_quad_diagonal(diagonal: QuadDiagonal) -> None:
+    if diagonal not in ("shortest", "02", "13"):
+        raise ValueError('diagonal should be "shortest", "02", or "13".')
 
 
 def _validate_triangulation(
@@ -193,7 +200,7 @@ def _projected_ear_clipping(vertices: PointsLike, max_deviation: float) -> list[
 def triangulate_quadrilateral(
     vertices: PointsLike,
     *,
-    diagonal: Literal["shortest", "02", "13"] = "shortest",
+    diagonal: QuadDiagonal = "shortest",
 ) -> list[list[int]]:
     """Triangulate a quadrilateral without inserting vertices.
 
@@ -222,8 +229,7 @@ def triangulate_quadrilateral(
     source = [[float(value) for value in vertex] for vertex in vertices]
     if len(source) != 4:
         raise ValueError("A quadrilateral requires exactly four vertices.")
-    if diagonal not in {"shortest", "02", "13"}:
-        raise ValueError('diagonal should be "shortest", "02", or "13".')
+    _validate_quad_diagonal(diagonal)
     _validate_finite_polygon(source)
     _validate_polygon_boundary(source)
     candidates: dict[Literal["02", "13"], list[list[int]]] = {
@@ -353,23 +359,36 @@ def triangulate_polygon_minimum_area(vertices: PointsLike) -> list[list[int]]:
     return _minimum_area_triangulation(source)
 
 
-def triangulate_polygon(vertices: PointsLike) -> list[list[int]]:
+def triangulate_polygon(vertices: PointsLike, *, quad_diagonal: QuadDiagonal = "shortest") -> list[list[int]]:
     """Triangulate one polygon represented by ordered vertex coordinates.
 
     Parameters
     ----------
     vertices
         The ordered polygon vertex coordinates.
+    quad_diagonal
+        How to split a quadrilateral. Use `"02"` or `"13"` for a fixed
+        local-index diagonal, or `"shortest"` for the shortest valid
+        diagonal. Other polygon sizes use their default triangulation.
 
     Returns
     -------
     list[list[int]]
         Triangle indices into `vertices`.
 
+    Raises
+    ------
+    ValueError
+        If the diagonal selector is unknown or the polygon cannot be
+        triangulated with the selected policy.
+
     """
     count = len(vertices)
     if count < 3:
         raise ValueError("A polygon requires at least three vertices for triangulation.")
+    if count == 4:
+        return triangulate_quadrilateral(vertices, diagonal=quad_diagonal)
+    _validate_quad_diagonal(quad_diagonal)
     source = [[float(value) for value in vertex] for vertex in vertices]
     _validate_finite_polygon(source)
     if count == 3:
@@ -379,6 +398,4 @@ def triangulate_polygon(vertices: PointsLike) -> list[list[int]]:
         if TOL.is_zero(area_triangle(source)):
             raise ValueError("The polygon triangle is degenerate.")
         return [[0, 1, 2]]
-    if count == 4:
-        return triangulate_quadrilateral(source)
     return triangulate_polygon_earclip(source)

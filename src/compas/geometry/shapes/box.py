@@ -9,6 +9,7 @@ from compas.geometry import Transformation
 from compas.geometry import Vector
 from compas.geometry import centroid_points
 from compas.geometry import transform_points
+from compas.geometry._typing import QuadDiagonal
 from compas.typing import PointLike
 from compas.typing import PointsLike
 
@@ -466,8 +467,14 @@ class Box(Shape):
         """
         return self._to_polygonal_surface(())
 
-    def to_tessellation(self) -> "Tessellation":
+    def to_tessellation(self, *, quad_diagonal: QuadDiagonal | None = None) -> "Tessellation":
         """Triangulate the natural polygonal boundary of the box.
+
+        Parameters
+        ----------
+        quad_diagonal
+            The quad split by local face indices (`"02"` or `"13"`).
+            Use `"shortest"` or `None` for the shortest valid diagonal.
 
         Returns
         -------
@@ -475,7 +482,7 @@ class Box(Shape):
             The indexed triangle representation.
 
         """
-        return self.to_polygonal_surface().triangulated()
+        return self.to_polygonal_surface().triangulated(quad_diagonal=quad_diagonal)
 
     def to_brep(self) -> "Brep":
         """Return a BRep representation of the box.
