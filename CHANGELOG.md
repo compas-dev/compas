@@ -89,6 +89,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Made graph and volmesh scene coordinate caches detect changes to ancestor transformations lazily while preserving explicitly assigned view coordinates.
 * Modernized typing and MkDocs-compatible API documentation throughout `compas.scene`.
 * Fixed class-level scene descriptor access and `ColorDict` assignment semantics.
+* Fixed Core Scene reloads losing uniform face, edge, and vertex color overrides on meshes.
 * Added explicit scene-object cache invalidation for mutations of underlying data.
 * Removed the obsolete IronPython-era vendored mapping ABCs in favor of `collections.abc`.
 * Standardized geometry and datastructure bounding volumes as fresh-computation `aabb` and `obb` properties returning `Box`, and removed the redundant `compute_aabb()` and `compute_obb()` API.
