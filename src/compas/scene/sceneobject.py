@@ -103,6 +103,8 @@ class SceneObject(Data):
     __editable_attributes__: ClassVar[Mapping[str, _SceneAttributeUpdate | None]] = {
         "name": None,
         "opacity": None,
+        "show": None,
+        "color": None,
     }
     __scene_state_namespace__: ClassVar[str | None] = None
     __scene_state_fields__: ClassVar[tuple[SceneStateField[Any], ...]] = ()

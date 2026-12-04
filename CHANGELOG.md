@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   vectors, with backend-neutral discretization and display state.
 * Added MRO-composed editable scene-state fields, narrowly scoped non-state
   declarations, and data-only mutation callbacks for contextual object editors.
+* Exposed scene-object visibility and base color through the editable attribute
+  API used by scene editors.
 * Added a verified Linux Python 3.12 candidate wheel artifact for framework-wide pre-release integration.
 * Added the public `compas.typing` structural vocabulary with NumPy-aware `PointLike`, `VectorLike`, collection, and neutral `VerticesFaces` aliases.
 * Added the PEP 561 `py.typed` marker and installed-wheel static-consumer verification.

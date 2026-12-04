@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import pytest
 
+from compas.colors import Color
 from compas.data import Data
 from compas.datastructures import Graph
 from compas.datastructures import VolMesh
@@ -432,7 +433,7 @@ def test_editable_attribute_declarations_compose_state_and_non_state_fields():
 
     attributes = DerivedObject.editable_attributes()
 
-    assert list(attributes) == ["name", "opacity", "first", "replaced", "state", "last", "derived_state"]
+    assert list(attributes) == ["name", "opacity", "show", "color", "first", "replaced", "state", "last", "derived_state"]
     assert attributes["replaced"] is update_replaced
     assert attributes["state"] is None
     with pytest.raises(TypeError):
@@ -505,15 +506,21 @@ def test_update_editable_attribute_uses_default_and_declared_data_mutation():
     with pytest.raises(ValueError, match="rejected"):
         sceneobject.update_editable_attribute("rejected", 4)
     assert sceneobject.rejected == 2
-    with pytest.raises(KeyError, match="not editable: show"):
-        sceneobject.update_editable_attribute("show", False)
+    sceneobject.update_editable_attribute("show", False)
+    sceneobject.update_editable_attribute("color", "#ff0000")
+    assert sceneobject.show is False
+    assert sceneobject.color == Color.red()
+    with pytest.raises(KeyError, match="not editable: transformation"):
+        sceneobject.update_editable_attribute("transformation", None)
 
 
 def test_builtin_editable_attributes_match_stable_object_state():
-    assert list(SceneObject.editable_attributes()) == ["name", "opacity"]
+    assert list(SceneObject.editable_attributes()) == ["name", "opacity", "show", "color"]
     assert list(GeometryObject.editable_attributes()) == [
         "name",
         "opacity",
+        "show",
+        "color",
         "show_points",
         "show_lines",
         "show_surfaces",
@@ -526,6 +533,8 @@ def test_builtin_editable_attributes_match_stable_object_state():
     assert list(MeshObject.editable_attributes()) == [
         "name",
         "opacity",
+        "show",
+        "color",
         "show_vertices",
         "show_edges",
         "show_faces",
@@ -538,6 +547,8 @@ def test_builtin_editable_attributes_match_stable_object_state():
     assert list(GraphObject.editable_attributes()) == [
         "name",
         "opacity",
+        "show",
+        "color",
         "show_nodes",
         "show_edges",
         "nodecolor",
