@@ -145,13 +145,15 @@ class TreeNode(Data, Generic[NodeT]):
     # Methods
     # =============================================================================
 
-    def add(self, item: NodeT) -> NodeT:
+    def add(self, item: NodeT, *, index: int | None = None) -> NodeT:
         """Add a child node to this node.
 
         Parameters
         ----------
         item
             The node to add.
+        index
+            Child position using `list.insert` semantics. By default, append.
 
         Returns
         -------
@@ -164,7 +166,7 @@ class TreeNode(Data, Generic[NodeT]):
             If the node is not a TreeNode object.
 
         """
-        return self._add_child(item)
+        return self._add_child(item, index=index)
 
     def remove(self, node: NodeT) -> None:
         """Remove a child node from this node.
@@ -248,7 +250,7 @@ class TreeNode(Data, Generic[NodeT]):
     # Private helpers
     # =============================================================================
 
-    def _add_child(self, node: NodeT) -> NodeT:
+    def _add_child(self, node: NodeT, *, index: int | None = None) -> NodeT:
         if not isinstance(node, TreeNode):
             raise TypeError("The node is not a TreeNode object.")
         if node is self or self in node.descendants:
@@ -259,7 +261,10 @@ class TreeNode(Data, Generic[NodeT]):
             raise ValueError("The node is already part of another tree.")
         if node in self._children:
             return node
-        self._children.append(node)
+        if index is None:
+            self._children.append(node)
+        else:
+            self._children.insert(index, node)
         node._parent = self
         return node
 
@@ -362,7 +367,7 @@ class Tree(Datastructure, Generic[NodeT]):
     # Methods
     # =============================================================================
 
-    def add(self, node: NodeT, parent: NodeT | None = None) -> None:
+    def add(self, node: NodeT, parent: NodeT | None = None, *, index: int | None = None) -> None:
         """Add a node to the tree.
 
         Parameters
@@ -372,6 +377,9 @@ class Tree(Datastructure, Generic[NodeT]):
         parent
             The parent node of the node to add.
             Default is ``None``, in which case the node is added as a root node.
+        index
+            Position among the parent's children using `list.insert` semantics.
+            By default, append. Only applies when a parent is supplied.
 
         Returns
         -------
@@ -413,7 +421,7 @@ class Tree(Datastructure, Generic[NodeT]):
             if parent.tree is not self:
                 raise ValueError("The parent node is not part of this tree.")
 
-            parent._add_child(node)
+            parent._add_child(node, index=index)
 
     def remove(self, node: NodeT) -> None:
         """Remove a node from the tree.

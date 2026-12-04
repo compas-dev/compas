@@ -665,3 +665,18 @@ def test_sceneobject_discovery_is_not_inferred_from_registry_emptiness(monkeypat
         SCENEOBJECT_TYPES.clear()
         SCENEOBJECT_TYPES.update(original)
         scene_context._SCENEOBJECTS_DISCOVERED = discovered
+
+
+def test_scene_add_object_at_index_preserves_sibling_order_and_identity():
+    scene = Scene()
+    group = scene.add_group("Assembly")
+    first = group.add(Point(0, 0, 0))
+    item = Point(1, 0, 0)
+    middle = group.add(item)
+    last = group.add(Point(2, 0, 0))
+    scene.remove(middle)
+
+    assert scene.add_object(middle, parent=group, index=1) is middle
+    assert group.children == (first, middle, last)
+    assert scene.object(middle.guid) is middle
+    assert scene.item_store[item.guid] is item

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* Added optional sibling indices when inserting scene objects and tree nodes.
+
 * Added plain JSON interchange methods on `Brep` with explicit reader and
   writer selection and a packaged version 1 BRep schema.
 * Added `brep_json_context` to select a receiving codec and declare model

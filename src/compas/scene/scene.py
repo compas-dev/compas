@@ -340,8 +340,31 @@ class Scene(Data):
         sceneobject_type = get_sceneobject_cls(item)
         return self.add_object(sceneobject_type(item=item, **kwargs), parent=parent)
 
-    def add_object(self, sceneobject: SceneObject, parent: SceneObject | SceneNode | None = None) -> SceneObject:
-        """Attach an existing stable scene object explicitly."""
+    def add_object(
+        self,
+        sceneobject: SceneObject,
+        parent: SceneObject | SceneNode | None = None,
+        *,
+        index: int | None = None,
+    ) -> SceneObject:
+        """Attach an existing scene object and bind its item when available.
+
+        Parameters
+        ----------
+        sceneobject
+            Detached object to attach.
+        parent
+            Parent object or node. Defaults to the root group.
+        index
+            Position among the parent's children using `list.insert` semantics.
+            By default, append.
+
+        Returns
+        -------
+        SceneObject
+            The same object attached to this scene.
+
+        """
         if not isinstance(sceneobject, SceneObject):
             raise TypeError("Expected a SceneObject.")
         if sceneobject._item is not None:
@@ -352,7 +375,7 @@ class Scene(Data):
             raise ValueError(f"Scene object {sceneobject.guid} is already stored.")
         parent_node = self._parent_node(parent)
         node = SceneNode(sceneobject.guid)
-        self.tree.add(node, parent=parent_node)
+        self.tree.add(node, parent=parent_node, index=index)
         self._nodes[sceneobject.guid] = node
         self._objects[sceneobject.guid] = sceneobject
         sceneobject._scene = self
