@@ -11,9 +11,11 @@ from compas.datastructures import Graph
 from compas.datastructures import VolMesh
 from compas.geometry import Box
 from compas.geometry import Capsule
+from compas.geometry import Circle
 from compas.geometry import Cone
 from compas.geometry import Cylinder
 from compas.geometry import Frame
+from compas.geometry import Line
 from compas.geometry import Plane
 from compas.geometry import PlanarSurface
 from compas.geometry import Point
@@ -22,11 +24,13 @@ from compas.geometry import Sphere
 from compas.geometry import Torus
 from compas.geometry import Translation
 from compas.geometry import Vector
+from compas.scene import CircleObject
 from compas.scene import FrameObject
 from compas.scene import GraphObject
 from compas.scene import GeometryObject
 from compas.scene import MeshObject
 from compas.scene import PlaneObject
+from compas.scene import PointObject
 from compas.scene import Scene
 from compas.scene import SceneAnnotation
 from compas.scene import SceneNode
@@ -79,7 +83,8 @@ def test_scene_add_returns_a_stable_semantic_type():
 @pytest.mark.parametrize(
     ("item", "sceneobject_type"),
     [
-        (Point(1, 2, 3), GeometryObject),
+        (Point(1, 2, 3), PointObject),
+        (Circle(1), CircleObject),
         (Box(), ShapeObject),
         (PlanarSurface(), SurfaceObject),
         (Frame.worldXY(), FrameObject),
@@ -93,10 +98,38 @@ def test_sceneobject_type_dispatch_is_exact_and_context_independent(item, sceneo
 
 
 def test_semantic_fields_are_not_added_to_generic_geometry_objects():
-    sceneobject = Scene().add(Point(1, 2, 3))
+    sceneobject = Scene().add(Line([0, 0, 0], [1, 0, 0]))
 
     assert not hasattr(sceneobject, "u")
     assert not hasattr(sceneobject, "v")
+
+
+def test_point_object_uses_shared_color_and_visibility_and_validates_marker_size():
+    point = Point(1, 2, 3)
+    sceneobject = PointObject(point, color=Color.blue(), pointsize=8)
+    assert sceneobject.point is point
+    assert sceneobject.color == Color.blue()
+    assert list(sceneobject.editable_attributes()) == ["name", "opacity", "show", "color", "pointsize"]
+    sceneobject.update_editable_attribute("pointsize", 10)
+    for invalid in (False, 0, -1, float("nan"), float("inf")):
+        with pytest.raises((TypeError, ValueError)):
+            sceneobject.update_editable_attribute("pointsize", invalid)
+        assert sceneobject.pointsize == 10
+
+
+def test_circle_object_owns_stroke_and_center_settings():
+    circle = Circle(2.0)
+    sceneobject = CircleObject(circle, color=Color.blue())
+    assert sceneobject.circle is circle
+    assert sceneobject.show_stroke and not sceneobject.show_center
+    assert sceneobject.center_color == Color.blue()
+    sceneobject.update_editable_attribute("center_color", Color.red())
+    assert sceneobject.center_color == Color.red() and sceneobject.color == Color.blue()
+    for name in ("stroke_width", "center_size"):
+        before = getattr(sceneobject, name)
+        with pytest.raises(ValueError, match="positive finite"):
+            sceneobject.update_editable_attribute(name, 0)
+        assert getattr(sceneobject, name) == before
 
 
 def test_plane_object_has_one_public_size_field():
@@ -545,6 +578,9 @@ def test_builtin_editable_attributes_match_stable_object_state():
         "show_vertices",
         "show_edges",
         "show_faces",
+        "vertex_keys",
+        "edge_keys",
+        "face_keys",
         "vertexcolor",
         "edgecolor",
         "facecolor",

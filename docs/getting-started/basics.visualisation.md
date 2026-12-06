@@ -36,6 +36,11 @@ needs additional backend-neutral settings:
   are editable for producer axes that affect the polygonal representation;
   changing them does not mutate the represented analytic geometry.
 - `FrameObject` and `PlaneObject` store their display `size`.
+- `PointObject` uses `color` and `show` for its single marker and stores `pointsize`
+  in logical pixels.
+- `CircleObject` has separate stroke and center visibility switches. The stroke
+  uses `color` and `stroke_width`. The center marker uses `center_color` and
+  `center_size`. It is hidden by default.
 - `VectorObject` stores the vector's display `anchor`.
 - `MeshObject` stores `hide_coplanaredges` and `use_vertexcolors` in addition
   to its vertex, edge, and face settings.

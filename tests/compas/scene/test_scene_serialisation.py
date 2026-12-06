@@ -423,3 +423,27 @@ def test_scene_rejects_invalid_closed_schema(change, message):
 
     with pytest.raises((TypeError, ValueError), match=message):
         Scene.__from_data__(data)
+
+
+def test_mesh_migrates_saved_component_lists_and_round_trips_hidden_subsets():
+    mesh = Mesh.from_vertices_and_faces([[0, 0, 0], [1, 0, 0], [0, 1, 0]], [[0, 1, 2]])
+    legacy = MeshObject(item=mesh).__data__
+    state = legacy["extensions"]["compas.scene.MeshObject"]
+    for key in ("vertex_keys", "edge_keys", "face_keys"):
+        state.pop(key)
+    state.update(show_vertices=[0], show_edges=[[0, 1]], show_faces=[])
+
+    restored = MeshObject.__from_data__(legacy)
+    assert restored.show_vertices is True and restored.vertex_keys == [0]
+    assert restored.show_edges is True and restored.edge_keys == [(0, 1)]
+    assert restored.show_faces is False and restored.face_keys == []
+    restored.show_edges = False
+    current = MeshObject.from_jsonstring(restored.to_jsonstring())
+    assert current.show_edges is False and current.edge_keys == [(0, 1)]
+    with pytest.raises(TypeError, match="requires a boolean"):
+        current.update_editable_attribute("show_edges", [(0, 1)])
+    assert current.show_edges is False
+
+    with pytest.raises(TypeError):
+        current.update_editable_attribute("edge_keys", [0, 1])
+    assert current.edge_keys == [(0, 1)]

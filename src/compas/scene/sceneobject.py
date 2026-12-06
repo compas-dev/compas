@@ -3,6 +3,7 @@ from collections.abc import Iterator
 from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import reduce
+from math import isfinite
 from operator import mul
 from types import MappingProxyType
 from typing import Any
@@ -33,6 +34,14 @@ OwnerT = TypeVar("OwnerT")
 
 SceneAttributeUpdate: TypeAlias = Callable[[OwnerT, object], None]
 _SceneAttributeUpdate: TypeAlias = Callable[[Any, object], None]
+
+
+def _positive_display_size(value: float, label: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{label} should be a number.")
+    if not isfinite(value) or value <= 0:
+        raise ValueError(f"{label} should be a positive finite number.")
+    return float(value)
 
 
 @dataclass(frozen=True)

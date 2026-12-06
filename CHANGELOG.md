@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* Added a stable `CircleObject` with independently editable stroke and center marker settings.
+
+* Added a backend-neutral `PointObject` using shared color and visibility and an editable marker size in logical pixels.
+
 * Added optional sibling indices when inserting scene objects and tree nodes.
 * Added `compas.scene.register_scene_context_detector` so `Scene()` detects the
   running visualisation context again when several are registered in one
@@ -50,6 +54,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Added pluggable line, plane, curve, surface, and BRep intersection operations returning `IntersectionResult`.
 
 ### Changed
+
+- Mesh scene objects now store channel visibility separately from `vertex_keys`, `edge_keys`, and `face_keys`. Empty key lists select the whole channel. Saved scenes with visibility lists are migrated on load.
 
 * Standardized `to_polyline()` for Circle, Arc, Ellipse, Parabola, Hyperbola,
   Bézier, NURBS, and LineCurve. The conversion validates ordered bounds and
