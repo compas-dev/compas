@@ -213,10 +213,9 @@ JSON written by COMPAS 3 is not guaranteed to be readable by COMPAS 2.
 
 - A `Scene` is a `Data` object, not a `Tree`. Use `scene.objects`,
   `SceneObject.parent`, and `SceneObject.children` to traverse it.
-- COMPAS selects a visualisation context automatically only when exactly one
-  is registered. If several CAD integrations are installed, for example Rhino
-  and Grasshopper, pass the context explicitly:
-  `Scene(context="Rhino")`.
+- `Scene()` selects the running visualisation context automatically, as in
+  COMPAS 2: in Rhino it uses `"Rhino"`, inside a Grasshopper component
+  `"Grasshopper"`. Pass `Scene(context=...)` to choose one explicitly.
 
 ## Plugins
 

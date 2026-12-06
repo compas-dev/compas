@@ -40,8 +40,11 @@ from compas.scene import TextAnnotation
 from compas.scene import VectorObject
 from compas.scene import VolMeshObject
 from compas.scene import get_sceneobject_cls
+from compas.scene import detect_current_context
+from compas.scene import register_scene_context_detector
 from compas.scene import register_scene_operation
 from compas.scene.context import SCENEOBJECT_TYPES
+from compas.scene.context import SCENE_CONTEXT_DETECTORS
 from compas.scene.context import SCENE_OPERATIONS
 import compas.scene.context as scene_context
 
@@ -49,12 +52,16 @@ import compas.scene.context as scene_context
 @pytest.fixture
 def operation_registry():
     original = {context: {cls: dict(operations) for cls, operations in types.items()} for context, types in SCENE_OPERATIONS.items()}
+    detectors = dict(SCENE_CONTEXT_DETECTORS)
     discovered = scene_context._OPERATIONS_DISCOVERED
     SCENE_OPERATIONS.clear()
+    SCENE_CONTEXT_DETECTORS.clear()
     scene_context._OPERATIONS_DISCOVERED = True
     yield
     SCENE_OPERATIONS.clear()
     SCENE_OPERATIONS.update(original)
+    SCENE_CONTEXT_DETECTORS.clear()
+    SCENE_CONTEXT_DETECTORS.update(detectors)
     scene_context._OPERATIONS_DISCOVERED = discovered
 
 
@@ -680,3 +687,57 @@ def test_scene_add_object_at_index_preserves_sibling_order_and_identity():
     assert group.children == (first, middle, last)
     assert scene.object(middle.guid) is middle
     assert scene.item_store[item.guid] is item
+
+
+def _draw_nothing(scene, sceneobject, runtime):
+    return []
+
+
+def test_a_single_registered_context_is_detected_without_a_detector(operation_registry):
+    register_scene_operation("Only", SceneObject, "draw", _draw_nothing)
+
+    assert detect_current_context() == "Only"
+    assert Scene().context == "Only"
+
+
+def test_detectors_select_the_running_context_among_several(operation_registry):
+    running = {"Host": True, "Plugin": False}
+    for context in running:
+        register_scene_operation(context, SceneObject, "draw", _draw_nothing)
+        register_scene_context_detector(context, lambda context=context: running[context])
+
+    assert detect_current_context() == "Host"
+    assert Scene().context == "Host"
+
+    running.update(Host=False, Plugin=True)
+    assert detect_current_context() == "Plugin"
+
+
+@pytest.mark.parametrize("running", [(True, True), (False, False)])
+def test_ambiguous_or_inactive_contexts_are_not_detected(operation_registry, running):
+    for context, active in zip(("A", "B"), running):
+        register_scene_operation(context, SceneObject, "draw", _draw_nothing)
+        register_scene_context_detector(context, lambda active=active: active)
+
+    assert detect_current_context() is None
+    assert Scene().context is None
+
+
+def test_contexts_without_a_detector_are_not_detected_among_several(operation_registry):
+    register_scene_operation("Detected", SceneObject, "draw", _draw_nothing)
+    register_scene_operation("Undetected", SceneObject, "draw", _draw_nothing)
+    register_scene_context_detector("Detected", lambda: True)
+
+    assert detect_current_context() == "Detected"
+
+
+def test_a_context_accepts_only_one_detector(operation_registry):
+    def detector():
+        return True
+
+    register_scene_context_detector("A", detector)
+    register_scene_context_detector("A", detector)
+    with pytest.raises(ValueError, match="already registered"):
+        register_scene_context_detector("A", lambda: True)
+    with pytest.raises(ValueError, match="non-empty"):
+        register_scene_context_detector("", detector)

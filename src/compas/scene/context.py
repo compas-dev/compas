@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
 SCENEOBJECT_TYPES: dict[type[Data], type["SceneObject"]] = {}
 SCENE_OPERATIONS: dict[str, dict[type[Union[SceneObject, SceneAnnotation]], dict[str, Callable[..., Any]]]] = {}
+SCENE_CONTEXT_DETECTORS: dict[str, Callable[[], bool]] = {}
 _SCENEOBJECTS_DISCOVERED = False
 _OPERATIONS_DISCOVERED = False
 
@@ -151,10 +152,55 @@ def get_scene_operation(context: str, sceneobject_type: type[Union[SceneObject, 
     raise SceneOperationNotRegisteredError(context, sceneobject_type, operation)
 
 
+def register_scene_context_detector(context: str, detector: Callable[[], bool]) -> None:
+    """Register how to tell whether a visualization context is the running one.
+
+    Detection only matters when several contexts register operations in one
+    process. For example, Rhino and Grasshopper share a Python runtime, so
+    their detectors decide which one a script is running in.
+
+    Parameters
+    ----------
+    context
+        Stable visualization-context name.
+    detector
+        Function without arguments returning whether `context` is the running
+        context. It is called each time a context is detected.
+
+    Raises
+    ------
+    ValueError
+        If the context name is empty or already has another detector.
+
+    """
+    if not context:
+        raise ValueError("A scene-context name should be a non-empty string.")
+    existing = SCENE_CONTEXT_DETECTORS.get(context)
+    if existing is not None and existing is not detector:
+        raise ValueError(f"A scene-context detector is already registered for {context}.")
+    SCENE_CONTEXT_DETECTORS[context] = detector
+
+
 def detect_current_context() -> Union[str, None]:
-    """Return the only registered visualization context, if unambiguous."""
+    """Return the running visualization context, if unambiguous.
+
+    A single context with registered operations is returned directly. With
+    several, the one whose detector reports it as running is returned.
+
+    Returns
+    -------
+    Union[str, None]
+        The context name, or `None` if no context, or more than one, applies.
+
+    See Also
+    --------
+    [`register_scene_context_detector`][compas.scene.register_scene_context_detector]
+
+    """
     _ensure_operations_discovered()
     contexts = [context for context, registry in SCENE_OPERATIONS.items() if registry]
+    if len(contexts) > 1:
+        contexts = [context for context in contexts if context in SCENE_CONTEXT_DETECTORS and SCENE_CONTEXT_DETECTORS[context]()]
     return contexts[0] if len(contexts) == 1 else None
 
 
