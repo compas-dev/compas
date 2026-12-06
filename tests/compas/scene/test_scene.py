@@ -10,6 +10,7 @@ from compas.data import Data
 from compas.datastructures import Graph
 from compas.datastructures import VolMesh
 from compas.geometry import Arc
+from compas.geometry import Bezier
 from compas.geometry import Box
 from compas.geometry import Capsule
 from compas.geometry import Circle
@@ -17,7 +18,9 @@ from compas.geometry import Cone
 from compas.geometry import Cylinder
 from compas.geometry import Ellipse
 from compas.geometry import Frame
+from compas.geometry import Hyperbola
 from compas.geometry import Line
+from compas.geometry import Parabola
 from compas.geometry import Plane
 from compas.geometry import PlanarSurface
 from compas.geometry import Point
@@ -30,11 +33,14 @@ from compas.geometry import Translation
 from compas.geometry import Vector
 from compas.scene import ArcObject
 from compas.scene import CircleObject
+from compas.scene import EllipseObject
 from compas.scene import FrameObject
 from compas.scene import GraphObject
+from compas.scene import HyperbolaObject
 from compas.scene import GeometryObject
 from compas.scene import LineObject
 from compas.scene import MeshObject
+from compas.scene import ParabolaObject
 from compas.scene import PlaneObject
 from compas.scene import PointObject
 from compas.scene import PolygonObject
@@ -94,6 +100,9 @@ def test_scene_add_returns_a_stable_semantic_type():
         (Point(1, 2, 3), PointObject),
         (Arc(1, 0, 1), ArcObject),
         (Circle(1), CircleObject),
+        (Ellipse(2, 1), EllipseObject),
+        (Hyperbola(2, 1), HyperbolaObject),
+        (Parabola(1), ParabolaObject),
         (Line([0, 0, 0], [1, 0, 0]), LineObject),
         (Polygon([[0, 0, 0], [1, 0, 0], [0, 1, 0]]), PolygonObject),
         (Polyline([[0, 0, 0], [1, 0, 0]]), PolylineObject),
@@ -110,7 +119,7 @@ def test_sceneobject_type_dispatch_is_exact_and_context_independent(item, sceneo
 
 
 def test_semantic_fields_are_not_added_to_generic_geometry_objects():
-    sceneobject = Scene().add(Ellipse(2, 1))
+    sceneobject = Scene().add(Bezier([[0, 0, 0], [1, 2, 0], [2, 0, 0]]))
 
     assert type(sceneobject) is GeometryObject
     assert not hasattr(sceneobject, "u")
@@ -156,19 +165,42 @@ def test_arc_object_uses_shared_color_and_validates_stroke_and_endpoint_settings
     assert restored.stroke_width == 3 and not restored.show_points and restored.pointsize == 6
 
 
-def test_circle_object_owns_stroke_and_center_settings():
-    circle = Circle(2.0)
-    sceneobject = CircleObject(circle, color=Color.blue())
-    assert sceneobject.circle is circle
+@pytest.mark.parametrize(("conic", "object_type", "attribute"), [(Circle(2), CircleObject, "circle"), (Ellipse(2, 1), EllipseObject, "ellipse")])
+def test_closed_conic_owns_stroke_and_center_settings(conic, object_type, attribute):
+    sceneobject = object_type(conic, color=Color.blue())
+    assert getattr(sceneobject, attribute) is conic
     assert sceneobject.show_stroke and not sceneobject.show_center
     assert sceneobject.center_color == Color.blue()
     sceneobject.update_editable_attribute("center_color", Color.red())
     assert sceneobject.center_color == Color.red() and sceneobject.color == Color.blue()
+    expected_namespace = f"compas.scene.{object_type.__name__}"
+    data = sceneobject.__data__
+    assert set(data["extensions"]) == {expected_namespace}
+    restored = object_type.__from_data__(data)
+    assert restored.center_color == Color.red() and restored.item_guid == conic.guid
     for name in ("stroke_width", "center_size"):
         before = getattr(sceneobject, name)
         with pytest.raises(ValueError, match="positive finite"):
             sceneobject.update_editable_attribute(name, 0)
         assert getattr(sceneobject, name) == before
+
+
+@pytest.mark.parametrize(("conic", "attribute"), [(Parabola(1), "parabola"), (Hyperbola(2, 1, branch=-1), "hyperbola")])
+def test_unbounded_conic_display_domain_is_editable_and_roundtrips(conic, attribute):
+    occurrence = Scene().add(conic, color=Color.red(), stroke_width=3, show_points=True, pointsize=9)
+    assert getattr(occurrence, attribute) is conic
+    assert occurrence.display_domain == (-1.0, 1.0)
+    assert {"start_parameter", "end_parameter", "stroke_width", "show_points", "pointsize"} <= set(occurrence.editable_attributes())
+    for invalid in (True, 1, float("inf"), float("nan"), 1e300):
+        with pytest.raises((TypeError, ValueError)):
+            occurrence.update_editable_attribute("start_parameter", invalid)
+        assert occurrence.display_domain == (-1.0, 1.0)
+    occurrence.update_editable_attribute("start_parameter", 2)
+    occurrence.update_editable_attribute("end_parameter", -1.5)
+    restored = type(occurrence).__from_data__(occurrence.__data__)
+    assert restored.item_guid == conic.guid
+    assert restored.display_domain == (2.0, -1.5)
+    assert restored.show_points and restored.pointsize == 9 and restored.stroke_width == 3
 
 
 def test_line_object_owns_stroke_settings():
