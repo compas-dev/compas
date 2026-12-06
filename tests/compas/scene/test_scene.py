@@ -15,6 +15,7 @@ from compas.geometry import Capsule
 from compas.geometry import Circle
 from compas.geometry import Cone
 from compas.geometry import Cylinder
+from compas.geometry import Ellipse
 from compas.geometry import Frame
 from compas.geometry import Line
 from compas.geometry import Plane
@@ -27,6 +28,7 @@ from compas.geometry import Sphere
 from compas.geometry import Torus
 from compas.geometry import Translation
 from compas.geometry import Vector
+from compas.scene import ArcObject
 from compas.scene import CircleObject
 from compas.scene import FrameObject
 from compas.scene import GraphObject
@@ -90,6 +92,7 @@ def test_scene_add_returns_a_stable_semantic_type():
     ("item", "sceneobject_type"),
     [
         (Point(1, 2, 3), PointObject),
+        (Arc(1, 0, 1), ArcObject),
         (Circle(1), CircleObject),
         (Line([0, 0, 0], [1, 0, 0]), LineObject),
         (Polygon([[0, 0, 0], [1, 0, 0], [0, 1, 0]]), PolygonObject),
@@ -107,7 +110,7 @@ def test_sceneobject_type_dispatch_is_exact_and_context_independent(item, sceneo
 
 
 def test_semantic_fields_are_not_added_to_generic_geometry_objects():
-    sceneobject = Scene().add(Arc(1, 0, 1))
+    sceneobject = Scene().add(Ellipse(2, 1))
 
     assert type(sceneobject) is GeometryObject
     assert not hasattr(sceneobject, "u")
@@ -125,6 +128,32 @@ def test_point_object_uses_shared_color_and_visibility_and_validates_marker_size
         with pytest.raises((TypeError, ValueError)):
             sceneobject.update_editable_attribute("pointsize", invalid)
         assert sceneobject.pointsize == 10
+
+
+def test_arc_object_uses_shared_color_and_validates_stroke_and_endpoint_settings():
+    arc = Arc(2, 0.25, 1.75)
+    occurrence = ArcObject(arc, color=Color.blue(), show=False)
+    assert occurrence.arc is arc
+    assert occurrence.color == Color.blue() and not occurrence.show
+    assert list(occurrence.editable_attributes()) == ["name", "opacity", "show", "color", "stroke_width", "show_points", "pointsize"]
+    assert not occurrence.show_points and occurrence.pointsize == 6
+
+    occurrence.update_editable_attribute("show_points", True)
+    assert occurrence.show_points
+    for name in ("stroke_width", "pointsize"):
+        occurrence.update_editable_attribute(name, 3)
+        for invalid in (False, 0, -1, float("nan"), float("inf")):
+            with pytest.raises((TypeError, ValueError)):
+                occurrence.update_editable_attribute(name, invalid)
+            assert getattr(occurrence, name) == 3
+    assert (arc.start_angle, arc.end_angle) == (0.25, 1.75)
+
+    data = occurrence.__data__
+    state = data["extensions"]["compas.scene.ArcObject"]
+    del state["show_points"]
+    del state["pointsize"]
+    restored = ArcObject.__from_data__(data)
+    assert restored.stroke_width == 3 and not restored.show_points and restored.pointsize == 6
 
 
 def test_circle_object_owns_stroke_and_center_settings():

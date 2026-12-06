@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* Added a stable `ArcObject` with shared color and visibility, editable stroke width, and optional endpoint markers.
+
 * Added stable `PolylineObject` and `PolygonObject` scene types with editable stroke settings and independent polygon fill and perimeter controls.
 
 * Added a stable `LineObject` with shared color and visibility and an editable stroke width.

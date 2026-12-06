@@ -23,6 +23,7 @@ from .surfaceobject import SurfaceObject
 from .frameobject import FrameObject
 from .planeobject import PlaneObject
 from .pointobject import PointObject
+from .arcobject import ArcObject
 from .circleobject import CircleObject
 from .lineobject import LineObject
 from .polygonobject import PolygonObject
@@ -57,6 +58,7 @@ from compas.geometry import Surface
 from compas.geometry import Frame
 from compas.geometry import Plane
 from compas.geometry import Point
+from compas.geometry import Arc
 from compas.geometry import Circle
 from compas.geometry import Line
 from compas.geometry import Polygon
@@ -76,6 +78,7 @@ def register_scene_objects_base() -> None:
     register_sceneobject_type(Frame, FrameObject)
     register_sceneobject_type(Plane, PlaneObject)
     register_sceneobject_type(Point, PointObject)
+    register_sceneobject_type(Arc, ArcObject)
     register_sceneobject_type(Circle, CircleObject)
     register_sceneobject_type(Line, LineObject)
     register_sceneobject_type(Polygon, PolygonObject)
@@ -103,6 +106,7 @@ __all__ = [
     "FrameObject",
     "PlaneObject",
     "PointObject",
+    "ArcObject",
     "CircleObject",
     "LineObject",
     "PolygonObject",
