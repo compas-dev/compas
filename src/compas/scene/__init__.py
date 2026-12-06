@@ -25,6 +25,8 @@ from .planeobject import PlaneObject
 from .pointobject import PointObject
 from .circleobject import CircleObject
 from .lineobject import LineObject
+from .polygonobject import PolygonObject
+from .polylineobject import PolylineObject
 from .vectorobject import VectorObject
 from .volmeshobject import VolMeshObject
 from .group import Group
@@ -57,6 +59,8 @@ from compas.geometry import Plane
 from compas.geometry import Point
 from compas.geometry import Circle
 from compas.geometry import Line
+from compas.geometry import Polygon
+from compas.geometry import Polyline
 from compas.geometry import Vector
 from compas.datastructures import Mesh
 from compas.datastructures import Graph
@@ -74,6 +78,8 @@ def register_scene_objects_base() -> None:
     register_sceneobject_type(Point, PointObject)
     register_sceneobject_type(Circle, CircleObject)
     register_sceneobject_type(Line, LineObject)
+    register_sceneobject_type(Polygon, PolygonObject)
+    register_sceneobject_type(Polyline, PolylineObject)
     register_sceneobject_type(Vector, VectorObject)
     register_sceneobject_type(Mesh, MeshObject)
     register_sceneobject_type(Graph, GraphObject)
@@ -99,6 +105,8 @@ __all__ = [
     "PointObject",
     "CircleObject",
     "LineObject",
+    "PolygonObject",
+    "PolylineObject",
     "VectorObject",
     "VolMeshObject",
     "Group",

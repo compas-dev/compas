@@ -20,6 +20,8 @@ from compas.geometry import Line
 from compas.geometry import Plane
 from compas.geometry import PlanarSurface
 from compas.geometry import Point
+from compas.geometry import Polygon
+from compas.geometry import Polyline
 from compas.geometry import Shape
 from compas.geometry import Sphere
 from compas.geometry import Torus
@@ -33,6 +35,8 @@ from compas.scene import LineObject
 from compas.scene import MeshObject
 from compas.scene import PlaneObject
 from compas.scene import PointObject
+from compas.scene import PolygonObject
+from compas.scene import PolylineObject
 from compas.scene import Scene
 from compas.scene import SceneAnnotation
 from compas.scene import SceneNode
@@ -88,6 +92,8 @@ def test_scene_add_returns_a_stable_semantic_type():
         (Point(1, 2, 3), PointObject),
         (Circle(1), CircleObject),
         (Line([0, 0, 0], [1, 0, 0]), LineObject),
+        (Polygon([[0, 0, 0], [1, 0, 0], [0, 1, 0]]), PolygonObject),
+        (Polyline([[0, 0, 0], [1, 0, 0]]), PolylineObject),
         (Box(), ShapeObject),
         (PlanarSurface(), SurfaceObject),
         (Frame.worldXY(), FrameObject),
@@ -148,6 +154,27 @@ def test_line_object_owns_stroke_settings():
     for invalid in (False, 0, -1, float("nan"), float("inf")):
         with pytest.raises((TypeError, ValueError)):
             occurrence.update_editable_attribute("stroke_width", invalid)
+        assert occurrence.stroke_width == 2
+
+
+def test_polyline_and_polygon_own_their_editable_display_settings():
+    path = Polyline([[0, 0, 0], [1, 0, 0], [0, 1, 0]])
+    polygon = Polygon(path.points)
+    path_object = PolylineObject(path, stroke_width=3)
+    polygon_object = PolygonObject(polygon, color=Color.blue())
+
+    assert path_object.polyline is path
+    assert polygon_object.polygon is polygon
+    assert polygon_object.boundary_color == Color.blue()
+    polygon_object.update_editable_attribute("show_fill", False)
+    polygon_object.update_editable_attribute("boundary_color", Color.red())
+    assert not polygon_object.show_fill and polygon_object.show_boundary
+    assert polygon_object.color == Color.blue() and polygon_object.boundary_color == Color.red()
+
+    for occurrence in (path_object, polygon_object):
+        occurrence.update_editable_attribute("stroke_width", 2)
+        with pytest.raises(ValueError, match="positive finite"):
+            occurrence.update_editable_attribute("stroke_width", 0)
         assert occurrence.stroke_width == 2
 
 
