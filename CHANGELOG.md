@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* Added a stable `LineObject` with shared color and visibility and an editable stroke width.
+
 * Added a stable `CircleObject` with independently editable stroke and center marker settings.
 
 * Added a backend-neutral `PointObject` using shared color and visibility and an editable marker size in logical pixels.

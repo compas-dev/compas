@@ -9,6 +9,7 @@ from compas.colors import Color
 from compas.data import Data
 from compas.datastructures import Graph
 from compas.datastructures import VolMesh
+from compas.geometry import Arc
 from compas.geometry import Box
 from compas.geometry import Capsule
 from compas.geometry import Circle
@@ -28,6 +29,7 @@ from compas.scene import CircleObject
 from compas.scene import FrameObject
 from compas.scene import GraphObject
 from compas.scene import GeometryObject
+from compas.scene import LineObject
 from compas.scene import MeshObject
 from compas.scene import PlaneObject
 from compas.scene import PointObject
@@ -85,6 +87,7 @@ def test_scene_add_returns_a_stable_semantic_type():
     [
         (Point(1, 2, 3), PointObject),
         (Circle(1), CircleObject),
+        (Line([0, 0, 0], [1, 0, 0]), LineObject),
         (Box(), ShapeObject),
         (PlanarSurface(), SurfaceObject),
         (Frame.worldXY(), FrameObject),
@@ -98,8 +101,9 @@ def test_sceneobject_type_dispatch_is_exact_and_context_independent(item, sceneo
 
 
 def test_semantic_fields_are_not_added_to_generic_geometry_objects():
-    sceneobject = Scene().add(Line([0, 0, 0], [1, 0, 0]))
+    sceneobject = Scene().add(Arc(1, 0, 1))
 
+    assert type(sceneobject) is GeometryObject
     assert not hasattr(sceneobject, "u")
     assert not hasattr(sceneobject, "v")
 
@@ -130,6 +134,21 @@ def test_circle_object_owns_stroke_and_center_settings():
         with pytest.raises(ValueError, match="positive finite"):
             sceneobject.update_editable_attribute(name, 0)
         assert getattr(sceneobject, name) == before
+
+
+def test_line_object_owns_stroke_settings():
+    line = Line([0, 0, 0], [1, 0, 0])
+    occurrence = LineObject(line, color=Color.blue(), show=False)
+    assert occurrence.line is line
+    assert occurrence.color == Color.blue() and not occurrence.show
+    assert occurrence.stroke_width == 1.0
+    assert list(occurrence.editable_attributes()) == ["name", "opacity", "show", "color", "stroke_width"]
+
+    occurrence.update_editable_attribute("stroke_width", 2)
+    for invalid in (False, 0, -1, float("nan"), float("inf")):
+        with pytest.raises((TypeError, ValueError)):
+            occurrence.update_editable_attribute("stroke_width", invalid)
+        assert occurrence.stroke_width == 2
 
 
 def test_plane_object_has_one_public_size_field():

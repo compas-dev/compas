@@ -38,6 +38,8 @@ needs additional backend-neutral settings:
 - `FrameObject` and `PlaneObject` store their display `size`.
 - `PointObject` uses `color` and `show` for its single marker and stores `pointsize`
   in logical pixels.
+- `LineObject` uses `color` and `show` for the line segment and stores
+  `stroke_width` in logical pixels. It keeps the original `Line` bound to the scene.
 - `CircleObject` has separate stroke and center visibility switches. The stroke
   uses `color` and `stroke_width`. The center marker uses `center_color` and
   `center_size`. It is hidden by default.
