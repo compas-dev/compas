@@ -3,8 +3,11 @@ import math
 import re
 from collections.abc import Iterator
 from collections.abc import Sequence
-from typing import Self
-from typing import TypeGuard
+from typing import Union
+
+from typing_extensions import Self
+from typing_extensions import TypeAlias
+from typing_extensions import TypeGuard
 
 from compas.colors.html_colors import HTML_TO_RGB255
 from compas.data import Data
@@ -15,9 +18,9 @@ class ColorError(Exception):
     """Raise if color input is not a color."""
 
 
-ColorLikeSequence = Sequence[int] | Sequence[float]
-ColorLike = str | ColorLikeSequence
-type ColorInput = Color | ColorLike | None
+ColorLikeSequence: TypeAlias = Union[Sequence[int], Sequence[float]]
+ColorLike: TypeAlias = Union[str, ColorLikeSequence]
+ColorInput: TypeAlias = Union["Color", ColorLike, None]
 
 
 class Color(Data):
@@ -102,7 +105,7 @@ class Color(Data):
     # Dunder methods
     # --------------------------------------------------------------------------
 
-    def __init__(self, red: float, green: float, blue: float, alpha: float = 1.0, name: str | None = None) -> None:
+    def __init__(self, red: float, green: float, blue: float, alpha: float = 1.0, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._r: float = 1.0
         self._g: float = 1.0
@@ -528,7 +531,7 @@ class Color(Data):
         return cls.from_rgb255(*rgb255)
 
     @classmethod
-    def from_unknown(cls, unknown: ColorInput) -> Self | None:
+    def from_unknown(cls, unknown: ColorInput) -> Union[Self, None]:
         """Construct a color from an unknown input.
 
         Parameters
@@ -569,7 +572,7 @@ class Color(Data):
         raise ColorError(f"Cannot convert {unknown!r} to a color.")
 
     @classmethod
-    def coerce(cls, color: ColorInput) -> Self | None:
+    def coerce(cls, color: ColorInput) -> Union[Self, None]:
         """Coerce a color input into a color.
 
         Parameters

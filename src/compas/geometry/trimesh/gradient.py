@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 from typing import Literal
+from typing import Union
 from typing import overload
 
 from compas.typing import VerticesFaces
@@ -19,10 +20,10 @@ def trimesh_gradient(mesh: VerticesFaces, rtype: Literal["list"]) -> list[list[f
 
 
 @overload
-def trimesh_gradient(mesh: VerticesFaces, rtype: Literal["csc", "csr", "coo"]) -> "spmatrix | sparray": ...
+def trimesh_gradient(mesh: VerticesFaces, rtype: Literal["csc", "csr", "coo"]) -> "Union[spmatrix, sparray]": ...
 
 
-def trimesh_gradient(mesh: VerticesFaces, rtype: str = "array") -> "NDArray | spmatrix | sparray | list[list[float]]":
+def trimesh_gradient(mesh: VerticesFaces, rtype: str = "array") -> "Union[NDArray, spmatrix, sparray, list[list[float]]]":
     """Construct the gradient operator of a triangular mesh.
 
     Parameters

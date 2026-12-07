@@ -7,10 +7,15 @@ from operator import mul
 from types import MappingProxyType
 from typing import Any
 from typing import ClassVar
+from typing import Generic
 from typing import Literal
-from typing import Self
+from typing import TypeVar
+from typing import Union
 from typing import cast
 from uuid import UUID
+
+from typing_extensions import Self
+from typing_extensions import TypeAlias
 
 from compas.colors import Color
 from compas.data import Data
@@ -24,12 +29,14 @@ from .exceptions import SceneStateError
 _MISSING = object()
 
 
-type SceneAttributeUpdate[OwnerT] = Callable[[OwnerT, object], None]
-type _SceneAttributeUpdate = Callable[[Any, object], None]
+OwnerT = TypeVar("OwnerT")
+
+SceneAttributeUpdate: TypeAlias = Callable[[OwnerT, object], None]
+_SceneAttributeUpdate: TypeAlias = Callable[[Any, object], None]
 
 
-@dataclass(frozen=True, slots=True)
-class SceneStateField[OwnerT]:
+@dataclass(frozen=True)
+class SceneStateField(Generic[OwnerT]):
     """Declaration of one durable semantic scene-object field.
 
     Parameters
@@ -56,13 +63,13 @@ class SceneStateField[OwnerT]:
     """
 
     name: str
-    value_type: type[object] | tuple[type[object], ...] = object
-    attribute_name: str | None = None
+    value_type: Union[type[object], tuple[type[object], ...]] = object
+    attribute_name: Union[str, None] = None
     default: object = _MISSING
     required: bool = True
     omit_default: bool = False
     editable: bool = False
-    update: SceneAttributeUpdate[OwnerT] | None = None
+    update: Union[SceneAttributeUpdate[OwnerT], None] = None
 
     @property
     def attribute(self) -> str:
@@ -100,13 +107,13 @@ class SceneObject(Data):
     """
 
     color = ColorAttribute()
-    __editable_attributes__: ClassVar[Mapping[str, _SceneAttributeUpdate | None]] = {
+    __editable_attributes__: ClassVar[Mapping[str, Union[_SceneAttributeUpdate, None]]] = {
         "name": None,
         "opacity": None,
         "show": None,
         "color": None,
     }
-    __scene_state_namespace__: ClassVar[str | None] = None
+    __scene_state_namespace__: ClassVar[Union[str, None]] = None
     __scene_state_fields__: ClassVar[tuple[SceneStateField[Any], ...]] = ()
 
     @property
@@ -185,15 +192,15 @@ class SceneObject(Data):
 
     def __init__(
         self,
-        item: Data | None = None,
+        item: Union[Data, None] = None,
         *,
-        item_guid: UUID | None = None,
-        name: str | None = None,
-        color: Color | None = None,
+        item_guid: Union[UUID, None] = None,
+        name: Union[str, None] = None,
+        color: Union[Color, None] = None,
         opacity: float = 1.0,
         show: bool = True,
-        transformation: Transformation | None = None,
-        extensions: dict[str, dict[str, object]] | None = None,
+        transformation: Union[Transformation, None] = None,
+        extensions: Union[dict[str, dict[str, object]], None] = None,
         **kwargs: object,
     ) -> None:
         if item is not None and not isinstance(item, Data):
@@ -216,19 +223,19 @@ class SceneObject(Data):
         self._scene: Any = None
         self._transformation = transformation
         self._transformation_revision = 0
-        self._contrastcolor: Color | None = None
+        self._contrastcolor: Union[Color, None] = None
         self.color = color or Color.white()
         self.opacity = float(opacity)
         self.show = show
         self._extensions = {namespace: dict(values) for namespace, values in (extensions or {}).items()}
 
     @property
-    def item_guid(self) -> UUID | None:
+    def item_guid(self) -> Union[UUID, None]:
         """Return the GUID of the represented item."""
         return self._item_guid
 
     @property
-    def item(self) -> Data | None:
+    def item(self) -> Union[Data, None]:
         """Return the represented item, or raise if its reference is unresolved."""
         if self.item_guid is None:
             return None
@@ -249,7 +256,7 @@ class SceneObject(Data):
         return self.scene.node(self.guid) if self.scene is not None else None
 
     @property
-    def parent(self) -> Self | None:
+    def parent(self) -> Union[Self, None]:
         """Return the parent scene object, if any."""
         node = self.node
         if node is None or node.parent is None:
@@ -299,12 +306,12 @@ class SceneObject(Data):
         return (self.scene.object(node.object_guid) for node in self.node.descendants)
 
     @property
-    def transformation(self) -> Transformation | None:
+    def transformation(self) -> Union[Transformation, None]:
         """Return the local transformation."""
         return self._transformation
 
     @transformation.setter
-    def transformation(self, transformation: Transformation | None) -> None:
+    def transformation(self, transformation: Union[Transformation, None]) -> None:
         if transformation is not None and not isinstance(transformation, Transformation):
             raise TypeError("Scene-object transformation should be a Transformation or None.")
         self._transformation = transformation
@@ -337,7 +344,7 @@ class SceneObject(Data):
         self.transformation = self.parent.worldtransformation.inverse() * transformation if self.parent else transformation
 
     @property
-    def contrastcolor(self) -> Color | None:
+    def contrastcolor(self) -> Union[Color, None]:
         """Return a cached color contrasting with the base color."""
         if self._contrastcolor is None and self.color:
             self._contrastcolor = self.color.darkened(50) if self.color.is_light else self.color.lightened(50)
@@ -348,7 +355,7 @@ class SceneObject(Data):
         self._contrastcolor = Color.coerce(color)
 
     @classmethod
-    def editable_attributes(cls) -> Mapping[str, SceneAttributeUpdate[Self] | None]:
+    def editable_attributes(cls) -> Mapping[str, Union[SceneAttributeUpdate[Self], None]]:
         """Return editable attributes composed across the MRO.
 
         The result combines non-state declarations with editable durable
@@ -375,7 +382,7 @@ class SceneObject(Data):
             If an attribute name is empty.
 
         """
-        declarations: dict[str, SceneAttributeUpdate[Self] | None] = {}
+        declarations: dict[str, Union[SceneAttributeUpdate[Self], None]] = {}
         sources: dict[str, Literal["non-state", "state"]] = {}
         state_fields = cls.scene_state_fields()
         for owner in reversed(cls.mro()):
@@ -391,7 +398,7 @@ class SceneObject(Data):
                     raise TypeError(f"Editable attribute update for {owner.__name__}.{name} should be callable or None.")
                 if sources.get(name) == "state":
                     raise SceneStateError(f"Editable attribute {owner.__name__}.{name} duplicates a scene-state field.")
-                declarations[name] = cast(SceneAttributeUpdate[Self] | None, update)
+                declarations[name] = cast(Union[SceneAttributeUpdate[Self], None], update)
                 sources[name] = "non-state"
 
             namespace = owner.__dict__.get("__scene_state_namespace__")
@@ -403,7 +410,7 @@ class SceneObject(Data):
                 name = field.attribute
                 if name in declarations:
                     raise SceneStateError(f"Editable scene-state field {namespace}.{field.name} duplicates {name}.")
-                declarations[name] = cast(SceneAttributeUpdate[Self] | None, field.update)
+                declarations[name] = cast(Union[SceneAttributeUpdate[Self], None], field.update)
                 sources[name] = "state"
         return MappingProxyType(declarations)
 
@@ -516,13 +523,13 @@ class SceneObject(Data):
         for node in self.node.traverse(strategy=strategy, order=order):
             yield self.scene.object(node.object_guid)
 
-    def draw(self, context: str | None = None, runtime: object | None = None) -> list[object]:
+    def draw(self, context: Union[str, None] = None, runtime: Union[object, None] = None) -> list[object]:
         """Draw this object through a context-keyed operation."""
         if self.scene is None:
             raise RuntimeError("A detached scene object cannot be drawn.")
         return self.scene.draw_object(self, context=context, runtime=runtime)
 
-    def clear(self, context: str | None = None, runtime: object | None = None) -> None:
+    def clear(self, context: Union[str, None] = None, runtime: Union[object, None] = None) -> None:
         """Clear this object's transient context resources."""
         if self.scene is None:
             raise RuntimeError("A detached scene object has no context resources.")

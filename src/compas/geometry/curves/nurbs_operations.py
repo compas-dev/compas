@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
+from typing import Union
 
 from compas.geometry._typing import TransformationType
 from compas.plugins import PluginNotInstalledError
@@ -115,7 +116,7 @@ def curve_point_at(curve: "NurbsCurve", t: float, world: bool = True) -> "Point"
 
 
 @pluggable(category="nurbscurve-evaluation")
-def curve_normal_at(curve: "NurbsCurve", t: float, world: bool = True) -> "Vector | None":
+def curve_normal_at(curve: "NurbsCurve", t: float, world: bool = True) -> "Union[Vector, None]":
     raise PluginNotInstalledError
 
 
@@ -140,17 +141,17 @@ def curve_reverse(curve: "NurbsCurve") -> None:
 
 
 @pluggable(category="nurbscurve-operations")
-def curve_closest_point(curve: "NurbsCurve", point: PointLike, return_parameter: bool = False) -> "Point | tuple[Point, float]":
+def curve_closest_point(curve: "NurbsCurve", point: PointLike, return_parameter: bool = False) -> "Union[Point, tuple[Point, float]]":
     raise PluginNotInstalledError
 
 
 @pluggable(category="nurbscurve-operations")
-def curve_divide_by_count(curve: "NurbsCurve", count: int, return_points: bool = False) -> "list[float] | tuple[list[float], list[Point]]":
+def curve_divide_by_count(curve: "NurbsCurve", count: int, return_points: bool = False) -> "Union[list[float], tuple[list[float], list[Point]]]":
     raise PluginNotInstalledError
 
 
 @pluggable(category="nurbscurve-operations")
-def curve_divide_by_length(curve: "NurbsCurve", length: float, return_points: bool = False) -> "list[float] | tuple[list[float], list[Point]]":
+def curve_divide_by_length(curve: "NurbsCurve", length: float, return_points: bool = False) -> "Union[list[float], tuple[list[float], list[Point]]]":
     raise PluginNotInstalledError
 
 

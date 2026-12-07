@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 from typing import Any
+from typing import Union
 
 from compas.plugins import pluggable
 from compas.typing import PointsLike
@@ -14,7 +15,7 @@ def _xy_coordinates(points: Any) -> list[list[float]]:
     return [[point[0], point[1]] for point in points]
 
 
-def _shapely_polygon(region: "PlanarRegion | Polygon | PointsLike") -> Any:
+def _shapely_polygon(region: "Union[PlanarRegion, Polygon, PointsLike]") -> Any:
     from shapely.geometry import Polygon  # pyright: ignore[reportMissingModuleSource]
 
     outer = getattr(region, "outer", None)
@@ -164,7 +165,7 @@ def _boolean_intersection_mesh_mesh(A: VerticesFaces, B: VerticesFaces) -> Verti
 
 
 @pluggable(category="booleans")
-def boolean_union_polygon_polygon(A: "PlanarRegion | Polygon | PointsLike", B: "PlanarRegion | Polygon | PointsLike") -> list["PlanarRegion"]:
+def boolean_union_polygon_polygon(A: "Union[PlanarRegion, Polygon, PointsLike]", B: "Union[PlanarRegion, Polygon, PointsLike]") -> list["PlanarRegion"]:
     """Compute the Boolean union of two planar regions.
 
     The polygons are assumed to lie in the XY plane. Z coordinates are ignored.
@@ -198,7 +199,7 @@ def boolean_union_polygon_polygon(A: "PlanarRegion | Polygon | PointsLike", B: "
 
 
 @pluggable(category="booleans")
-def boolean_difference_polygon_polygon(A: "PlanarRegion | Polygon | PointsLike", B: "PlanarRegion | Polygon | PointsLike") -> list["PlanarRegion"]:
+def boolean_difference_polygon_polygon(A: "Union[PlanarRegion, Polygon, PointsLike]", B: "Union[PlanarRegion, Polygon, PointsLike]") -> list["PlanarRegion"]:
     """Compute the Boolean difference of two planar regions.
 
     The polygons are assumed to lie in the XY plane. Z coordinates are ignored.
@@ -232,7 +233,7 @@ def boolean_difference_polygon_polygon(A: "PlanarRegion | Polygon | PointsLike",
 
 
 @pluggable(category="booleans")
-def boolean_symmetric_difference_polygon_polygon(A: "PlanarRegion | Polygon | PointsLike", B: "PlanarRegion | Polygon | PointsLike") -> list["PlanarRegion"]:
+def boolean_symmetric_difference_polygon_polygon(A: "Union[PlanarRegion, Polygon, PointsLike]", B: "Union[PlanarRegion, Polygon, PointsLike]") -> list["PlanarRegion"]:
     """Compute the Boolean symmetric difference of two planar regions.
 
     The polygons are assumed to lie in the XY plane. Z coordinates are ignored.
@@ -266,7 +267,7 @@ def boolean_symmetric_difference_polygon_polygon(A: "PlanarRegion | Polygon | Po
 
 
 @pluggable(category="booleans")
-def boolean_intersection_polygon_polygon(A: "PlanarRegion | Polygon | PointsLike", B: "PlanarRegion | Polygon | PointsLike") -> list["PlanarRegion"]:
+def boolean_intersection_polygon_polygon(A: "Union[PlanarRegion, Polygon, PointsLike]", B: "Union[PlanarRegion, Polygon, PointsLike]") -> list["PlanarRegion"]:
     """Compute the Boolean intersection of two planar regions.
 
     The polygons are assumed to lie in the XY plane. Z coordinates are ignored.

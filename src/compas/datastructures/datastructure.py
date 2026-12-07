@@ -1,7 +1,9 @@
 from collections.abc import Mapping
 from collections.abc import Sequence
 from typing import Any
-from typing import Self
+from typing import Union
+
+from typing_extensions import Self
 
 from compas.data import Data
 from compas.geometry import Box
@@ -17,8 +19,8 @@ class Datastructure(Data):
 
     def __init__(
         self,
-        attributes: Mapping[str, Any] | None = None,
-        name: str | None = None,
+        attributes: Union[Mapping[str, Any], None] = None,
+        name: Union[str, None] = None,
     ) -> None:
         super().__init__(name=name)
         self.attributes = dict(attributes or {})
@@ -205,7 +207,7 @@ class Datastructure(Data):
         datastructure.transform_numpy(transformation)
         return datastructure
 
-    def scale(self, x: float, y: float | None = None, z: float | None = None) -> None:
+    def scale(self, x: float, y: Union[float, None] = None, z: Union[float, None] = None) -> None:
         """Scale the datastructure.
 
         Parameters
@@ -241,7 +243,7 @@ class Datastructure(Data):
 
         self.transform(Scale.from_factors([x, y, z]))
 
-    def scaled(self, x: float, y: float | None = None, z: float | None = None) -> Self:
+    def scaled(self, x: float, y: Union[float, None] = None, z: Union[float, None] = None) -> Self:
         """Returns a scaled copy of this datastructure.
 
         Parameters
@@ -330,8 +332,8 @@ class Datastructure(Data):
     def rotate(
         self,
         angle: float,
-        axis: Sequence[float] | None = None,
-        point: Sequence[float] | None = None,
+        axis: Union[Sequence[float], None] = None,
+        point: Union[Sequence[float], None] = None,
     ) -> None:
         """Rotate the datastructure.
 
@@ -368,8 +370,8 @@ class Datastructure(Data):
     def rotated(
         self,
         angle: float,
-        axis: Sequence[float] | None = None,
-        point: Sequence[float] | None = None,
+        axis: Union[Sequence[float], None] = None,
+        point: Union[Sequence[float], None] = None,
     ) -> Self:
         """Returns a rotated copy of this datastructure.
 

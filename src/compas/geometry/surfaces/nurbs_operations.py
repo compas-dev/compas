@@ -3,6 +3,9 @@
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 from typing import Literal
+from typing import Union
+
+from typing_extensions import TypeAlias
 
 from compas.geometry._typing import TransformationType
 from compas.plugins import PluginNotInstalledError
@@ -25,8 +28,8 @@ if TYPE_CHECKING:
 
     from .nurbs import NurbsSurface
 
-type ControlPointGrid = Sequence[Sequence[PointLike]]
-type WeightGrid = Sequence[Sequence[float]]
+ControlPointGrid: TypeAlias = Sequence[Sequence[PointLike]]
+WeightGrid: TypeAlias = Sequence[Sequence[float]]
 
 
 @pluggable(category="nurbssurface-factories")
@@ -43,8 +46,8 @@ def from_extrusion(curve: "Curve", vector: "Vector") -> "NurbsSurface":
 def from_fill(
     curve1: "NurbsCurve",
     curve2: "NurbsCurve",
-    curve3: "NurbsCurve | None" = None,
-    curve4: "NurbsCurve | None" = None,
+    curve3: "Union[NurbsCurve, None]" = None,
+    curve4: "Union[NurbsCurve, None]" = None,
     style: Literal["stretch", "coons", "curved"] = "stretch",
 ) -> "NurbsSurface":
     raise PluginNotInstalledError
@@ -167,17 +170,17 @@ def surface_is_periodic_v(surface: "NurbsSurface") -> bool:
 
 
 @pluggable(category="nurbssurface-evaluation")
-def surface_isocurve_u(surface: "NurbsSurface", u: float) -> "Curve | Line":
+def surface_isocurve_u(surface: "NurbsSurface", u: float) -> "Union[Curve, Line]":
     raise PluginNotInstalledError
 
 
 @pluggable(category="nurbssurface-evaluation")
-def surface_isocurve_v(surface: "NurbsSurface", v: float) -> "Curve | Line":
+def surface_isocurve_v(surface: "NurbsSurface", v: float) -> "Union[Curve, Line]":
     raise PluginNotInstalledError
 
 
 @pluggable(category="nurbssurface-evaluation")
-def surface_boundary(surface: "NurbsSurface") -> "list[Curve | Line]":
+def surface_boundary(surface: "NurbsSurface") -> "list[Union[Curve, Line]]":
     raise PluginNotInstalledError
 
 
@@ -197,7 +200,7 @@ def surface_frame_at(surface: "NurbsSurface", u: float, v: float) -> "Frame":
 
 
 @pluggable(category="nurbssurface-evaluation")
-def surface_closest_point(surface: "NurbsSurface", point: PointLike, return_parameters: bool = False) -> "Point | tuple[Point, tuple[float, float]] | None":
+def surface_closest_point(surface: "NurbsSurface", point: PointLike, return_parameters: bool = False) -> "Union[Point, tuple[Point, tuple[float, float]], None]":
     raise PluginNotInstalledError
 
 

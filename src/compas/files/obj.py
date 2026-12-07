@@ -6,6 +6,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 from typing import Any
+from typing import Union
 
 import compas
 from compas.tolerance import TOL
@@ -80,7 +81,7 @@ def obj_data(document: OBJDocument) -> OBJData:
     return _project_obj_data(document, list(document.vertices), index_index)
 
 
-def weld_obj_data(document: OBJDocument, precision: int | None = None) -> OBJData:
+def weld_obj_data(document: OBJDocument, precision: Union[int, None] = None) -> OBJData:
     """Project an OBJ document to explicitly welded geometric data.
 
     Parameters
@@ -106,7 +107,7 @@ def weld_obj_data(document: OBJDocument, precision: int | None = None) -> OBJDat
 def read_obj_meshes(
     source: OBJSource,
     weld: bool = False,
-    precision: int | None = None,
+    precision: Union[int, None] = None,
 ) -> list["Mesh"]:
     """Read all polygon meshes from an OBJ source.
 
@@ -187,11 +188,11 @@ def _project_obj_data(
 def write_obj(
     target: OBJTarget,
     data: Any,
-    precision: int | None = None,
+    precision: Union[int, None] = None,
     unweld: bool = False,
-    author: str | None = None,
-    email: str | None = None,
-    date: str | None = None,
+    author: Union[str, None] = None,
+    email: Union[str, None] = None,
+    date: Union[str, None] = None,
 ) -> None:
     """Write an OBJ document, mesh, or collection of meshes.
 

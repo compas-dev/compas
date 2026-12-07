@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from typing import Any
 from typing import ClassVar
+from typing import Union
 
 from .data_classes import BaseGLTFDataClass
 from .data_classes import NormalTextureInfoData
@@ -19,9 +20,9 @@ class KHR_materials_transmission(BaseGLTFDataClass):
 
     key: ClassVar[str] = "KHR_materials_transmission"
 
-    transmission_factor: float | None = None
-    transmission_texture: TextureInfoData | None = None
-    extensions: dict[str, Any] | None = None
+    transmission_factor: Union[float, None] = None
+    transmission_texture: Union[TextureInfoData, None] = None
+    extensions: Union[dict[str, Any], None] = None
     extras: Any = None
 
 
@@ -37,11 +38,11 @@ class KHR_materials_specular(BaseGLTFDataClass):
 
     key: ClassVar[str] = "KHR_materials_specular"
 
-    specular_factor: float | None = None
-    specular_texture: TextureInfoData | None = None
-    specular_color_factor: list[float] | None = None
-    specular_color_texture: TextureInfoData | None = None
-    extensions: dict[str, Any] | None = None
+    specular_factor: Union[float, None] = None
+    specular_texture: Union[TextureInfoData, None] = None
+    specular_color_factor: Union[list[float], None] = None
+    specular_color_texture: Union[TextureInfoData, None] = None
+    extensions: Union[dict[str, Any], None] = None
     extras: Any = None
 
 
@@ -57,8 +58,8 @@ class KHR_materials_ior(BaseGLTFDataClass):
 
     key: ClassVar[str] = "KHR_materials_ior"
 
-    ior: float | None = None
-    extensions: dict[str, Any] | None = None
+    ior: Union[float, None] = None
+    extensions: Union[dict[str, Any], None] = None
     extras: Any = None
 
 
@@ -74,12 +75,12 @@ class KHR_materials_clearcoat(BaseGLTFDataClass):
 
     key: ClassVar[str] = "KHR_materials_clearcoat"
 
-    clearcoat_factor: float | None = None
-    clearcoat_texture: TextureInfoData | None = None
-    clearcoat_roughness_factor: float | None = None
-    clearcoat_roughness_texture: TextureInfoData | None = None
-    clearcoat_normal_texture: NormalTextureInfoData | None = None
-    extensions: dict[str, Any] | None = None
+    clearcoat_factor: Union[float, None] = None
+    clearcoat_texture: Union[TextureInfoData, None] = None
+    clearcoat_roughness_factor: Union[float, None] = None
+    clearcoat_roughness_texture: Union[TextureInfoData, None] = None
+    clearcoat_normal_texture: Union[NormalTextureInfoData, None] = None
+    extensions: Union[dict[str, Any], None] = None
     extras: Any = None
 
 
@@ -95,11 +96,11 @@ class KHR_Texture_Transform(BaseGLTFDataClass):
 
     key: ClassVar[str] = "KHR_texture_transform"
 
-    offset: list[float] | None = None
-    rotation: float | None = None
-    scale: list[float] | None = None
-    tex_coord: int | None = None
-    extensions: dict[str, Any] | None = None
+    offset: Union[list[float], None] = None
+    rotation: Union[float, None] = None
+    scale: Union[list[float], None] = None
+    tex_coord: Union[int, None] = None
+    extensions: Union[dict[str, Any], None] = None
     extras: Any = None
 
 
@@ -109,12 +110,12 @@ class KHR_materials_pbrSpecularGlossiness(BaseGLTFDataClass):
 
     key: ClassVar[str] = "KHR_materials_pbrSpecularGlossiness"
 
-    diffuse_factor: list[float] | None = None
-    diffuse_texture: TextureInfoData | None = None
-    specular_factor: list[float] | None = None
-    glossiness_factor: float | None = None
-    specular_glossiness_texture: TextureInfoData | None = None
-    extensions: dict[str, Any] | None = None
+    diffuse_factor: Union[list[float], None] = None
+    diffuse_texture: Union[TextureInfoData, None] = None
+    specular_factor: Union[list[float], None] = None
+    glossiness_factor: Union[float, None] = None
+    specular_glossiness_texture: Union[TextureInfoData, None] = None
+    extensions: Union[dict[str, Any], None] = None
     extras: Any = None
 
     def __post_init__(self) -> None:

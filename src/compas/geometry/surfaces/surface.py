@@ -4,9 +4,12 @@ from math import isfinite
 from numbers import Integral
 from typing import TYPE_CHECKING
 from typing import Literal
-from typing import Self
 from typing import TypeVar
+from typing import Union
 from typing import overload
+
+from typing_extensions import Self
+from typing_extensions import TypeAlias
 
 import compas.geometry
 from compas.geometry import Frame
@@ -14,10 +17,13 @@ from compas.geometry import Geometry
 from compas.geometry import Point
 from compas.geometry import Transformation
 from compas.geometry import Vector
+from compas.geometry import distance_point_point
+from compas.geometry import triangulate_polygon
 from compas.geometry._typing import QuadDiagonal
 from compas.itertools import linspace
 from compas.plugins import PluginNotInstalledError
 from compas.plugins import pluggable
+from compas.tolerance import TOL
 from compas.typing import FilePath
 from compas.typing import PointLike
 
@@ -27,7 +33,7 @@ if TYPE_CHECKING:
     from compas.geometry import Tessellation
 
 SurfaceType = TypeVar("SurfaceType", bound="Surface")
-type SurfaceCurve = compas.geometry.Curve | compas.geometry.Line
+SurfaceCurve: TypeAlias = Union["compas.geometry.Curve", "compas.geometry.Line"]
 
 
 @pluggable(category="factories")
@@ -53,9 +59,9 @@ class Surface(Geometry):
 
     """
 
-    def __init__(self, frame: Frame | None = None, name: str | None = None) -> None:
+    def __init__(self, frame: Union[Frame, None] = None, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
-        self._frame: Frame | None = None
+        self._frame: Union[Frame, None] = None
         self.frame = frame
 
     def __repr__(self) -> str:
@@ -77,7 +83,8 @@ class Surface(Geometry):
         Notes
         -----
         Assigning a `Frame` creates an independent copy. Assigning `None`
-        resets the frame to world XY on the next access.
+        resets the frame to world XY on the next access. Assigning any other
+        value, including frame-like coordinate sequences, raises `TypeError`.
 
         """
         if self._frame is None:
@@ -85,11 +92,13 @@ class Surface(Geometry):
         return self._frame
 
     @frame.setter
-    def frame(self, frame: Frame | None) -> None:
+    def frame(self, frame: Union[Frame, None]) -> None:
         if frame is None:
             self._frame = None
-        else:
+        elif isinstance(frame, Frame):
             self._frame = frame.copy(cls=Frame)
+        else:
+            raise TypeError(f"The frame of a surface should be a Frame or None, not {type(frame).__name__}.")
 
     @property
     def transformation(self) -> Transformation:
@@ -247,7 +256,7 @@ class Surface(Geometry):
         faces = self._compute_faces(nu, nv)
         return PolygonalSurface(vertices, faces)
 
-    def to_tessellation(self, *, nu: int = 64, nv: int = 64, quad_diagonal: QuadDiagonal | None = None) -> "Tessellation":
+    def to_tessellation(self, *, nu: int = 64, nv: int = 64, quad_diagonal: Union[QuadDiagonal, None] = None) -> "Tessellation":
         """Triangulate the surface's structured polygonal grid.
 
         Parameters
@@ -266,11 +275,26 @@ class Surface(Geometry):
             The ephemeral indexed triangular representation, including
             analytic normals and normalized UV coordinates.
 
+        Notes
+        -----
+        Grid cells that touch a pole or apex, such as those of a sphere or a
+        cone, collapse to triangles. They keep the shared grid vertices, so
+        normals and UV coordinates remain aligned with the vertices.
+
         """
         from compas.geometry import Tessellation
 
         nu, nv, domain_u, domain_v = self._discretization_parameters(nu, nv)
-        triangulation = self.to_polygonal_surface(nu=nu, nv=nv).triangulated(quad_diagonal=quad_diagonal)
+        polygonal = self.to_polygonal_surface(nu=nu, nv=nv)
+        vertices = polygonal.vertices
+        triangles = []
+        for face in polygonal.faces:
+            # Cells at a pole or apex have a collapsed boundary edge.
+            # Drop the repeated corner, and omit fully collapsed cells.
+            corners = [a for a, b in zip(face, face[1:] + face[:1]) if not TOL.is_zero(distance_point_point(vertices[a], vertices[b]))]
+            if len(corners) >= 3:
+                local = triangulate_polygon([vertices[index] for index in corners], quad_diagonal=quad_diagonal or "shortest")
+                triangles.extend([[corners[index] for index in triangle] for triangle in local])
         parameters = list(
             product(
                 linspace(domain_u[0], domain_u[1], nu + 1),
@@ -280,8 +304,8 @@ class Surface(Geometry):
         normals = [self.normal_at(u, v) for u, v in parameters]
         texture_coordinates = [[i / nu, j / nv] for i, j in product(range(nu + 1), range(nv + 1))]
         return Tessellation(
-            triangulation.vertices,
-            triangulation.triangles,
+            vertices,
+            triangles,
             vertex_normals=normals,
             texture_coordinates=texture_coordinates,
         )
@@ -483,20 +507,20 @@ class Surface(Geometry):
         raise NotImplementedError
 
     @overload
-    def closest_point(self, point: PointLike, return_parameters: Literal[False] = False) -> Point | None: ...
+    def closest_point(self, point: PointLike, return_parameters: Literal[False] = False) -> Union[Point, None]: ...
 
     @overload
     def closest_point(
         self,
         point: PointLike,
         return_parameters: Literal[True],
-    ) -> tuple[Point, tuple[float, float]] | None: ...
+    ) -> Union[tuple[Point, tuple[float, float]], None]: ...
 
     def closest_point(
         self,
         point: PointLike,
         return_parameters: bool = False,
-    ) -> Point | tuple[Point, tuple[float, float]] | None:
+    ) -> Union[Point, tuple[Point, tuple[float, float]], None]:
         """Compute the closest point on the surface to a given point.
 
         Parameters

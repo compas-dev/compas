@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
+from typing import Union
 
 from ..types import Face
 
@@ -7,7 +8,7 @@ if TYPE_CHECKING:
     from ..mesh import Mesh
 
 
-def mesh_merge_faces(mesh: "Mesh", faces: Sequence[Face]) -> Face | None:
+def mesh_merge_faces(mesh: "Mesh", faces: Sequence[Face]) -> Union[Face, None]:
     """Merge two faces of a mesh over their shared edge.
 
     Parameters

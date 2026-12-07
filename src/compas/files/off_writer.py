@@ -10,15 +10,18 @@ from target writing, following the XML API.
 from os import PathLike
 from typing import BinaryIO
 from typing import TextIO
+from typing import Union
+
+from typing_extensions import TypeAlias
 
 from compas import _iotools
 
 from .off_document import OFFDocument
 
-OFFTarget = str | PathLike[str] | TextIO | BinaryIO
+OFFTarget: TypeAlias = Union[str, PathLike[str], TextIO, BinaryIO]
 
 
-def _precision_digits(precision: int | str | None) -> int | None:
+def _precision_digits(precision: Union[int, str, None]) -> Union[int, None]:
     if precision is None:
         return None
     if isinstance(precision, int):
@@ -26,14 +29,14 @@ def _precision_digits(precision: int | str | None) -> int | None:
     return int(precision.rstrip("f"))
 
 
-def _number(value: float, precision: int | None) -> str:
+def _number(value: float, precision: Union[int, None]) -> str:
     if precision is None:
         return str(float(value))
     number = f"{value:.{precision}f}".rstrip("0").rstrip(".")
     return "0" if number in ("", "-0") else number
 
 
-def _lines(document: OFFDocument, precision: int | None) -> list[str]:
+def _lines(document: OFFDocument, precision: Union[int, None]) -> list[str]:
     lines = ["OFF"]
     lines.extend(f"# {comment}" for comment in document.comments)
     lines.append(f"{len(document.vertices)} {len(document.faces)} {document.edge_count}")
@@ -48,7 +51,7 @@ class OFFWriter:
     def __init__(
         self,
         target: OFFTarget,
-        precision: int | str | None = None,
+        precision: Union[int, str, None] = None,
         encoding: str = "utf-8",
     ) -> None:
         self.target = target

@@ -9,13 +9,16 @@ from os import PathLike
 from typing import BinaryIO
 from typing import Literal
 from typing import TextIO
+from typing import Union
 from typing import cast
 from typing import overload
 from urllib.request import urlopen
 
-type IOStream = TextIO | BinaryIO
-type IOSource = str | PathLike[str] | IOStream
-type IOTarget = str | PathLike[str] | IOStream
+from typing_extensions import TypeAlias
+
+IOStream: TypeAlias = Union[TextIO, BinaryIO]
+IOSource: TypeAlias = Union[str, PathLike[str], IOStream]
+IOTarget: TypeAlias = Union[str, PathLike[str], IOStream]
 
 
 def read_bytes(source: IOSource, encoding: str = "utf-8") -> bytes:
@@ -69,23 +72,23 @@ def open_file(file_or_filename: BinaryIO, mode: str = "r") -> AbstractContextMan
 
 @overload
 def open_file(
-    file_or_filename: str | PathLike[str],
+    file_or_filename: Union[str, PathLike[str]],
     mode: Literal["w", "wt", "a", "at", "x", "xt"],
 ) -> AbstractContextManager[TextIO]: ...
 
 
 @overload
 def open_file(
-    file_or_filename: str | PathLike[str],
+    file_or_filename: Union[str, PathLike[str]],
     mode: Literal["rb", "wb", "ab", "xb"],
 ) -> AbstractContextManager[BinaryIO]: ...
 
 
 @overload
-def open_file(file_or_filename: str | PathLike[str], mode: str = "r") -> AbstractContextManager[IOStream]: ...
+def open_file(file_or_filename: Union[str, PathLike[str]], mode: str = "r") -> AbstractContextManager[IOStream]: ...
 
 
-def open_file(file_or_filename: IOSource | IOTarget, mode: str = "r") -> AbstractContextManager[IOStream]:
+def open_file(file_or_filename: Union[IOSource, IOTarget], mode: str = "r") -> AbstractContextManager[IOStream]:
     """Open a path or URL, or provide a context for an existing stream.
 
     Paths are opened with the requested mode. HTTP URLs are read into a binary
@@ -117,7 +120,7 @@ def open_file(file_or_filename: IOSource | IOTarget, mode: str = "r") -> Abstrac
             raise ValueError("URLs can only be opened in read mode.")
         with urlopen(file_or_filename) as response:
             return closing(io.BytesIO(response.read()))
-    path = cast(str | PathLike[str], file_or_filename)
+    path = cast(Union[str, PathLike[str]], file_or_filename)
     return cast(AbstractContextManager[IOStream], open(path, mode=mode))
 
 
@@ -129,7 +132,7 @@ def iter_file(file: TextIO, size: int = 65536) -> Iterator[str]: ...
 def iter_file(file: BinaryIO, size: int = 65536) -> Iterator[bytes]: ...
 
 
-def iter_file(file: IOStream, size: int = 65536) -> Iterator[str | bytes]:
+def iter_file(file: IOStream, size: int = 65536) -> Iterator[Union[str, bytes]]:
     """Iterate over a stream in chunks until EOF.
 
     Parameters

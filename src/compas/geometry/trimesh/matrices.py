@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import Literal
+from typing import Union
 from typing import overload
 
 from compas.linalg.vectors import cross_vectors
@@ -104,11 +105,11 @@ def trimesh_edge_cotangents(mesh: "Mesh", edge: "Edge") -> tuple[RealInput, Real
 
 
 @overload
-def trimesh_cotangent_laplacian_matrix(mesh: "Mesh", rtype: Literal["csr"] = "csr") -> "csr_matrix | csr_array": ...
+def trimesh_cotangent_laplacian_matrix(mesh: "Mesh", rtype: Literal["csr"] = "csr") -> "Union[csr_matrix, csr_array]": ...
 
 
 @overload
-def trimesh_cotangent_laplacian_matrix(mesh: "Mesh", rtype: Literal["csc"]) -> "csc_matrix | csc_array": ...
+def trimesh_cotangent_laplacian_matrix(mesh: "Mesh", rtype: Literal["csc"]) -> "Union[csc_matrix, csc_array]": ...
 
 
 @overload
@@ -122,12 +123,12 @@ def trimesh_cotangent_laplacian_matrix(mesh: "Mesh", rtype: Literal["list"]) -> 
 @overload
 def trimesh_cotangent_laplacian_matrix(
     mesh: "Mesh", rtype: str
-) -> "coo_matrix | coo_array | csc_matrix | csc_array | csr_matrix | csr_array | NDArray[Any] | list[list[float]]": ...
+) -> "Union[coo_matrix, coo_array, csc_matrix, csc_array, csr_matrix, csr_array, NDArray[Any], list[list[float]]]": ...
 
 
 def trimesh_cotangent_laplacian_matrix(
     mesh: "Mesh", rtype: str = "csr"
-) -> "coo_matrix | coo_array | csc_matrix | csc_array | csr_matrix | csr_array | NDArray[Any] | list[list[float]]":
+) -> "Union[coo_matrix, coo_array, csc_matrix, csc_array, csr_matrix, csr_array, NDArray[Any], list[list[float]]]":
     r"""Construct the cotangent Laplacian matrix of a triangle mesh.
 
     Parameters

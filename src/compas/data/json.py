@@ -3,7 +3,10 @@ import zipfile
 from typing import Any
 from typing import BinaryIO
 from typing import TextIO
+from typing import Union
 from typing import cast
+
+from typing_extensions import TypeAlias
 
 from compas import _iotools
 from compas.data import DataDecoder
@@ -11,8 +14,8 @@ from compas.data import DataEncoder
 from compas.typing import FilePath
 
 _JSON_CONTENT_FILENAME = "content.json"
-JSONFile = FilePath | TextIO
-ZipFile = FilePath | BinaryIO
+JSONFile: TypeAlias = Union[FilePath, TextIO]
+ZipFile: TypeAlias = Union[FilePath, BinaryIO]
 
 
 def json_dump(data: Any, fp: JSONFile, pretty: bool = False, compact: bool = False, minimal: bool = False) -> None:

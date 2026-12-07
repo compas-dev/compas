@@ -1,6 +1,8 @@
 """Static consumer coverage for an installed COMPAS wheel."""
 
-from typing import assert_type
+from typing import Union
+
+from typing_extensions import assert_type
 
 import numpy as np
 
@@ -79,7 +81,7 @@ custom_sceneobject = CustomSceneObject()
 custom_update: SceneAttributeUpdate[CustomSceneObject] = update_sceneobject
 
 
-def check_curve_polyline(curve: Arc | Bezier | Circle | Ellipse | Hyperbola | LineCurve | NurbsCurve | Parabola) -> None:
+def check_curve_polyline(curve: Union[Arc, Bezier, Circle, Ellipse, Hyperbola, LineCurve, NurbsCurve, Parabola]) -> None:
     assert_type(curve.to_polyline(8, (0.25, 0.75)), Polyline)
     assert_type(curve.to_polyline(n=8, domain=(0.75, 0.25)), Polyline)
 

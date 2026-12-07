@@ -9,7 +9,9 @@ from collections.abc import Sequence
 from copy import deepcopy
 from typing import TYPE_CHECKING
 from typing import Any
-from typing import Self
+from typing import Union
+
+from typing_extensions import Self
 
 from compas.data import Data
 from compas.data import json_dumps
@@ -99,8 +101,8 @@ class HashNode(Data):
         self._is_value = value is not _MISSING
         self._value = None if value is _MISSING else deepcopy(value)
         self._children = tuple(children)
-        self._parent: HashNode | None = None
-        self._signature: str | None = None
+        self._parent: Union[HashNode, None] = None
+        self._signature: Union[str, None] = None
 
         if self.is_value and self.children:
             raise ValueError("A value node cannot have children.")
@@ -127,7 +129,7 @@ class HashNode(Data):
     # =============================================================================
 
     @property
-    def parent(self) -> "HashNode | None":
+    def parent(self) -> "Union[HashNode, None]":
         return self._parent
 
     @property
@@ -306,8 +308,8 @@ class HashTree(Data):
 
     def __init__(
         self,
-        root: HashNode | None = None,
-        name: str | None = None,
+        root: Union[HashNode, None] = None,
+        name: Union[str, None] = None,
         **kwargs: Any,
     ) -> None:
         super().__init__(name=name)
@@ -326,7 +328,7 @@ class HashTree(Data):
     # =============================================================================
 
     @property
-    def root(self) -> HashNode | None:
+    def root(self) -> Union[HashNode, None]:
         return self._root
 
     @property
@@ -477,7 +479,7 @@ class HashTree(Data):
         for item in diff["modified"]:
             print(item)
 
-    def get_hierarchy_string(self, max_depth: int | None = None) -> str:
+    def get_hierarchy_string(self, max_depth: Union[int, None] = None) -> str:
         """Return a string representation of the hash tree hierarchy."""
         hierarchy = []
 
@@ -505,7 +507,7 @@ class HashTree(Data):
 
     def to_graph(
         self,
-        key_mapper: Callable[[HashNode], Hashable] | None = None,
+        key_mapper: Union[Callable[[HashNode], Hashable], None] = None,
     ) -> "Graph":
         """Convert the hash tree to a graph."""
         from compas.datastructures import Graph

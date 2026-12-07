@@ -376,7 +376,10 @@ separate local frame stored alongside `transformation`.
 Visualisation packages register `draw` and `clear` operations for stable scene
 object and annotation-entry types. Selecting another context changes operation
 lookup; it never replaces durable scene state or changes its Python types.
-Users can select a registered context explicitly:
+`Scene()` uses the running context. When several contexts are registered in
+one process, as Rhino and Grasshopper are, each visualisation package tells
+which one is running through `register_scene_context_detector`. Users can also
+select a registered context explicitly:
 
 ```pycon
 >>> scene = Scene(context="MyContextName")

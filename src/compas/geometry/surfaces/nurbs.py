@@ -3,6 +3,7 @@ from math import isfinite
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import Literal
+from typing import Union
 from typing import overload
 
 from compas.geometry import Point
@@ -127,7 +128,7 @@ class NurbsSurface(Surface):
             data["is_periodic_v"],
         )
 
-    def __init__(self, native_surface: Any = None, name: str | None = None) -> None:
+    def __init__(self, native_surface: Any = None, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._native_surface = native_surface
 
@@ -353,8 +354,8 @@ class NurbsSurface(Surface):
         cls,
         curve1: "NurbsCurve",
         curve2: "NurbsCurve",
-        curve3: "NurbsCurve | None" = None,
-        curve4: "NurbsCurve | None" = None,
+        curve3: "Union[NurbsCurve, None]" = None,
+        curve4: "Union[NurbsCurve, None]" = None,
         style: Literal["stretch", "coons", "curved"] = "stretch",
     ) -> "NurbsSurface":
         """Construct a NURBS surface from the infill between two, three or four contiguous NURBS curves.
@@ -656,15 +657,15 @@ class NurbsSurface(Surface):
         """
         surface_transform(self, transformation)
 
-    def isocurve_u(self, u: float) -> "Curve | Line":
+    def isocurve_u(self, u: float) -> "Union[Curve, Line]":
         """Compute the isoparametric curve at a U parameter."""
         return surface_isocurve_u(self, u)
 
-    def isocurve_v(self, v: float) -> "Curve | Line":
+    def isocurve_v(self, v: float) -> "Union[Curve, Line]":
         """Compute the isoparametric curve at a V parameter."""
         return surface_isocurve_v(self, v)
 
-    def boundary(self) -> "list[Curve | Line]":
+    def boundary(self) -> "list[Union[Curve, Line]]":
         """Compute the oriented boundary curves."""
         return surface_boundary(self)
 
@@ -681,20 +682,20 @@ class NurbsSurface(Surface):
         return surface_frame_at(self, u, v)
 
     @overload
-    def closest_point(self, point: PointLike, return_parameters: Literal[False] = False) -> Point | None: ...
+    def closest_point(self, point: PointLike, return_parameters: Literal[False] = False) -> Union[Point, None]: ...
 
     @overload
     def closest_point(
         self,
         point: PointLike,
         return_parameters: Literal[True],
-    ) -> tuple[Point, tuple[float, float]] | None: ...
+    ) -> Union[tuple[Point, tuple[float, float]], None]: ...
 
     def closest_point(
         self,
         point: PointLike,
         return_parameters: bool = False,
-    ) -> Point | tuple[Point, tuple[float, float]] | None:
+    ) -> Union[Point, tuple[Point, tuple[float, float]], None]:
         """Compute the closest point on the surface."""
         return surface_closest_point(self, point, return_parameters=return_parameters)
 

@@ -1,6 +1,7 @@
 from typing import Any
-from typing import Self
 from uuid import UUID
+
+from typing_extensions import Self
 
 from compas.datastructures import TreeNode
 

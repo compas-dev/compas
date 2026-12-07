@@ -37,18 +37,20 @@ from contextlib import contextmanager
 from decimal import Decimal
 from itertools import zip_longest
 from typing import Any
-from typing import Self
-from typing import TypeGuard
+from typing import Union
 from typing import cast
 
 import numpy as np
+from typing_extensions import Self
+from typing_extensions import TypeAlias
+from typing_extensions import TypeGuard
 
 from compas.data import Data
 from compas.typing import PointLike
 from compas.typing import RealInput
 
-type ToleranceValue = str | float | int
-type NestedNumbers = Iterable[RealInput | NestedNumbers]
+ToleranceValue: TypeAlias = Union[str, float, int]
+NestedNumbers: TypeAlias = Iterable[Union[RealInput, "NestedNumbers"]]
 
 
 def _is_nested_numbers(value: object) -> TypeGuard[NestedNumbers]:
@@ -202,24 +204,24 @@ class Tolerance(Data):
     def __init__(
         self,
         unit: str = "M",
-        absolute: float | None = None,
-        relative: float | None = None,
-        angular: float | None = None,
-        approximation: float | None = None,
-        precision: int | None = None,
-        lineardeflection: float | None = None,
-        angulardeflection: float | None = None,
-        name: str | None = None,
+        absolute: Union[float, None] = None,
+        relative: Union[float, None] = None,
+        angular: Union[float, None] = None,
+        approximation: Union[float, None] = None,
+        precision: Union[int, None] = None,
+        lineardeflection: Union[float, None] = None,
+        angulardeflection: Union[float, None] = None,
+        name: Union[str, None] = None,
     ) -> None:
         super().__init__(name=name)
-        self._unit: str | None = None
-        self._absolute: float | None = None
-        self._relative: float | None = None
-        self._angular: float | None = None
-        self._approximation: float | None = None
-        self._precision: int | None = None
-        self._lineardeflection: float | None = None
-        self._angulardeflection: float | None = None
+        self._unit: Union[str, None] = None
+        self._absolute: Union[float, None] = None
+        self._relative: Union[float, None] = None
+        self._angular: Union[float, None] = None
+        self._approximation: Union[float, None] = None
+        self._precision: Union[int, None] = None
+        self._lineardeflection: Union[float, None] = None
+        self._angulardeflection: Union[float, None] = None
 
         if unit is not None:
             self.unit = unit
@@ -375,14 +377,14 @@ class Tolerance(Data):
 
     def update(
         self,
-        unit: str | None = None,
-        absolute: float | None = None,
-        relative: float | None = None,
-        angular: float | None = None,
-        approximation: float | None = None,
-        precision: int | None = None,
-        lineardeflection: float | None = None,
-        angulardeflection: float | None = None,
+        unit: Union[str, None] = None,
+        absolute: Union[float, None] = None,
+        relative: Union[float, None] = None,
+        angular: Union[float, None] = None,
+        approximation: Union[float, None] = None,
+        precision: Union[int, None] = None,
+        lineardeflection: Union[float, None] = None,
+        angulardeflection: Union[float, None] = None,
     ) -> None:
         """Update tolerance settings.
 
@@ -439,14 +441,14 @@ class Tolerance(Data):
     @contextmanager
     def temporary(
         self,
-        unit: str | None = None,
-        absolute: float | None = None,
-        relative: float | None = None,
-        angular: float | None = None,
-        approximation: float | None = None,
-        precision: int | None = None,
-        lineardeflection: float | None = None,
-        angulardeflection: float | None = None,
+        unit: Union[str, None] = None,
+        absolute: Union[float, None] = None,
+        relative: Union[float, None] = None,
+        angular: Union[float, None] = None,
+        approximation: Union[float, None] = None,
+        precision: Union[int, None] = None,
+        lineardeflection: Union[float, None] = None,
+        angulardeflection: Union[float, None] = None,
     ) -> Iterator[Self]:
         """Context manager for temporarily changing tolerance settings.
 
@@ -554,7 +556,7 @@ class Tolerance(Data):
         """
         return rtol * abs(truevalue) + atol
 
-    def compare(self, a: RealInput, b: RealInput, rtol: float, atol: float) -> bool | np.bool_:
+    def compare(self, a: RealInput, b: RealInput, rtol: float, atol: float) -> Union[bool, np.bool_]:
         """Compare two values.
 
         Parameters
@@ -590,7 +592,7 @@ class Tolerance(Data):
         """
         return abs(a - b) <= self.tolerance(b, rtol, atol)
 
-    def is_zero(self, a: RealInput, tol: float | None = None) -> bool | np.bool_:
+    def is_zero(self, a: RealInput, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Check if a value is close enough to zero to be considered zero.
 
         Parameters
@@ -619,7 +621,7 @@ class Tolerance(Data):
         tol = self.absolute if tol is None else tol
         return abs(a) <= tol
 
-    def is_positive(self, a: RealInput, tol: float | None = None) -> bool | np.bool_:
+    def is_positive(self, a: RealInput, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Check if a value can be considered a strictly positive number.
 
         Parameters
@@ -648,7 +650,7 @@ class Tolerance(Data):
         tol = self.absolute if tol is None else tol
         return a > tol
 
-    def is_negative(self, a: RealInput, tol: float | None = None) -> bool | np.bool_:
+    def is_negative(self, a: RealInput, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Check if a value can be considered a strictly negative number.
 
         Parameters
@@ -677,7 +679,7 @@ class Tolerance(Data):
         tol = self.absolute if tol is None else tol
         return a < -tol
 
-    def is_between(self, value: RealInput, minval: RealInput, maxval: RealInput, atol: float | None = None) -> bool | np.bool_:
+    def is_between(self, value: RealInput, minval: RealInput, maxval: RealInput, atol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Check if a value is between two other values.
 
         Parameters
@@ -710,7 +712,7 @@ class Tolerance(Data):
         atol = self.absolute if atol is None else atol
         return minval - atol <= value <= maxval + atol
 
-    def is_close(self, a: RealInput, b: RealInput, rtol: float | None = None, atol: float | None = None) -> bool | np.bool_:
+    def is_close(self, a: RealInput, b: RealInput, rtol: Union[float, None] = None, atol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Check if two values are close enough to be considered equal.
 
         Parameters
@@ -764,7 +766,7 @@ class Tolerance(Data):
         atol = self.absolute if atol is None else atol
         return self.compare(a, b, rtol, atol)
 
-    def is_allclose(self, A: NestedNumbers, B: NestedNumbers, rtol: float | None = None, atol: float | None = None) -> bool:
+    def is_allclose(self, A: NestedNumbers, B: NestedNumbers, rtol: Union[float, None] = None, atol: Union[float, None] = None) -> bool:
         """Check if two possibly nested iterables are element-wise close.
 
         Parameters
@@ -816,7 +818,7 @@ class Tolerance(Data):
                 return False
         return True
 
-    def is_angle_zero(self, a: float, tol: float | None = None) -> bool:
+    def is_angle_zero(self, a: float, tol: Union[float, None] = None) -> bool:
         """Check if an angle is close enough to zero to be considered zero.
 
         Parameters
@@ -845,7 +847,7 @@ class Tolerance(Data):
         tol = self.angular if tol is None else tol
         return abs(a) <= tol
 
-    def is_angles_close(self, a: float, b: float, tol: float | None = None) -> bool:
+    def is_angles_close(self, a: float, b: float, tol: Union[float, None] = None) -> bool:
         """Check if two angles are close enough to be considered equal.
 
         Parameters
@@ -876,7 +878,7 @@ class Tolerance(Data):
         tol = self.angular if tol is None else tol
         return abs(a - b) <= tol
 
-    def geometric_key(self, xyz: PointLike, precision: int | None = None, sanitize: bool = True) -> str:
+    def geometric_key(self, xyz: PointLike, precision: Union[int, None] = None, sanitize: bool = True) -> str:
         """Compute the geometric key of a point.
 
         Parameters
@@ -952,7 +954,7 @@ class Tolerance(Data):
 
         return "{0:.{3}f},{1:.{3}f},{2:.{3}f}".format(x, y, z, precision)
 
-    def geometric_key_xy(self, xy: PointLike, precision: int | None = None, sanitize: bool = True) -> str:
+    def geometric_key_xy(self, xy: PointLike, precision: Union[int, None] = None, sanitize: bool = True) -> str:
         """Compute the geometric key of a point in the XY plane.
 
         Parameters
@@ -1027,7 +1029,7 @@ class Tolerance(Data):
 
         return "{0:.{2}f},{1:.{2}f}".format(x, y, precision)
 
-    def format_number(self, number: RealInput, precision: int | None = None) -> str:
+    def format_number(self, number: RealInput, precision: Union[int, None] = None) -> str:
         """Format a number as a string.
 
         Parameters
@@ -1074,7 +1076,7 @@ class Tolerance(Data):
 
         return "{0:.{1}f}".format(number, precision)
 
-    def precision_from_tolerance(self, tol: float | None = None) -> int:
+    def precision_from_tolerance(self, tol: Union[float, None] = None) -> int:
         """Compute decimal precision from a positive sub-unit tolerance.
 
         Parameters

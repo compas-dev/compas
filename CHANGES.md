@@ -13,7 +13,7 @@
 
 ## Tolerance
 
-- Modernized `Tolerance` with Python 3.12 annotations and MkDocs-compatible
+- Modernized `Tolerance` with type annotations and MkDocs-compatible
   documentation, including its public properties and context manager.
 - Explicit zero tolerance values now remain valid settings and overrides;
   omitted values alone fall back to the configured defaults.
@@ -136,7 +136,7 @@
 - Aligned `Rotation.from_euler_angles` with the base constructor contract,
   including its optional rotation point, and now use the shared `Data.copy`
   implementation for transformation copies.
-- Added complete Python 3.12 annotations and MkDocs-compatible docstrings to
+- Added complete type annotations and MkDocs-compatible docstrings to
   the transformation classes, including subclass-preserving factory return
   types and documented computed properties.
 - Replaced mutable rotation-point defaults with immutable coordinate tuples,
@@ -203,17 +203,31 @@
   user guide to Markdown, generated API reference pages with mkdocstrings, and
   consolidated images, JavaScript, and runnable example sources under
   `docs/assets`.
-- Raised the minimum Python version to 3.12 and migrated annotations to built-in
-  generics and PEP 604 unions. Removed the remaining Python 2 and IronPython
-  flags, branches, filesystem fallbacks, test skips, and .NET exception shim,
-  and replaced legacy explicit-class `super()` calls with zero-argument
-  `super()`.
+- Raised the minimum Python version to 3.9 and migrated annotations to built-in
+  generics, `typing.Union`, and `TypeAlias` declarations. Newer typing
+  features such as `Self`, `TypeAlias`, `ParamSpec`, and `TypeGuard` are
+  imported from `typing_extensions`. Removed the remaining Python 2 and
+  IronPython flags, branches, filesystem fallbacks, test skips, and .NET
+  exception shim, and replaced legacy explicit-class `super()` calls with
+  zero-argument `super()`.
+- Kept the core package on Python 3.9 and newer because Rhino 8 and
+  Grasshopper embed CPython 3.9 and Blender 4.2 to 5.0 embed CPython 3.11.
+  The migration initially targeted Python 3.12 and PEP 604 unions, PEP 695
+  type parameters, and `type` statements; these were converted back to
+  3.9-compatible syntax. See decision 001 of the compas_framework
+  typing-alignment initiative. Other COMPAS 3 packages may require a newer
+  Python version.
+- Plugin discovery uses the `importlib_metadata` backport on Python 3.9 for
+  entry-point group selection.
+- Pyright checks the core package against Python 3.9. The static typing
+  fixtures run only on Python 3.10 and newer, because the NumPy type stubs
+  available for Python 3.9 do not satisfy them.
 
 ## Colors
 
-- Modernized `Color`, `ColorDict`, and `ColorMap` for Python 3.12 with
-  subclass-preserving constructors, explicit input and mapping types, and
-  MkDocs-compatible documentation.
+- Modernized `Color`, `ColorDict`, and `ColorMap` with subclass-preserving
+  constructors, explicit input and mapping types, and MkDocs-compatible
+  documentation.
 - Consolidated color coercion for `Color` objects, RGB1 and RGB255 sequences,
   hexadecimal strings, CSS color names, and `None`. Invalid component counts
   now raise `ColorError` instead of being accepted ambiguously.
@@ -271,7 +285,7 @@
 
 ## Geometry offsets
 
-- Added Python 3.12 annotations and MkDocs-compatible documentation throughout
+- Added type annotations and MkDocs-compatible documentation throughout
   the line, polygon, and polyline offset utilities. Replaced mutable normal
   defaults with immutable coordinate tuples and corrected the documented
   distance parameter and polygon closure behavior.
@@ -343,7 +357,7 @@
 
 ## Quaternion
 
-- Modernized `Quaternion` with Python 3.12 annotations and MkDocs-compatible
+- Modernized `Quaternion` with type annotations and MkDocs-compatible
   documentation for its construction, properties, operators, and methods.
 - Preserved subclasses across multiplication, alternative constructors,
   unitization, canonization, conjugation, and spherical interpolation.
@@ -433,7 +447,7 @@
   `bbox_numpy` module, added the canonical `oriented_bounding_box_xy()` entry
   point, and made NumPy and SciPy imports local to numerical calls. Internal
   minimum-box helpers are now private.
-- Added Python 3.12 annotations and MkDocs-compatible documentation to the raw
+- Added type annotations and MkDocs-compatible documentation to the raw
   bounding-box functions, including precise overloads for the private helpers.
 - Standardized computed geometric measurements as methods. `area()`,
   `volume()`, and `centroid()` now use the same call syntax across geometry,
@@ -445,7 +459,7 @@
 
 ## Iteration utilities
 
-- Added Python 3.12 generic annotations and MkDocs-compatible documentation to
+- Added generic type annotations and MkDocs-compatible documentation to
   the iteration utilities. `iterable_like` now uses overloads so callers that
   provide a fill value get a non-optional iterator result.
 - Removed the obsolete Python 2 `izip_longest` fallback and commented-out random
@@ -679,7 +693,7 @@
 - Added separated reader, container, parser, encoder, writer, resource,
   non-mutation, external-buffer, stream, JSON glTF, and GLB roundtrip tests.
 - Modernized the semantic document core (`GLTFDocument`, `GLTFScene`,
-  `GLTFNode`, `GLTFMesh`, and `GLTFChildren`) with Python 3.12 type
+  `GLTFNode`, `GLTFMesh`, and `GLTFChildren`) with type
   annotations and MkDocs-oriented docstrings, and removed the obsolete
   executable example embedded in `gltf_content.py`.
 - Added whole-document validation for scene, node, mesh, camera, and skin
@@ -742,7 +756,7 @@
 
 ### General
 
-- Modernized the geometry package for Python 3.12 with explicit annotations,
+- Modernized the geometry package with explicit annotations,
   subclass-preserving `Self` return types, overloads for argument-dependent
   results, modern `super()` calls, and MkDocs-compatible NumPy-style docstrings.
 - Removed the remaining IronPython, Python 2, and old-CPython compatibility
@@ -778,7 +792,7 @@
   its private-helper section.
 - Completed the repository-wide class-organization audit, removed residual
   empty sections, and standardized private-helper section names.
-- Rewrote `AGENTS.md` as a forward-looking guide for Python 3.12+, current
+- Rewrote `AGENTS.md` as a forward-looking guide for Python 3.9+, current
   typing and documentation conventions, class organization, geometry
   architecture, and validation. Removed migration history and obsolete
   compatibility-oriented instructions.
@@ -947,33 +961,32 @@
   can carry per-vertex normals, texture coordinates, and independent boundary
   polylines. All per-vertex attributes share one index domain, so seams are
   represented by duplicated vertices and the buffers map directly to common
-  mesh and GPU layouts. Shapes, surfaces, polygons, planar regions, polygonal
-  surfaces, and polyhedra now provide `to_tessellation()`. Direct `to_mesh()` and
+  mesh and GPU layouts. Shapes and surfaces provide `to_tessellation()`, with
+  per-call resolution keywords such as `nu` and `nv`. Polygons, planar regions,
+  polygonal surfaces, and polyhedra provide `triangulated()`, which returns a
+  `Tessellation` and accepts an optional triangulator. Direct `to_mesh()` and
   `to_polygonal_surface()` conversions preserve the polygonal topology of the
-  source conversion, whereas converting a `Tessellation` produces triangular
-  geometry. Shapes and surfaces expose their polygonal parametric
-  representation through cached `vertices`, `edges`, and `faces` properties,
-  with `points`, `lines`, and `polygons` as geometry-object views. Public
-  `compute_vertices()`, `compute_edges()`, and `compute_faces()` methods provide
-  uncached computation. Here, discretisation means resolution-dependent
-  sampling that retains the natural polygonal topology; tessellation means the
-  separate conversion to indexed triangles, with rendering attributes where
-  available. Resolution and geometric parameter changes invalidate the full
-  discretisation. Placement changes invalidate only world-space vertices:
-  shapes reuse cached local vertices and topology, and surfaces preserve their
-  cached topology. Triangles exist only in the result of `to_tessellation()` and
-  are not stored as a parallel shape or surface representation. Per-call
-  resolution overrides remain non-mutating, and results of
-  `to_vertices_and_faces()` cannot mutate cached topology. Surface tessellation
-  additionally generates aligned analytic normals, normalized UVs, and
-  consistently oriented triangles.
+  source, whereas `Tessellation.to_mesh()` and
+  `Tessellation.to_polygonal_surface()` produce triangular geometry. Shapes and
+  surfaces have no direct `to_mesh()`: use
+  `to_polygonal_surface().to_mesh()` for the polygonal grid or
+  `to_tessellation().to_mesh()` for triangles. Here, discretisation means
+  resolution-dependent sampling that retains the natural polygonal topology;
+  tessellation means the separate conversion to indexed triangles, with
+  rendering attributes where available. Shapes and surfaces store no
+  resolution and cache no discretisation: every conversion computes a new,
+  independent result, so resolution overrides never mutate the geometry and
+  changes to its parameters or placement need no invalidation. Surface
+  tessellation additionally generates aligned analytic normals, normalized
+  UVs, and consistently oriented triangles.
 - Renamed the NURBS surface defining-point grid from `points` to
   `control_points`. This leaves `Surface.points` consistently available for
   the sampled polygonal representation and makes the V-by-U NURBS contract
   explicit as `control_points[v][u]`.
 - Removed `Shape.to_polyhedron()`. `Polyhedron` is a validated closed solid, not
   the generic polygonal representation of a discretized shape. Use
-  `Shape.to_polygonal_surface()`, `Shape.to_tessellation()`, or `Shape.to_mesh()`.
+  `Shape.to_polygonal_surface()` or `Shape.to_tessellation()`, and convert
+  either result with `to_mesh()` when a `Mesh` is needed.
 - Modernized `Polygon` as the single-boundary counterpart to `PlanarRegion`.
   Its public API is typed, its documentation uses the MkDocs conventions,
   transforms invalidate derived lines and bounds, and ear-clipped conversion no
@@ -1025,7 +1038,7 @@
 
 - Added shared graph types for hashable node identifiers, edges, and attribute
   dictionaries.
-- Added Python 3.12 annotations throughout serialization,
+- Added type annotations throughout serialization,
   constructors, conversions, accessors, attributes, topology, geometry,
   transformations, matrices, duality, planarity, operations, and smoothing.
 - Added overloads for node and edge accessors and getter/setter attribute APIs,
@@ -1103,7 +1116,7 @@
 
 - Added shared mesh type aliases for vertices, faces, edges, attributes, and
   point coordinates in `mesh/types.py`.
-- Added Python 3.12 annotations throughout the `Mesh` class, mesh
+- Added type annotations throughout the `Mesh` class, mesh
   operations, Conway operators, duality, remeshing, slicing, smoothing, and
   subdivision.
 - Added overloads where return types depend on input options and used `Self` or
@@ -1229,7 +1242,7 @@
 
 - Added shared VolMesh types for vertices, edges, faces, halffaces, cells,
   attributes, coordinates, and cell topology.
-- Added Python 3.12 annotations throughout serialization,
+- Added type annotations throughout serialization,
   construction, accessors, attributes, topology, geometry, boundaries, and
   transformation.
 - Added overloads for accessors and attribute methods whose return type depends
@@ -1291,7 +1304,7 @@
 
 - Added shared CellNetwork types for vertices, edges, faces, cells, attributes,
   and point coordinates.
-- Added Python 3.12 annotations throughout serialization,
+- Added type annotations throughout serialization,
   construction, conversion, accessors, attributes, topology, boundaries, and
   geometry.
 - Added exhaustive overloads for accessors and attribute methods whose return

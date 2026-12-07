@@ -1,6 +1,8 @@
 from numbers import Integral
 from typing import TYPE_CHECKING
-from typing import Self
+from typing import Union
+
+from typing_extensions import Self
 
 from compas.geometry import Frame
 from compas.geometry import Geometry
@@ -42,9 +44,9 @@ class Shape(Geometry):
 
     """
 
-    def __init__(self, frame: Frame | None = None, name: str | None = None) -> None:
+    def __init__(self, frame: Union[Frame, None] = None, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
-        self._frame: Frame | None = None
+        self._frame: Union[Frame, None] = None
         self.frame = frame
 
     # =============================================================================
@@ -58,7 +60,8 @@ class Shape(Geometry):
         Notes
         -----
         Assigning a `Frame` creates an independent copy. Assigning `None`
-        resets the frame to world XY on the next access.
+        resets the frame to world XY on the next access. Assigning any other
+        value, including frame-like coordinate sequences, raises `TypeError`.
 
         """
         if self._frame is None:
@@ -66,11 +69,13 @@ class Shape(Geometry):
         return self._frame
 
     @frame.setter
-    def frame(self, frame: Frame | None) -> None:
+    def frame(self, frame: Union[Frame, None]) -> None:
         if frame is None:
             self._frame = None
-        else:
+        elif isinstance(frame, Frame):
             self._frame = frame.copy(cls=Frame)
+        else:
+            raise TypeError(f"The frame of a shape should be a Frame or None, not {type(frame).__name__}.")
 
     @property
     def transformation(self) -> Transformation:
@@ -112,7 +117,7 @@ class Shape(Geometry):
         """
         raise NotImplementedError
 
-    def to_tessellation(self, *, quad_diagonal: QuadDiagonal | None = None) -> "Tessellation":
+    def to_tessellation(self, *, quad_diagonal: Union[QuadDiagonal, None] = None) -> "Tessellation":
         """Convert the shape to its default indexed-triangle representation.
 
         Concrete shapes override this method with their producer-specific
@@ -191,7 +196,7 @@ class Shape(Geometry):
         """
         self.frame.transform(transformation)
 
-    def scale(self, x: float, y: float | None = None, z: float | None = None) -> None:
+    def scale(self, x: float, y: Union[float, None] = None, z: Union[float, None] = None) -> None:
         """Scale the shape.
 
         Scale transformations are applied to the parameters of a shape rahter than to its frame.
@@ -216,7 +221,7 @@ class Shape(Geometry):
         """
         raise NotImplementedError
 
-    def scaled(self, x: float, y: float | None = None, z: float | None = None) -> Self:
+    def scaled(self, x: float, y: Union[float, None] = None, z: Union[float, None] = None) -> Self:
         """Return a scaled copy of the shape.
 
         Parameters

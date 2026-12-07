@@ -2,8 +2,10 @@ from math import isclose
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import Literal
-from typing import Self
+from typing import Union
 from typing import overload
+
+from typing_extensions import Self
 
 from compas.geometry import Frame
 from compas.geometry import Line
@@ -61,7 +63,7 @@ class LineCurve(Curve):
     def __from_data__(cls, data: dict[str, Any]) -> Self:
         return cls(data["start"], data["end"])
 
-    def __init__(self, start: PointLike, end: PointLike, name: str | None = None) -> None:
+    def __init__(self, start: PointLike, end: PointLike, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._line = Line(start, end)
 
@@ -85,7 +87,7 @@ class LineCurve(Curve):
         return self._frame
 
     @frame.setter
-    def frame(self, frame: Frame | None) -> None:
+    def frame(self, frame: Union[Frame, None]) -> None:
         raise AttributeError("The frame of a LineCurve is read-only.")
 
     @property
@@ -194,7 +196,7 @@ class LineCurve(Curve):
         """
         return Line(self.start, self.end)
 
-    def to_polyline(self, n: int = 128, domain: tuple[float, float] | None = None) -> "Polyline":
+    def to_polyline(self, n: int = 128, domain: Union[tuple[float, float], None] = None) -> "Polyline":
         """Convert a linear curve to a polyline over an ordered interval in `[0, 1]`.
 
         Descending bounds reverse the sample order. Uniform parameter spacing
@@ -257,7 +259,7 @@ class LineCurve(Curve):
     @overload
     def closest_point(self, point: PointLike, return_parameter: Literal[True]) -> tuple[Point, float]: ...
 
-    def closest_point(self, point: PointLike, return_parameter: bool = False) -> Point | tuple[Point, float]:
+    def closest_point(self, point: PointLike, return_parameter: bool = False) -> Union[Point, tuple[Point, float]]:
         """Compute the closest point on the finite curve.
 
         Parameters
@@ -288,7 +290,7 @@ class LineCurve(Curve):
     @overload
     def divide_by_count(self, count: int, return_points: Literal[True]) -> tuple[list[float], list[Point]]: ...
 
-    def divide_by_count(self, count: int, return_points: bool = False) -> list[float] | tuple[list[float], list[Point]]:
+    def divide_by_count(self, count: int, return_points: bool = False) -> Union[list[float], tuple[list[float], list[Point]]]:
         """Compute parameters dividing the curve into equal-count segments."""
         if count < 1:
             raise ValueError("The number of segments should be at least one.")
@@ -303,7 +305,7 @@ class LineCurve(Curve):
     @overload
     def divide_by_length(self, length: float, return_points: Literal[True]) -> tuple[list[float], list[Point]]: ...
 
-    def divide_by_length(self, length: float, return_points: bool = False) -> list[float] | tuple[list[float], list[Point]]:
+    def divide_by_length(self, length: float, return_points: bool = False) -> Union[list[float], tuple[list[float], list[Point]]]:
         """Compute parameters separated by a specified distance."""
         if length <= 0.0:
             raise ValueError("The segment length should be positive.")

@@ -2,7 +2,9 @@ from collections.abc import Iterator
 from collections.abc import Sequence
 from math import sqrt
 from typing import TYPE_CHECKING
-from typing import Self
+from typing import Union
+
+from typing_extensions import Self
 
 from compas.geometry import Line
 from compas.geometry import Plane
@@ -211,7 +213,7 @@ class Polyhedron(Geometry):
     # Dunder methods
     # ==========================================================================
 
-    def __init__(self, vertices: PointsLike, faces: IndexGroupsLike, name: str | None = None) -> None:
+    def __init__(self, vertices: PointsLike, faces: IndexGroupsLike, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._boundary = PolygonalSurface(vertices, faces)
         self._volume = 0.0
@@ -234,7 +236,7 @@ class Polyhedron(Geometry):
     def __len__(self) -> int:
         return 2
 
-    def __getitem__(self, key: int) -> list[list[RealInput]] | list[list[int]]:
+    def __getitem__(self, key: int) -> Union[list[list[RealInput]], list[list[int]]]:
         if key == 0:
             return self.vertices
         elif key == 1:
@@ -242,7 +244,7 @@ class Polyhedron(Geometry):
         else:
             raise KeyError
 
-    def __iter__(self) -> Iterator[list[list[RealInput]] | list[list[int]]]:
+    def __iter__(self) -> Iterator[Union[list[list[RealInput]], list[list[int]]]]:
         return iter([self.vertices, self.faces])
 
     def __add__(self, other: "Polyhedron") -> Self:
@@ -498,7 +500,7 @@ class Polyhedron(Geometry):
     # Conversions
     # =============================================================================
 
-    def triangulated(self, triangulator: Triangulator | None = None) -> "Tessellation":
+    def triangulated(self, triangulator: Union[Triangulator, None] = None) -> "Tessellation":
         """Triangulate the boundary faces without modifying the polyhedron.
 
         Parameters

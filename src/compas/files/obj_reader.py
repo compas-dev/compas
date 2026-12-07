@@ -3,10 +3,13 @@
 from os import PathLike
 from typing import BinaryIO
 from typing import TextIO
+from typing import Union
+
+from typing_extensions import TypeAlias
 
 from compas import _iotools
 
-OBJSource = str | PathLike[str] | TextIO | BinaryIO
+OBJSource: TypeAlias = Union[str, PathLike[str], TextIO, BinaryIO]
 
 
 class OBJReader:

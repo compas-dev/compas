@@ -10,6 +10,7 @@ from math import sin
 from math import sqrt
 from math import tan
 from typing import SupportsFloat
+from typing import Union
 
 from compas.tolerance import TOL
 from compas.typing import FloatSequenceLike
@@ -216,11 +217,11 @@ def decompose_matrix(
 
 
 def compose_matrix(
-    scale: Sequence[float] | None = None,
-    shear: Sequence[float] | None = None,
-    angles: Sequence[float] | None = None,
-    translation: Sequence[float] | None = None,
-    perspective: Sequence[float] | None = None,
+    scale: Union[Sequence[float], None] = None,
+    shear: Union[Sequence[float], None] = None,
+    angles: Union[Sequence[float], None] = None,
+    translation: Union[Sequence[float], None] = None,
+    perspective: Union[Sequence[float], None] = None,
 ) -> list[list[RealInput]]:
     """Calculates a matrix from the components of scale, shear, euler_angles, translation and perspective.
 
@@ -416,7 +417,7 @@ def matrix_from_change_of_basis(frame_from: Sequence[Sequence[RealInput]], frame
     return multiply_matrices(matrix_inverse(T2), T1)
 
 
-def matrix_from_euler_angles(euler_angles: FloatSequenceLike | Sequence[SupportsFloat], static: bool = True, axes: str = "xyz") -> list[list[float]]:
+def matrix_from_euler_angles(euler_angles: Union[FloatSequenceLike, Sequence[SupportsFloat]], static: bool = True, axes: str = "xyz") -> list[list[float]]:
     """Calculates a rotation matrix from Euler angles.
 
     In 3D space any orientation can be achieved by composing three elemental
@@ -568,7 +569,7 @@ def euler_angles_from_matrix(M: Sequence[Sequence[RealInput]], static: bool = Tr
     return [ax, ay, az]
 
 
-def matrix_from_axis_and_angle(axis: VectorLike, angle: float, point: PointLike | None = None) -> list[list[RealInput]]:
+def matrix_from_axis_and_angle(axis: VectorLike, angle: float, point: Union[PointLike, None] = None) -> list[list[RealInput]]:
     """Calculates a rotation matrix from an rotation axis, an angle and an optional
     point of rotation.
 

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from typing import Any
 from typing import Literal
 from typing import Protocol
+from typing import Union
 
 from compas.plugins import PluginNotInstalledError
 from compas.plugins import pluggable
@@ -49,7 +50,7 @@ class _BrepTessellator(Protocol):
     ) -> "Tessellation": ...
 
 
-def _validate_brep_tessellation_control(value: object, name: str, *, maximum: float | None = None) -> float:
+def _validate_brep_tessellation_control(value: object, name: str, *, maximum: Union[float, None] = None) -> float:
     if not isinstance(value, Real) or isinstance(value, bool):
         raise TypeError(f"{name} should be a real number.")
     checked = float(value)
@@ -109,12 +110,12 @@ def from_cylinder(cylinder: "Cylinder") -> "Brep":
 
 
 @pluggable(category="brep-factories")
-def from_extrusion(curve: "Curve | Polyline", vector: "Vector", cap_ends: bool = True) -> "Brep":
+def from_extrusion(curve: "Union[Curve, Polyline]", vector: "Vector", cap_ends: bool = True) -> "Brep":
     raise PluginNotInstalledError
 
 
 @pluggable(category="brep-io")
-def from_iges(filename: str | PathLike[str]) -> "Brep":
+def from_iges(filename: Union[str, PathLike[str]]) -> "Brep":
     raise PluginNotInstalledError
 
 
@@ -159,12 +160,12 @@ def from_sphere(sphere: "Sphere") -> "Brep":
 
 
 @pluggable(category="brep-io")
-def from_step(filename: str | PathLike[str]) -> "Brep":
+def from_step(filename: Union[str, PathLike[str]]) -> "Brep":
     raise PluginNotInstalledError
 
 
 @pluggable(category="brep-factories")
-def from_sweep(profile: "BrepEdge | BrepFace", path: "BrepLoop", *args: Any, **kwargs: Any) -> "Brep":
+def from_sweep(profile: "Union[BrepEdge, BrepFace]", path: "BrepLoop", *args: Any, **kwargs: Any) -> "Brep":
     raise PluginNotInstalledError
 
 
@@ -174,17 +175,17 @@ def from_torus(torus: "Torus") -> "Brep":
 
 
 @pluggable(category="brep-operations")
-def from_boolean_difference(brep_a: "Brep | list[Brep]", brep_b: "Brep | list[Brep]") -> "Brep":
+def from_boolean_difference(brep_a: "Union[Brep, list[Brep]]", brep_b: "Union[Brep, list[Brep]]") -> "Brep":
     raise PluginNotInstalledError
 
 
 @pluggable(category="brep-operations")
-def from_boolean_intersection(brep_a: "Brep | list[Brep]", brep_b: "Brep | list[Brep]") -> "Brep":
+def from_boolean_intersection(brep_a: "Union[Brep, list[Brep]]", brep_b: "Union[Brep, list[Brep]]") -> "Brep":
     raise PluginNotInstalledError
 
 
 @pluggable(category="brep-operations")
-def from_boolean_union(brep_a: "Brep | list[Brep]", brep_b: "Brep | list[Brep]") -> "Brep":
+def from_boolean_union(brep_a: "Union[Brep, list[Brep]]", brep_b: "Union[Brep, list[Brep]]") -> "Brep":
     raise PluginNotInstalledError
 
 
@@ -329,7 +330,7 @@ def brep_volume(brep: "Brep") -> float:
 
 
 @pluggable(category="brep-operations")
-def brep_contains(brep: "Brep", object: "Point | Curve | Surface") -> bool:
+def brep_contains(brep: "Brep", object: "Union[Point, Curve, Surface]") -> bool:
     raise PluginNotInstalledError
 
 
@@ -350,7 +351,7 @@ def brep_to_tessellation(
 
 
 @pluggable(category="brep-operations")
-def brep_cap_planar_holes(brep: "Brep", tolerance: float | None = None) -> "Brep":
+def brep_cap_planar_holes(brep: "Brep", tolerance: Union[float, None] = None) -> "Brep":
     raise PluginNotInstalledError
 
 
@@ -375,7 +376,7 @@ def brep_cull_unused_vertices(brep: "Brep") -> "Brep":
 
 
 @pluggable(category="brep-operations")
-def brep_fillet(brep: "Brep", radius: float, exclude: Sequence["BrepEdge"] | None = None) -> "Brep":
+def brep_fillet(brep: "Brep", radius: float, exclude: Union[Sequence["BrepEdge"], None] = None) -> "Brep":
     raise PluginNotInstalledError
 
 
@@ -403,8 +404,8 @@ def brep_make_solid(brep: "Brep") -> "Brep":
 def brep_overlap(
     brep_a: "Brep",
     brep_b: "Brep",
-    linear_deflection: float | None = None,
-    angular_deflection: float | None = None,
+    linear_deflection: Union[float, None] = None,
+    angular_deflection: Union[float, None] = None,
     tolerance: float = 0.0,
     relative: bool = False,
 ) -> tuple[list["BrepFace"], list["BrepFace"]]:
@@ -417,7 +418,7 @@ def brep_sew(brep: "Brep") -> "Brep":
 
 
 @pluggable(category="brep-operations")
-def brep_slice(brep: "Brep", plane: "Plane | Frame") -> "Brep | None":
+def brep_slice(brep: "Brep", plane: "Union[Plane, Frame]") -> "Union[Brep, None]":
     raise PluginNotInstalledError
 
 
@@ -427,20 +428,20 @@ def brep_split(brep: "Brep", cutter: "Brep") -> list["Brep"]:
 
 
 @pluggable(category="brep-operations")
-def brep_trimmed(brep: "Brep", plane: "Plane | Frame") -> "Brep":
+def brep_trimmed(brep: "Brep", plane: "Union[Plane, Frame]") -> "Brep":
     raise PluginNotInstalledError
 
 
 @pluggable(category="brep-io")
-def brep_to_iges(brep: "Brep", filepath: str | PathLike[str]) -> bool:
+def brep_to_iges(brep: "Brep", filepath: Union[str, PathLike[str]]) -> bool:
     raise PluginNotInstalledError
 
 
 @pluggable(category="brep-io")
-def brep_to_step(brep: "Brep", filepath: str | PathLike[str]) -> None:
+def brep_to_step(brep: "Brep", filepath: Union[str, PathLike[str]]) -> None:
     raise PluginNotInstalledError
 
 
 @pluggable(category="brep-io")
-def brep_to_stl(brep: "Brep", filepath: str | PathLike[str]) -> bool:
+def brep_to_stl(brep: "Brep", filepath: Union[str, PathLike[str]]) -> bool:
     raise PluginNotInstalledError

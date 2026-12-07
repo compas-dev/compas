@@ -6,8 +6,10 @@ from math import sin
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import Literal
-from typing import Self
+from typing import Union
 from typing import overload
+
+from typing_extensions import Self
 
 from compas.geometry import Frame
 from compas.geometry import Plane
@@ -73,9 +75,9 @@ class Circle(Conic):
     def __from_data__(cls, data: dict[str, Any]) -> Self:
         return cls(radius=data["radius"], frame=Frame.__from_data__(data["frame"]))
 
-    def __init__(self, radius: RealInput, frame: Frame | None = None, name: str | None = None) -> None:
+    def __init__(self, radius: RealInput, frame: Union[Frame, None] = None, name: Union[str, None] = None) -> None:
         super().__init__(frame=frame, name=name)
-        self._radius: float | None = None
+        self._radius: Union[float, None] = None
         self.radius = radius
 
     def __repr__(self) -> str:
@@ -345,7 +347,7 @@ class Circle(Conic):
     # Conversions
     # =============================================================================
 
-    def to_polyline(self, n: int = 128, domain: tuple[float, float] | None = None) -> "Polyline":
+    def to_polyline(self, n: int = 128, domain: Union[tuple[float, float], None] = None) -> "Polyline":
         """Convert a circle to a polyline over an ordered interval in `[0, 1]`.
 
         The full domain needs at least three segments and repeats the first
@@ -490,7 +492,7 @@ class Circle(Conic):
     @overload
     def closest_point(self, point: PointLike, return_parameter: Literal[True]) -> tuple[Point, float]: ...
 
-    def closest_point(self, point: PointLike, return_parameter: bool = False) -> Point | tuple[Point, float]:
+    def closest_point(self, point: PointLike, return_parameter: bool = False) -> Union[Point, tuple[Point, float]]:
         """Compute the closest point on the circle to a given point.
 
         Parameters

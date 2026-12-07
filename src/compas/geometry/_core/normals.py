@@ -64,10 +64,11 @@ def normal_polygon(polygon: PointsLike, unitized: bool = True) -> list[RealInput
         ny += n[1] * 0.5
         nz += n[2] * 0.5
 
+    normal: list[RealInput] = [nx, ny, nz]
     if not unitized:
-        return [nx, ny, nz]
+        return normal
 
-    return normalize_vector([nx, ny, nz])
+    return normalize_vector(normal)
 
 
 def normal_triangle(triangle: PointsLike, unitized: bool = True) -> list[RealInput]:

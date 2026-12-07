@@ -1,6 +1,8 @@
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
-from typing import Self
+from typing import Union
+
+from typing_extensions import Self
 
 from compas.geometry import Geometry
 from compas.geometry import Polygon
@@ -72,9 +74,9 @@ class PlanarRegion(Geometry):
 
     def __init__(
         self,
-        outer: Polygon | PointsLike,
-        holes: Sequence[Polygon | PointsLike] | None = None,
-        name: str | None = None,
+        outer: Union[Polygon, PointsLike],
+        holes: Union[Sequence[Union[Polygon, PointsLike]], None] = None,
+        name: Union[str, None] = None,
     ) -> None:
         super().__init__(name=name)
         self._outer = self._copy_boundary(outer)
@@ -207,7 +209,7 @@ class PlanarRegion(Geometry):
     # =============================================================================
 
     @staticmethod
-    def _copy_boundary(boundary: Polygon | PointsLike) -> Polygon:
+    def _copy_boundary(boundary: Union[Polygon, PointsLike]) -> Polygon:
         points = boundary.points if isinstance(boundary, Polygon) else boundary
         return Polygon(points)
 

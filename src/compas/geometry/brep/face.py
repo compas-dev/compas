@@ -2,7 +2,9 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import Literal
-from typing import Self
+from typing import Union
+
+from typing_extensions import Self
 
 from compas.geometry import Polygon
 
@@ -94,7 +96,7 @@ class BrepFace(_BrepElement):
         raise NotImplementedError
 
     @property
-    def surface(self) -> "Surface | Plane | Cylinder | Cone | Sphere | Torus":
+    def surface(self) -> "Union[Surface, Plane, Cylinder, Cone, Sphere, Torus]":
         """The most specific supported geometry of the underlying surface."""
         raise NotImplementedError
 
@@ -293,8 +295,8 @@ class BrepFace(_BrepElement):
     def to_tessellation(
         self,
         *,
-        linear_deflection: float | None = None,
-        angular_deflection: float | None = None,
+        linear_deflection: Union[float, None] = None,
+        angular_deflection: Union[float, None] = None,
     ) -> "Tessellation":
         """Create a triangle tessellation respecting this face's trims.
 
@@ -381,13 +383,13 @@ class BrepFace(_BrepElement):
     def try_get_nurbssurface(
         self,
         precision: float = 1e-3,
-        continuity_u: int | None = None,
-        continuity_v: int | None = None,
+        continuity_u: Union[int, None] = None,
+        continuity_v: Union[int, None] = None,
         maxdegree_u: int = 5,
         maxdegree_v: int = 5,
         maxsegments_u: int = 1,
         maxsegments_v: int = 1,
-    ) -> "NurbsSurface | None":
+    ) -> "Union[NurbsSurface, None]":
         """Try to approximate the face surface with a NURBS surface.
 
         Parameters

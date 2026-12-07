@@ -2,6 +2,7 @@ from math import isfinite
 from numbers import Integral
 from numbers import Real
 from typing import TYPE_CHECKING
+from typing import Union
 
 from compas.plugins import pluggable
 from compas.tolerance import TOL
@@ -15,7 +16,7 @@ if TYPE_CHECKING:
 
 def _planar_coordinates(
     points: PointsLike,
-    frame: "Frame | None",
+    frame: "Union[Frame, None]",
     name: str,
     minimum: int,
 ) -> tuple[list[list[float]], list[list[float]]]:
@@ -52,14 +53,14 @@ def _planar_coordinates(
 
 def _coalesce_points(
     points: list[list[float]],
-    frame: "Frame | None",
+    frame: "Union[Frame, None]",
     registry: list[tuple[list[float], list[float]]],
 ) -> list[list[float]]:
     from compas.geometry import distance_point_point
 
     _, points_xy = _planar_coordinates(points, frame, "Planar input", 0)
     coalesced = []
-    for point, xy in zip(points, points_xy, strict=True):
+    for point, xy in zip(points, points_xy):
         for known_xy, known_point in registry:
             planar_distance = ((xy[0] - known_xy[0]) ** 2 + (xy[1] - known_xy[1]) ** 2) ** 0.5
             if TOL.is_zero(planar_distance):
@@ -78,7 +79,7 @@ def _validate_domain(
     holes: list[list[list[float]]],
     constraints: list[list[list[float]]],
     points: list[list[float]],
-    frame: "Frame | None",
+    frame: "Union[Frame, None]",
 ) -> None:
     from shapely import LineString  # pyright: ignore[reportMissingModuleSource]
     from shapely import Point  # pyright: ignore[reportMissingModuleSource]
@@ -126,7 +127,7 @@ def _validate_domain(
 
 def _validated_result(
     result: VerticesFaces,
-    frame: "Frame | None",
+    frame: "Union[Frame, None]",
     required_vertices: list[list[float]],
     *,
     allow_steiner: bool,
@@ -159,7 +160,7 @@ def _validated_result(
     return vertex_source, triangle_source
 
 
-def delaunay_triangulation(points: PointsLike, *, frame: "Frame | None" = None) -> VerticesFaces:
+def delaunay_triangulation(points: PointsLike, *, frame: "Union[Frame, None]" = None) -> VerticesFaces:
     """Construct a planar Delaunay triangulation of points.
 
     Parameters
@@ -198,7 +199,7 @@ def delaunay_triangulation(points: PointsLike, *, frame: "Frame | None" = None) 
 
 
 @pluggable(category="triangulation")
-def _delaunay_triangulation(points: PointsLike, *, frame: "Frame | None" = None) -> VerticesFaces:
+def _delaunay_triangulation(points: PointsLike, *, frame: "Union[Frame, None]" = None) -> VerticesFaces:
     from scipy.spatial import Delaunay as ScipyDelaunay  # pyright: ignore[reportMissingImports]
 
     vertices, points_xy = _planar_coordinates(points, frame, "Delaunay input", 3)
@@ -212,7 +213,7 @@ def constrained_delaunay_triangulation(
     holes: PointGroupsLike = (),
     constraints: PointGroupsLike = (),
     points: PointsLike = (),
-    frame: "Frame | None" = None,
+    frame: "Union[Frame, None]" = None,
 ) -> VerticesFaces:
     """Triangulate a constrained planar domain without inserting vertices.
 
@@ -269,7 +270,7 @@ def _constrained_delaunay_triangulation(
     holes: PointGroupsLike = (),
     constraints: PointGroupsLike = (),
     points: PointsLike = (),
-    frame: "Frame | None" = None,
+    frame: "Union[Frame, None]" = None,
 ) -> VerticesFaces:
     raise NotImplementedError
 
@@ -280,8 +281,8 @@ def conforming_delaunay_triangulation(
     holes: PointGroupsLike = (),
     constraints: PointGroupsLike = (),
     points: PointsLike = (),
-    max_edge_length: float | None = None,
-    frame: "Frame | None" = None,
+    max_edge_length: Union[float, None] = None,
+    frame: "Union[Frame, None]" = None,
 ) -> VerticesFaces:
     """Triangulate and optionally refine a constrained planar domain.
 
@@ -348,7 +349,7 @@ def _conforming_delaunay_triangulation(
     holes: PointGroupsLike = (),
     constraints: PointGroupsLike = (),
     points: PointsLike = (),
-    max_edge_length: float | None = None,
-    frame: "Frame | None" = None,
+    max_edge_length: Union[float, None] = None,
+    frame: "Union[Frame, None]" = None,
 ) -> VerticesFaces:
     raise NotImplementedError

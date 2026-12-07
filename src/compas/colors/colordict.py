@@ -2,8 +2,11 @@ from collections.abc import Hashable
 from collections.abc import Iterable
 from collections.abc import Iterator
 from collections.abc import MutableMapping
-from typing import Self
+from typing import Union
 from typing import cast
+
+from typing_extensions import Self
+from typing_extensions import TypeAlias
 
 from compas.data import Data
 
@@ -11,7 +14,7 @@ from .color import Color
 from .color import ColorError
 from .color import ColorInput
 
-type ColorKey = Hashable
+ColorKey: TypeAlias = Hashable
 
 
 def _restore_json_key(key: object) -> ColorKey:
@@ -47,7 +50,11 @@ class ColorDict(Data, MutableMapping[ColorKey, Color]):
     @classmethod
     def __from_data__(cls, data: dict[str, object]) -> Self:
         colordict = cls(cast(ColorInput, data["default"]))
-        items = cast(Iterable[tuple[object, ColorInput]], data["items"])
+        if "items" in data:
+            items = cast(Iterable[tuple[object, ColorInput]], data["items"])
+        else:
+            # COMPAS 2 stored the colors as a mapping, with keys converted to strings by JSON.
+            items = cast(dict[object, ColorInput], data["dict"]).items()
         for key, color in items:
             colordict[_restore_json_key(key)] = color
         return colordict
@@ -56,9 +63,9 @@ class ColorDict(Data, MutableMapping[ColorKey, Color]):
     # Dunder methods
     # --------------------------------------------------------------------------
 
-    def __init__(self, default: ColorInput = None, name: str | None = None) -> None:
+    def __init__(self, default: ColorInput = None, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
-        self._default: Color | None = None
+        self._default: Union[Color, None] = None
         self.default = default
         self._dict: dict[ColorKey, Color] = {}
 

@@ -1,4 +1,6 @@
-from typing import Self
+from typing import Union
+
+from typing_extensions import Self
 
 from compas.itertools import flatten
 from compas.linalg.transformations import decompose_matrix
@@ -39,7 +41,7 @@ class Projection(Transformation):
     # Dunder methods
     # ==========================================================================
 
-    def __init__(self, matrix: MatrixInput | None = None, check: bool = False, name: str | None = None) -> None:
+    def __init__(self, matrix: Union[MatrixInput, None] = None, check: bool = False, name: Union[str, None] = None) -> None:
         if matrix and check:
             _, _, _, _, perspective = decompose_matrix(matrix)
             if not TOL.is_allclose(flatten(matrix), flatten(matrix_from_perspective_entries(perspective))):

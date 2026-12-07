@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from typing import Union
 
 from compas.itertools import normalize_values
 from compas.linalg.vectors import add_vectors
@@ -44,10 +45,10 @@ def barycentric_coordinates(point: PointLike, triangle: Sequence[PointLike]) -> 
 
 
 def discrete_coons_patch(
-    ab: PointsLike | None,
-    bc: PointsLike | None,
-    dc: PointsLike | None,
-    ad: PointsLike | None,
+    ab: Union[PointsLike, None],
+    bc: Union[PointsLike, None],
+    dc: Union[PointsLike, None],
+    ad: Union[PointsLike, None],
 ) -> tuple[list[list[float]], list[list[int]]]:
     """Construct a discrete Coons patch from three or four boundary polylines.
 
@@ -157,7 +158,7 @@ def tween_points_distance(
     points1: PointsLike,
     points2: PointsLike,
     dist: float,
-    index: int | None = None,
+    index: Union[int, None] = None,
 ) -> list[list[RealInput]]:
     """Interpolate two point sets at a specified reference-point distance.
 

@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 from typing import Any
+from typing import Union
 
 import numpy as np
 
@@ -27,7 +28,7 @@ from compas.typing import PointsLike
 # =============================================================================
 
 
-def is_ccw_xy(a: PointLike, b: PointLike, c: PointLike, colinear: bool = False) -> bool | np.bool_:
+def is_ccw_xy(a: PointLike, b: PointLike, c: PointLike, colinear: bool = False) -> Union[bool, np.bool_]:
     """Determine if c is on the left of ab when looking from a to b,
     and assuming that all points lie in the XY plane.
 
@@ -197,7 +198,7 @@ def is_polygon_convex_xy(polygon: PointsLike, colinear: bool = False) -> bool:
 # =============================================================================
 
 
-def is_point_on_line_xy(point: PointLike, line: PointsLike, tol: float | None = None) -> bool | np.bool_:
+def is_point_on_line_xy(point: PointLike, line: PointsLike, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
     """Determine if a point lies on a line on the XY-plane.
 
     Parameters
@@ -225,7 +226,7 @@ def is_point_on_line_xy(point: PointLike, line: PointsLike, tol: float | None = 
     return TOL.is_zero(distance_point_line_xy(point, line), tol)
 
 
-def is_point_on_segment_xy(point: PointLike, segment: PointsLike, tol: float | None = None) -> bool:
+def is_point_on_segment_xy(point: PointLike, segment: PointsLike, tol: Union[float, None] = None) -> bool:
     """Determine if a point lies on a given line segment on the XY-plane.
 
     Parameters
@@ -269,7 +270,7 @@ def is_point_on_segment_xy(point: PointLike, segment: PointsLike, tol: float | N
     return False
 
 
-def is_point_on_polyline_xy(point: Sequence[float], polyline: Sequence[Sequence[float]], tol: float | None = None) -> bool:
+def is_point_on_polyline_xy(point: Sequence[float], polyline: Sequence[Sequence[float]], tol: Union[float, None] = None) -> bool:
     """Determine if a point is on a polyline on the XY-plane.
 
     Parameters
@@ -533,7 +534,7 @@ def is_polygon_in_polygon_xy(polygon1: PointsLike, polygon2: PointsLike) -> bool
 # =============================================================================
 
 
-def is_intersection_line_line_xy(l1: Sequence[Sequence[float]], l2: Sequence[Sequence[float]], tol: float | None = None) -> bool:
+def is_intersection_line_line_xy(l1: Sequence[Sequence[float]], l2: Sequence[Sequence[float]], tol: Union[float, None] = None) -> bool:
     """Verifies if two lines intersect on the XY-plane.
 
     Parameters
@@ -555,7 +556,7 @@ def is_intersection_line_line_xy(l1: Sequence[Sequence[float]], l2: Sequence[Seq
     raise NotImplementedError
 
 
-def is_intersection_segment_segment_xy(ab: PointsLike, cd: PointsLike) -> bool | np.bool_:
+def is_intersection_segment_segment_xy(ab: PointsLike, cd: PointsLike) -> Union[bool, np.bool_]:
     """Determines if two segments, ab and cd, intersect.
 
     Parameters

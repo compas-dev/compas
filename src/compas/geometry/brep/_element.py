@@ -1,13 +1,14 @@
 """Shared identity and user attributes for BRep topology elements."""
 
 from typing import Any
+from typing import Union
 from uuid import UUID
 
 from compas.data import Data
 
 
 class _BrepElement(Data):
-    def __init__(self, name: str | None = None) -> None:
+    def __init__(self, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._attributes: dict[str, Any] = {}
 

@@ -5,6 +5,7 @@ import binascii
 import re
 import struct
 from typing import Any
+from typing import Union
 
 from .constants import COMPONENT_TYPE_BYTE
 from .constants import COMPONENT_TYPE_ENUM
@@ -43,7 +44,7 @@ def decode_data_uri(uri: str) -> bytes:
         raise GLTFParseError("Invalid glTF data URI.") from error
 
 
-def data_uri_mime_type(uri: str | None) -> str | None:
+def data_uri_mime_type(uri: Union[str, None]) -> Union[str, None]:
     """Extract the media type from a data URI."""
     if not uri or not is_data_uri(uri):
         return None
@@ -61,8 +62,8 @@ class GLTFAccessorDecoder:
     def __init__(
         self,
         document: GLTFJson,
-        binary_chunk: bytes | None,
-        resource_loader: GLTFResourceLoader | None,
+        binary_chunk: Union[bytes, None],
+        resource_loader: Union[GLTFResourceLoader, None],
     ) -> None:
         self.document = document
         self.binary_chunk = binary_chunk

@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
+from typing import Union
 from urllib.parse import urljoin
 
 from compas import _iotools
@@ -28,7 +29,7 @@ class GLTFSource:
     """Complete primary source and optional external-resource loader."""
 
     data: bytes
-    resource_loader: GLTFResourceLoader | None = None
+    resource_loader: Union[GLTFResourceLoader, None] = None
 
 
 @dataclass

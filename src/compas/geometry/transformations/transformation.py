@@ -1,8 +1,11 @@
 from collections.abc import Iterator
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
-from typing import Self
 from typing import SupportsFloat
+from typing import Union
+
+from typing_extensions import Self
+from typing_extensions import TypeAlias
 
 from compas.data import Data
 from compas.linalg.matrices import matrix_determinant
@@ -30,10 +33,10 @@ if TYPE_CHECKING:
     from compas.geometry import Translation
     from compas.geometry import Vector
 
-type Matrix = list[list[RealInput]]
+Matrix: TypeAlias = list[list[RealInput]]
 # Retained mutable lists are invariant. Context-typed numeric literals fit these
 # two owned representations; pre-bound narrower lists cannot soundly be widened.
-type MatrixInput = Matrix | list[list[float]]
+MatrixInput: TypeAlias = Union[Matrix, list[list[float]]]
 
 
 class Transformation(Data):
@@ -79,7 +82,7 @@ class Transformation(Data):
     # Dunder methods
     # ==========================================================================
 
-    def __init__(self, matrix: MatrixInput | None = None, name: str | None = None) -> None:
+    def __init__(self, matrix: Union[MatrixInput, None] = None, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         if not matrix:
             matrix = identity_matrix(4)
@@ -102,7 +105,7 @@ class Transformation(Data):
     def __iter__(self) -> Iterator[Sequence[RealInput]]:
         return iter(self.matrix)
 
-    def __eq__(self, other: object, tol: float | None = None) -> bool:
+    def __eq__(self, other: object, tol: Union[float, None] = None) -> bool:
         try:
             A = self.matrix
             B = getattr(other, "matrix")
@@ -243,7 +246,7 @@ class Transformation(Data):
     @classmethod
     def from_euler_angles(
         cls,
-        euler_angles: FloatSequenceLike | Sequence[SupportsFloat],
+        euler_angles: Union[FloatSequenceLike, Sequence[SupportsFloat]],
         static: bool = True,
         axes: str = "xyz",
         point: PointLike = (0.0, 0.0, 0.0),

@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 * Added optional sibling indices when inserting scene objects and tree nodes.
+* Added `compas.scene.register_scene_context_detector` so `Scene()` detects the
+  running visualisation context again when several are registered in one
+  process, such as Rhino and Grasshopper. `detect_current_context` is public.
 
 * Added plain JSON interchange methods on `Brep` with explicit reader and
   writer selection and a packaged version 1 BRep schema.
@@ -43,8 +46,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Added `quad_diagonal` to structured tessellation and polygonal surface triangulation to select consistent quad splits.
 * Added named polygon triangulators, including explicit projected ear clipping for bounded near-planar polygons and minimum-area dynamic programming for twisted 3D polygons.
 * Added parameter-derived continuous AABBs for analytic shapes and surfaces, minimum-volume OBBs where established, and certified conservative control-net bounds for positive-weight NURBS surfaces.
-* Added `TOL.update()` method for explicit global state modification. 
-* Added `TOL.temporary()` context manager for scoped changes.
 * Added `LineCurve` as the finite linear implementation of the shared parametric `Curve` API while keeping `Line` as a lightweight geometry primitive.
 * Added pluggable line, plane, curve, surface, and BRep intersection operations returning `IntersectionResult`.
 
@@ -89,7 +90,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Consolidated the barycentric, Coons-patch, and point-tweening interpolation modules into one canonical module.
 * Added built-in SciPy-interpolated scalar-field contours with Python marching-squares path extraction.
 * Modernized geometry offset annotations and documentation and replaced mutable normal defaults.
-* Added Python 3.12 generic annotations and MkDocs-compatible documentation throughout `compas.itertools` while preserving lazy iterator behavior.
+* Added generic annotations and MkDocs-compatible documentation throughout `compas.itertools` while preserving lazy iterator behavior.
 * Removed obsolete casts and type suppressions from glTF conversion, subdivision, JSON encoding, NumPy scalar handling, and URL retrieval. Added subclass-preserving `gltf_to_scene` overloads.
 * Made scene-context selection deterministic and simplified scene serialization to store local transformations without redundant derived frames.
 * Separated scene ownership into GUID-indexed data and scene-object stores plus a lightweight hierarchy tree. Scene objects resolve their represented data through the scene store and no longer serve as tree nodes.
@@ -119,16 +120,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Scoped the COMPAS JSON `minimal` option to each `DataEncoder` instance instead of sharing mutable global state between serialization calls.
 * Simplified `Data` pickle state by removing the redundant embedded COMPAS JSON representation.
 * Preserved explicitly assigned empty `Data.name` values; only `None` now selects the class-name default.
-* Changed `Tolerance` class to no longer use singleton pattern. `Tolerance()` now creates independent instances instead of returning the global `TOL`. 
 * Renamed `Tolerance.units` to `Tolerance.unit` to better reflect the documented property.
-* Fixed `NotImplementedErorr` when calling `BrepLoop.vertices`.
-* Fixed `python -m compas` to detect extensions based on `importlib` rather than `pkg_resources`.
 * Replaced legacy pluggable marker attributes with the typed plugin metadata used by the current dispatcher.
 * Added Pyright to the development checks and CI, and resolved the remaining core-package type errors.
 * Replaced the deprecated SciPy distance-matrix helper used by point-cloud nearest-neighbor queries.
+* Fixed `Surface.to_tessellation()` for surfaces with poles or apexes, such as `SphericalSurface` and `ConicalSurface`, by collapsing their degenerate grid cells to triangles.
+* Restored Python 3.9 support so that COMPAS 3 runs in Rhino 8 and Grasshopper. Annotations use `typing.Union`, `TypeAlias` assignments, and `typing_extensions`, and plugin discovery uses `importlib_metadata` on Python 3.9.
+* Deferred SciPy imports in `compas.linalg` and `compas.geometry` to the operations that use SciPy, so importing geometry no longer loads SciPy.
+* Defined `__all__` for the top-level `compas` package, added annotations to `compas.get()` and `compas.get_bunny()`, and corrected their documentation, including the remote URL used for samples that are not installed.
+* Made the `frame` setters of shapes, curves, and surfaces raise a descriptive `TypeError` for values other than a `Frame` or `None`, instead of an `AttributeError` about `copy`.
+* Fixed extension point identifiers losing a slash of the URL scheme, such as `https:/plugins.compas.dev/booleans/...`.
+* Made `ColorDict` and `Hyperbola` read data written by COMPAS 2. COMPAS 2 hyperbolas are read as their branch on the positive x-axis.
+* Deferred the `mapbox_earcut` import to ear-clipping triangulation, so that importing `compas.geometry` works without the compiled extension.
 
 ### Removed
 
+* Removed the sample data files from the release distributions. `compas.get()` falls back to their remote URLs.
 * Removed the private `compas._typing` module and its ambiguous coordinate and tuple-valued mesh aliases.
 * Removed implicit and misspelled tessellation conversions, scalar resolution overrides, and implicit quad splitting in favor of explicit producer controls, named triangulators, and result types.
 * Removed the unsupported core triangle-mesh mean and principal curvature plugin contracts and the obsolete tessellation-specific pluggable decorator.
@@ -144,6 +151,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Removed the obsolete Python 2 `izip_longest` fallback and commented-out random-selection recipes from `compas.itertools`.
 * Removed the Python 2 `urllib.urlretrieve` fallback.
 * Removed the obsolete pre-Python-3.6 scene descriptor metaclass compatibility layer.
+
+## [2.16.0] 2026-11-18
+
+### Added
+
+* Added COMPAS as a Blender extension (Blender 4.2+), with all dependencies bundled as wheels. Build it with `invoke build-blender-extension`.
+* Added `blender_extension` workflow that builds the Blender extension packages and attaches them to GitHub releases.
+
+### Changed
+
+* Changed `Data.__dtype__` to delegate to `Data.__clstype__` (removes duplicated dtype format logic).
+* Changed `pca_numpy` to run the SVD on the centered data matrix instead of the covariance matrix: forming the covariance squares the condition number, so near-degenerate inputs (e.g. almost collinear point clouds) returned wrong principal directions — `bestfit_plane_numpy` normals were off by 11–37 degrees on exactly planar sliver clouds (#1522). Well-conditioned results are unchanged (same eigenvectors; eigenvalues rescaled to keep their variance meaning).
+* Fixed `python -m compas` to detect extensions based on `importlib` rather than `pkg_resources`.
+* `compas_rhino.uninstall` will try to remove compas packages from all possible install locations.
+* Changed `angle_vectors_projected` to raise `ValueError` when an input vector is parallel to projection normal.
+* Changed `angle_vectors` to raise `ValueError` when one of the input vectors is a zero-length vector instead of returning 0.
+* Changed `transformation_to_rhino` and `transformation_matrix_to_rhino` to assign the matrix components directly to the fields of `Rhino.Geometry.Transform` instead of looping over its indexer. About 11x faster per conversion, noticable when used inside an animation loop.
+* Fixed the parameter names in the docstrings of `Shear.from_entries`, `Polyline.split_by_length` and `trimesh_gradient_numpy`.
+* Fixed `compas_blender.redraw` raising `RuntimeError` when Blender runs in background mode.
+
+### Removed
+
+* Removed `compas_blender.install` and `compas_blender.print_python_path`. Install COMPAS in Blender as an extension instead.
+* Removed `compas_blender.INSTALLABLE_PACKAGES`, `compas_blender.SUPPORTED_VERSIONS`, `compas_blender.DEFAULT_VERSION` and `compas_blender.INSTALLATION_ARGUMENTS`.
+* Removed the `installable_blender_packages` and `after_blender_install` pluggables.
+
+
+## [2.15.1] 2026-03-19
+
+### Added
+
+* Added `TOL.update()` method for explicit global state modification.
+* Added `TOL.temporary()` context manager for scoped changes.
+* Added missing implementation of `Brep.to_polygons()` in `compas_rhino.geometry.RhinoBrep`.
+
+### Changed
+
+* Changed `Tolerance` class to no longer use singleton pattern. `Tolerance()` now creates independent instances instead of returning the global `TOL`.
+* Renamed `Tolerance.units` to `Tolerance.unit` to better reflect the documented properties. Left `units` with deprecation warning.
+* Fixed `NotImplementedErorr` when calling `BrepLoop.vertices`.
+
+### Removed
 
 ## [2.15.0] 2025-11-12
 
@@ -329,7 +378,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-* Moved `unload_modules` to be a static method of `DevTools`. The `unload_modules` function is an alias to this. 
+* Moved `unload_modules` to be a static method of `DevTools`. The `unload_modules` function is an alias to this.
 * Fixed unexpected behavior in `compas.geometry.bbox_numpy.minimum_area_rectangle_xy`.
 * Changed `requirements.txt` to allow `numpy>=2`.
 * Fixed bug in `compas.geometry.Polygon.points` setter by removing duplicate points if they exist.

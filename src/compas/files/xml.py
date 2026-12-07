@@ -5,15 +5,18 @@ from copy import deepcopy
 from os import PathLike
 from typing import BinaryIO
 from typing import TextIO
+from typing import Union
 from typing import cast
+
+from typing_extensions import TypeAlias
 
 from compas import _iotools
 
-XMLSource = str | PathLike[str] | TextIO | BinaryIO
-XMLTarget = str | PathLike[str] | TextIO | BinaryIO
+XMLSource: TypeAlias = Union[str, PathLike[str], TextIO, BinaryIO]
+XMLTarget: TypeAlias = Union[str, PathLike[str], TextIO, BinaryIO]
 
 
-def read_xml(source: XMLSource, parser: ET.XMLParser | None = None) -> ET.Element:
+def read_xml(source: XMLSource, parser: Union[ET.XMLParser, None] = None) -> ET.Element:
     """Read an XML document.
 
     Parameters
@@ -33,7 +36,7 @@ def read_xml(source: XMLSource, parser: ET.XMLParser | None = None) -> ET.Elemen
         return ET.parse(stream, parser=parser).getroot()
 
 
-def parse_xml(text: str | bytes, parser: ET.XMLParser | None = None) -> ET.Element:
+def parse_xml(text: Union[str, bytes], parser: Union[ET.XMLParser, None] = None) -> ET.Element:
     """Parse an XML string.
 
     Parameters
@@ -56,8 +59,8 @@ def xml_to_string(
     root: ET.Element,
     encoding: str = "unicode",
     pretty: bool = False,
-    xml_declaration: bool | None = None,
-) -> str | bytes:
+    xml_declaration: Union[bool, None] = None,
+) -> Union[str, bytes]:
     """Serialize an XML element tree.
 
     Parameters
@@ -88,7 +91,7 @@ def write_xml(
     root: ET.Element,
     encoding: str = "utf-8",
     pretty: bool = False,
-    xml_declaration: bool | None = None,
+    xml_declaration: Union[bool, None] = None,
 ) -> None:
     """Write an XML element tree.
 

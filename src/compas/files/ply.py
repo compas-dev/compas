@@ -3,6 +3,7 @@
 from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
+from typing import Union
 from typing import cast
 
 from compas import _iotools
@@ -26,7 +27,7 @@ class PLYData:
     faces: list[list[int]]
 
 
-def _scalar(record: dict[str, PLYValue], name: str) -> int | float:
+def _scalar(record: dict[str, PLYValue], name: str) -> Union[int, float]:
     value = record[name]
     if isinstance(value, list):
         raise TypeError(f"PLY property is not scalar: {name}")
@@ -80,15 +81,15 @@ def ply_data(document: PLYDocument) -> PLYData:
     if face_element:
         prop = next((prop for prop in face_element.properties if prop.name in ("vertex_indices", "vertex_index")), None)
         if prop:
-            faces = [[int(value) for value in cast(list[int | float], record[prop.name])] for record in face_element.data]
+            faces = [[int(value) for value in cast(list[Union[int, float]], record[prop.name])] for record in face_element.data]
 
     edges = []
     if edge_element:
         for record in edge_element.data:
             names = ("vertex1", "vertex2") if "vertex1" in record and "vertex2" in record else ("vertex_index1", "vertex_index2")
             if names[0] in record and names[1] in record:
-                start = cast(int | float, record[names[0]])
-                end = cast(int | float, record[names[1]])
+                start = cast(Union[int, float], record[names[0]])
+                end = cast(Union[int, float], record[names[1]])
                 edges.append((int(start), int(end)))
 
     vertex_count = len(vertices)
@@ -102,11 +103,11 @@ def ply_data(document: PLYDocument) -> PLYData:
 def write_ply(
     target: _iotools.IOTarget,
     data: Any,
-    precision: int | str | None = None,
-    format: PLYFormat | None = None,
-    author: str | None = None,
-    email: str | None = None,
-    date: str | None = None,
+    precision: Union[int, str, None] = None,
+    format: Union[PLYFormat, None] = None,
+    author: Union[str, None] = None,
+    email: Union[str, None] = None,
+    date: Union[str, None] = None,
 ) -> None:
     """Write a PLY document or mesh.
 

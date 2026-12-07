@@ -2,8 +2,10 @@ from collections.abc import Iterator
 from collections.abc import Mapping
 from decimal import Decimal
 from typing import SupportsFloat
-from typing import assert_type
+from typing import Union
 from typing import overload
+
+from typing_extensions import assert_type
 
 import numpy as np
 
@@ -76,7 +78,7 @@ class CustomCoordinate:
     @overload
     def __getitem__(self, key: slice) -> tuple[float, ...]: ...
 
-    def __getitem__(self, key: int | slice) -> float | tuple[float, ...]:
+    def __getitem__(self, key: Union[int, slice]) -> Union[float, tuple[float, ...]]:
         return self.values[key]
 
     def __iter__(self) -> Iterator[float]:
@@ -227,14 +229,14 @@ inner_polygon = Polygon([[0.5, 0.5, 0], [1.5, 0.5, 0], [1, 1.5, 0]])
 is_polygon_in_polygon_xy(outer_polygon, inner_polygon)
 assert_type(
     is_intersection_segment_segment_xy([[0, 0, 0], [1, 1, 0]], [[0, 1, 0], [1, 0, 0]]),
-    bool | np.bool_,
+    Union[bool, np.bool_],
 )
 assert_type(
     is_intersection_segment_segment_xy(
         np.asarray([[0, 0, 0], [1, 1, 0]], dtype=np.float32),
         np.asarray([[0, 1, 0], [1, 0, 0]], dtype=np.float64),
     ),
-    bool | np.bool_,
+    Union[bool, np.bool_],
 )
 coordinates_collection_inputs: list[PointGroupsLike] = [
     [coordinates_inputs[1]],
@@ -323,6 +325,6 @@ custom_sceneobject = CustomSceneObject()
 custom_update: SceneAttributeUpdate[CustomSceneObject] = update_sceneobject
 assert_type(
     custom_sceneobject.editable_attributes(),
-    Mapping[str, SceneAttributeUpdate[CustomSceneObject] | None],
+    Mapping[str, Union[SceneAttributeUpdate[CustomSceneObject], None]],
 )
 custom_sceneobject.update_editable_attribute("value", 2.0)

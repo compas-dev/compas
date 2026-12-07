@@ -22,9 +22,11 @@ from typing import TYPE_CHECKING
 from typing import Any
 from typing import Generic
 from typing import Literal
-from typing import Self
 from typing import TypeVar
+from typing import Union
 from typing import cast
+
+from typing_extensions import Self
 
 from compas.data import Data
 from compas.datastructures import Datastructure
@@ -97,12 +99,12 @@ class TreeNode(Data, Generic[NodeT]):
     # Dunder methods
     # =============================================================================
 
-    def __init__(self, name: str | None = None, **kwargs: Any) -> None:
+    def __init__(self, name: Union[str, None] = None, **kwargs: Any) -> None:
         super().__init__(name=name)
         self.attributes = kwargs
-        self._parent: NodeT | None = None
+        self._parent: Union[NodeT, None] = None
         self._children: list[NodeT] = []
-        self._tree: Tree[NodeT] | None = None
+        self._tree: Union[Tree[NodeT], None] = None
 
     def __repr__(self) -> str:
         if self._name:
@@ -126,7 +128,7 @@ class TreeNode(Data, Generic[NodeT]):
         return not self.is_root and not self.is_leaf
 
     @property
-    def parent(self) -> NodeT | None:
+    def parent(self) -> Union[NodeT, None]:
         return self._parent
 
     @property
@@ -134,7 +136,7 @@ class TreeNode(Data, Generic[NodeT]):
         return tuple(self._children)
 
     @property
-    def tree(self) -> "Tree[NodeT] | None":
+    def tree(self) -> "Union[Tree[NodeT], None]":
         if self.is_root:
             return self._tree
         if self.parent:
@@ -145,7 +147,7 @@ class TreeNode(Data, Generic[NodeT]):
     # Methods
     # =============================================================================
 
-    def add(self, item: NodeT, *, index: int | None = None) -> NodeT:
+    def add(self, item: NodeT, *, index: Union[int, None] = None) -> NodeT:
         """Add a child node to this node.
 
         Parameters
@@ -250,7 +252,7 @@ class TreeNode(Data, Generic[NodeT]):
     # Private helpers
     # =============================================================================
 
-    def _add_child(self, node: NodeT, *, index: int | None = None) -> NodeT:
+    def _add_child(self, node: NodeT, *, index: Union[int, None] = None) -> NodeT:
         if not isinstance(node, TreeNode):
             raise TypeError("The node is not a TreeNode object.")
         if node is self or self in node.descendants:
@@ -336,9 +338,9 @@ class Tree(Datastructure, Generic[NodeT]):
     # Dunder methods
     # =============================================================================
 
-    def __init__(self, name: str | None = None, **kwargs: Any) -> None:
+    def __init__(self, name: Union[str, None] = None, **kwargs: Any) -> None:
         super().__init__(kwargs, name=name)
-        self._root: NodeT | None = None
+        self._root: Union[NodeT, None] = None
 
     def __str__(self) -> str:
         return "<Tree with {} nodes>\n{}".format(len(list(self.nodes)), self.get_hierarchy_string(max_depth=3))
@@ -348,7 +350,7 @@ class Tree(Datastructure, Generic[NodeT]):
     # =============================================================================
 
     @property
-    def root(self) -> NodeT | None:
+    def root(self) -> Union[NodeT, None]:
         return self._root
 
     @property
@@ -367,7 +369,7 @@ class Tree(Datastructure, Generic[NodeT]):
     # Methods
     # =============================================================================
 
-    def add(self, node: NodeT, parent: NodeT | None = None, *, index: int | None = None) -> None:
+    def add(self, node: NodeT, parent: Union[NodeT, None] = None, *, index: Union[int, None] = None) -> None:
         """Add a node to the tree.
 
         Parameters
@@ -472,7 +474,7 @@ class Tree(Datastructure, Generic[NodeT]):
             for node in self.root.traverse(strategy=strategy, order=order):
                 yield node
 
-    def get_node_by_name(self, name: str) -> NodeT | None:
+    def get_node_by_name(self, name: str) -> Union[NodeT, None]:
         """Get a node by its name.
 
         Parameters
@@ -510,7 +512,7 @@ class Tree(Datastructure, Generic[NodeT]):
                 nodes.append(node)
         return nodes
 
-    def get_hierarchy_string(self, max_depth: int | None = None) -> str:
+    def get_hierarchy_string(self, max_depth: Union[int, None] = None) -> str:
         """Return a string representation of the tree hierarchy.
 
         Parameters
@@ -553,7 +555,7 @@ class Tree(Datastructure, Generic[NodeT]):
     # Conversions
     # =============================================================================
 
-    def to_graph(self, key_mapper: Callable[[NodeT], Hashable] | None = None) -> "Graph":
+    def to_graph(self, key_mapper: Union[Callable[[NodeT], Hashable], None] = None) -> "Graph":
         """Convert the tree to a graph.
 
         Parameters

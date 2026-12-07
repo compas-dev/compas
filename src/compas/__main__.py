@@ -23,7 +23,7 @@ if __name__ == "__main__":
 
     if distributions:
         names = {dist.metadata.get("Name") for dist in distributions()}
-        compas_pkgs = [p for p in names if p and p.lower().startswith("compas") and p != "COMPAS"]
+        compas_pkgs = sorted(p for p in names if p and p.lower().startswith("compas") and p.lower() != "compas")
 
         if compas_pkgs:
             print("Extensions: {}".format(compas_pkgs))

@@ -3,6 +3,7 @@ from types import ModuleType
 
 import pytest
 import compas.plugins
+from compas.plugins import ExtensionPoint
 from compas.plugins import IncompletePluginImplError
 from compas.plugins import PluginConflictError
 from compas.plugins import PluginManager
@@ -199,3 +200,14 @@ def test_core_plugin_registration_is_explicit_and_signature_compatible():
     assert extension_point.name == "register_scene_objects"
     assert implementation.id == "compas.scene.register_scene_objects_base"
     manager.validate_call(implementation, extension_point)
+
+
+@pytest.mark.parametrize(
+    "category, expected",
+    [
+        ("booleans", "https://plugins.compas.dev/booleans/union"),
+        (None, "https://plugins.compas.dev/union"),
+    ],
+)
+def test_extension_point_string_keeps_url_scheme(category, expected):
+    assert str(ExtensionPoint("https://plugins.compas.dev/", category, "union")) == expected

@@ -4,9 +4,12 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Literal
-from typing import NotRequired
 from typing import TypedDict
+from typing import Union
 from typing import cast
+
+from typing_extensions import NotRequired
+from typing_extensions import TypeAlias
 
 from compas.plugins import ExtensionPoint
 from compas.plugins import PluginImpl
@@ -19,13 +22,13 @@ from .errors import BrepInvalidError
 
 __all__ = ["BrepInterchangeData", "brep_json_context"]
 
-_brep_json_options = ContextVar[tuple[str | None, str | None]]("brep_json_options", default=(None, None))
+_brep_json_options = ContextVar[tuple[Union[str, None], Union[str, None]]]("brep_json_options", default=(None, None))
 
-type _BoundaryRole = Literal["outer", "inner"]
-type _EdgeCurveData = _LineData | _NurbsCurveData | _CircleData | _ArcData
-type _TrimCurveData = _UVLineData | _UVNurbsCurveData | _CircleData | _ArcData
-type _SurfaceData = _PlaneData | _NurbsSurfaceData | _RoundSurfaceData | _ConeData | _TorusData
-type _TrimData = _RegularTrimData | _SingularTrimData
+_BoundaryRole: TypeAlias = Literal["outer", "inner"]
+_EdgeCurveData: TypeAlias = Union["_LineData", "_NurbsCurveData", "_CircleData", "_ArcData"]
+_TrimCurveData: TypeAlias = Union["_UVLineData", "_UVNurbsCurveData", "_CircleData", "_ArcData"]
+_SurfaceData: TypeAlias = Union["_PlaneData", "_NurbsSurfaceData", "_RoundSurfaceData", "_ConeData", "_TorusData"]
+_TrimData: TypeAlias = Union["_RegularTrimData", "_SingularTrimData"]
 
 
 class _TolerancesData(TypedDict):
@@ -220,7 +223,7 @@ class BrepInterchangeData(TypedDict):
 
 
 @contextmanager
-def brep_json_context(*, backend: str | None = None, units: str | None = None) -> Generator[None, None, None]:
+def brep_json_context(*, backend: Union[str, None] = None, units: Union[str, None] = None) -> Generator[None, None, None]:
     """Supply a receiving codec or model units for COMPAS BRep JSON.
 
     Applies to standalone and nested BReps. The writer uses the codec
@@ -259,12 +262,12 @@ def validate_brep_interchange_data(data: object) -> None:
 
 
 @pluggable(category="brep-interchange", selector="collect_all")
-def writer_backend(native: object) -> str | None:
+def writer_backend(native: object) -> Union[str, None]:
     """Return the backend key if this codec owns the native payload."""
     raise NotImplementedError
 
 
-def _resolve_writer_backend(native: object) -> str | None:
+def _resolve_writer_backend(native: object) -> Union[str, None]:
     owners = {backend for backend in writer_backend(native) if backend is not None}
     if len(owners) > 1:
         raise ValueError(f"Multiple BRep interchange writers claim the native payload: {', '.join(sorted(owners))}.")

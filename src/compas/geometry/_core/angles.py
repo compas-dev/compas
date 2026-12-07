@@ -2,6 +2,7 @@ from collections.abc import Sequence
 from math import acos
 from math import degrees
 from math import pi
+from typing import Union
 
 from compas.linalg.vectors import cross_vectors
 from compas.linalg.vectors import dot_vectors
@@ -15,7 +16,7 @@ from compas.typing import PointLike
 from compas.typing import VectorLike
 
 
-def angle_vectors(u: VectorLike, v: VectorLike, deg: bool = False, tol: float | None = None) -> float:
+def angle_vectors(u: VectorLike, v: VectorLike, deg: bool = False, tol: Union[float, None] = None) -> float:
     """Compute the smallest angle between two vectors.
 
     Parameters
@@ -36,37 +37,23 @@ def angle_vectors(u: VectorLike, v: VectorLike, deg: bool = False, tol: float | 
         The smallest angle in radians (in degrees if `deg == True`).
         The angle is always positive.
 
+    Raises
+    ------
+    ValueError
+        If either vector has zero length within the requested tolerance.
+
     Examples
     --------
     >>> angle_vectors([0.0, 1.0, 0.0], [1.0, 0.0, 0.0])
     1.57079
 
     """
-    L = length_vector(u) * length_vector(v)
-    if TOL.is_zero(L, tol):
-        return 0
-    a = dot_vectors(u, v) / L
-    a = max(min(a, 1), -1)
-    angle = acos(a)
-
-    # a = length_vector(u)
-    # b = length_vector(v)
-    # if a < tol or b < tol:
-    #     return 0
-    # c = length_vector(subtract_vectors(u, v))
-    # if c < tol:
-    #     return 0
-    # if b >= c and c >= 0:
-    #     mu = c - (a - b)
-    # elif c > b and b >= 0:
-    #     mu = b - (a - c)
-    # else:
-    #     raise Exception("Invalid input vectors.")
-    # angle = 2 * atan(sqrt(((a - b) + c) * mu / ((a + (b + c)) * ((a - c) + b))))
-
-    # a = normalize_vector(u)
-    # b = normalize_vector(v)
-    # angle = 2 * atan2(length_vector(subtract_vectors(a, b)), length_vector(add_vectors(a, b)))
+    len_u = length_vector(u)
+    len_v = length_vector(v)
+    if TOL.is_zero(len_u, tol) or TOL.is_zero(len_v, tol):
+        raise ValueError("Cannot compute the angle between one or more zero-length vectors.")
+    a = dot_vectors(u, v) / (len_u * len_v)
+    angle = acos(max(min(a, 1), -1))
 
     if deg:
         return degrees(angle)
@@ -78,7 +65,7 @@ def angle_vectors_signed(
     v: VectorLike,
     normal: VectorLike,
     deg: bool = False,
-    tol: float | None = None,
+    tol: Union[float, None] = None,
 ) -> float:
     """Computes the signed angle between two vectors.
 
@@ -129,7 +116,7 @@ def angle_vectors_projected(
     v: Sequence[float],
     normal: Sequence[float],
     deg: bool = False,
-    tol: float | None = None,
+    tol: Union[float, None] = None,
 ) -> float:
     """Computes the signed angle between two vectors.
 
@@ -155,6 +142,11 @@ def angle_vectors_projected(
     float
         The signed angle in radians (in degrees if deg == True).
 
+    Raises
+    ------
+    ValueError
+        If either vector is parallel to the normal within tolerance.
+
     Examples
     --------
     >>> normal = [0.0, 0.0, 1.0]
@@ -164,11 +156,12 @@ def angle_vectors_projected(
     """
     u_cross = cross_vectors(u, normal)
     v_cross = cross_vectors(v, normal)
-
+    if TOL.is_zero(length_vector(u_cross), tol) or TOL.is_zero(length_vector(v_cross), tol):
+        raise ValueError("Cannot compute a projected angle when one of the vectors is parallel to the plane normal.")
     return angle_vectors_signed(u_cross, v_cross, normal, deg, tol)
 
 
-def angle_vectors_xy(u: VectorLike, v: VectorLike, deg: bool = False, tol: float | None = None) -> float:
+def angle_vectors_xy(u: VectorLike, v: VectorLike, deg: bool = False, tol: Union[float, None] = None) -> float:
     """Compute the smallest angle between the XY components of two vectors.
 
     Parameters
@@ -290,6 +283,11 @@ def angles_vectors(u: VectorLike, v: VectorLike, deg: bool = False) -> tuple[flo
     -------
     tuple[float, float]
         The smallest angle and the other angle, in radians or degrees if `deg == True`.
+
+    Raises
+    ------
+    ValueError
+        If either vector has zero length within the default tolerance.
 
     """
     if deg:

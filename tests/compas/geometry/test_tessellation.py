@@ -343,7 +343,8 @@ def test_surface_tessellation_and_polygonization_follow_placement():
     moved = surface.to_tessellation(nu=2, nv=3)
     polygonal = surface.to_polygonal_surface(nu=2, nv=3)
 
-    for before, after in zip(original.vertices, moved.vertices, strict=True):
+    assert len(original.vertices) == len(moved.vertices)
+    for before, after in zip(original.vertices, moved.vertices):
         assert TOL.is_close(after[0] - before[0], 2.0)
     assert TOL.is_allclose(moved.vertices, polygonal.vertices)
 

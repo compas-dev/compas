@@ -137,6 +137,7 @@ nav:
   - Getting Started:
       - Overview: index.md
       - Installation: getting-started/installation.md
+      - Upgrading from COMPAS 2: getting-started/migration.md
       - First Steps: getting-started/first-steps.md
       - What's Next: getting-started/whats-next.md
       - Geometry:
@@ -194,5 +195,6 @@ nav:
       - Type Annotations: background/typing.md
       - Documentation: background/documentation.md
       - Plugins: background/plugins.md
+      - Extension Points: background/extension-points.md
       - Extensions: background/extensions.md
       - Data Types: background/dtypes.md

@@ -3,7 +3,9 @@ from math import pi
 from math import sin
 from typing import TYPE_CHECKING
 from typing import Any
-from typing import Self
+from typing import Union
+
+from typing_extensions import Self
 
 from compas.geometry import Arc
 from compas.geometry import Circle
@@ -66,9 +68,9 @@ class SphericalSurface(Surface):
             frame=Frame.__from_data__(data["frame"]),
         )
 
-    def __init__(self, radius: float, frame: Frame | None = None, name: str | None = None) -> None:
+    def __init__(self, radius: float, frame: Union[Frame, None] = None, name: Union[str, None] = None) -> None:
         super().__init__(frame=frame, name=name)
-        self._radius: float | None = None
+        self._radius: Union[float, None] = None
         self.radius = radius
 
     def __repr__(self) -> str:

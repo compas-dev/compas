@@ -4,8 +4,10 @@ from os import PathLike
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import Literal
-from typing import Self
+from typing import Union
 from typing import cast
+
+from typing_extensions import Self
 
 from compas.data import Data
 from compas.geometry import Geometry
@@ -198,7 +200,7 @@ class Brep(Geometry):
     # Dunder methods
     # ==========================================================================
 
-    def __init__(self, native_brep: Any = None, name: str | None = None, *, units: str | None = None) -> None:
+    def __init__(self, native_brep: Any = None, name: Union[str, None] = None, *, units: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._native_brep = native_brep
         self.units = units
@@ -275,7 +277,7 @@ class Brep(Geometry):
         return self._native_brep
 
     @property
-    def units(self) -> str | None:
+    def units(self) -> Union[str, None]:
         """The length units of the native coordinates, or `None` when unknown.
 
         Setting units declares the coordinates' meaning and leaves their
@@ -285,7 +287,7 @@ class Brep(Geometry):
         return getattr(self, "_units", None)
 
     @units.setter
-    def units(self, value: str | None) -> None:
+    def units(self, value: Union[str, None]) -> None:
         if value is not None and (not isinstance(value, str) or not value):
             raise ValueError("BRep units must be a nonempty string or None.")
         self._units = value
@@ -365,12 +367,12 @@ class Brep(Geometry):
         return [vertex.point for vertex in self.vertices]
 
     @property
-    def curves(self) -> list["Curve | Line"]:
+    def curves(self) -> list["Union[Curve, Line]"]:
         """The edge curves."""
         return [edge.curve for edge in self.edges]
 
     @property
-    def surfaces(self) -> list["Surface | Plane | Cylinder | Cone | Sphere | Torus"]:
+    def surfaces(self) -> list["Union[Surface, Plane, Cylinder, Cone, Sphere, Torus]"]:
         """The face surfaces."""
         return [face.surface for face in self.faces]
 
@@ -554,7 +556,7 @@ class Brep(Geometry):
         return from_cylinder(cylinder)
 
     @classmethod
-    def from_extrusion(cls, curve: "Curve | Polyline", vector: "Vector", cap_ends: bool = True) -> "Brep":
+    def from_extrusion(cls, curve: "Union[Curve, Polyline]", vector: "Vector", cap_ends: bool = True) -> "Brep":
         """Construct a Brep by extruding a closed curve along a direction vector.
 
         Parameters
@@ -575,7 +577,7 @@ class Brep(Geometry):
         return from_extrusion(curve, vector, cap_ends)
 
     @classmethod
-    def from_iges(cls, filename: str | PathLike[str]) -> "Brep":
+    def from_iges(cls, filename: Union[str, PathLike[str]]) -> "Brep":
         """Construct a Brep from the data contained in an IGES file.
 
         Parameters
@@ -779,7 +781,7 @@ class Brep(Geometry):
         return from_sphere(sphere)
 
     @classmethod
-    def from_step(cls, filename: str | PathLike[str]) -> "Brep":
+    def from_step(cls, filename: Union[str, PathLike[str]]) -> "Brep":
         """Construct a Brep from the data contained in a STEP file.
 
         Parameters
@@ -798,7 +800,7 @@ class Brep(Geometry):
     @classmethod
     def from_sweep(
         cls,
-        profile: "BrepEdge | BrepFace",
+        profile: "Union[BrepEdge, BrepFace]",
         path: "BrepLoop",
         *args: Any,
         **kwargs: Any,
@@ -842,7 +844,7 @@ class Brep(Geometry):
     # ==============================================================================
 
     @classmethod
-    def from_boolean_difference(cls, brep_a: "Brep | list[Brep]", brep_b: "Brep | list[Brep]") -> "Brep":
+    def from_boolean_difference(cls, brep_a: "Union[Brep, list[Brep]]", brep_b: "Union[Brep, list[Brep]]") -> "Brep":
         """Construct a Brep from the boolean difference of two other Breps.
 
         Parameters
@@ -861,7 +863,7 @@ class Brep(Geometry):
         return from_boolean_difference(brep_a, brep_b)
 
     @classmethod
-    def from_boolean_intersection(cls, brep_a: "Brep | list[Brep]", brep_b: "Brep | list[Brep]") -> "Brep":
+    def from_boolean_intersection(cls, brep_a: "Union[Brep, list[Brep]]", brep_b: "Union[Brep, list[Brep]]") -> "Brep":
         """Construct a Brep from the boolean intersection of two other Breps.
 
         Parameters
@@ -880,7 +882,7 @@ class Brep(Geometry):
         return from_boolean_intersection(brep_a, brep_b)
 
     @classmethod
-    def from_boolean_union(cls, brep_a: "Brep | list[Brep]", brep_b: "Brep | list[Brep]") -> "Brep":
+    def from_boolean_union(cls, brep_a: "Union[Brep, list[Brep]]", brep_b: "Union[Brep, list[Brep]]") -> "Brep":
         """Construct a Brep from the boolean union of two other Breps.
 
         Parameters
@@ -902,7 +904,7 @@ class Brep(Geometry):
     # Conversions
     # ==============================================================================
 
-    def to_iges(self, filepath: str | PathLike[str]) -> bool:
+    def to_iges(self, filepath: Union[str, PathLike[str]]) -> bool:
         """Write the Brep shape to an IGES file.
 
         Parameters
@@ -964,7 +966,7 @@ class Brep(Geometry):
         """
         return [face.to_polygon() for face in self.faces]
 
-    def to_step(self, filepath: str | PathLike[str]) -> None:
+    def to_step(self, filepath: Union[str, PathLike[str]]) -> None:
         """Write the Brep shape to a STEP file.
 
         Parameters
@@ -975,7 +977,7 @@ class Brep(Geometry):
         """
         brep_to_step(self, filepath)
 
-    def to_stl(self, filepath: str | PathLike[str]) -> bool:
+    def to_stl(self, filepath: Union[str, PathLike[str]]) -> bool:
         """Write the Brep shape to an STL file.
 
         Parameters
@@ -994,8 +996,8 @@ class Brep(Geometry):
     def to_tessellation(
         self,
         *,
-        linear_deflection: float | None = None,
-        angular_deflection: float | None = None,
+        linear_deflection: Union[float, None] = None,
+        angular_deflection: Union[float, None] = None,
     ) -> "Tessellation":
         """Create a triangle tessellation of the trimmed shape.
 
@@ -1083,7 +1085,7 @@ class Brep(Geometry):
     # Methods
     # ==============================================================================
 
-    def copy(self, cls: "type[Data] | None" = None, copy_guid: bool = False) -> Self:
+    def copy(self, cls: "Union[type[Data], None]" = None, copy_guid: bool = False) -> Self:
         """Make an independent copy of the Brep.
 
         Parameters
@@ -1112,7 +1114,7 @@ class Brep(Geometry):
             result._guid = self.guid
         return result
 
-    def contains(self, object: "Point | Curve | Surface") -> bool:
+    def contains(self, object: "Union[Point, Curve, Surface]") -> bool:
         """Check if the Brep contains a given geometric primitive.
 
         Parameters
@@ -1128,7 +1130,7 @@ class Brep(Geometry):
         """
         return brep_contains(self, object)
 
-    def trim(self, plane: "Plane | Frame") -> None:
+    def trim(self, plane: "Union[Plane, Frame]") -> None:
         """Trim this Brep using the given trimming plane.
 
         Parameters
@@ -1139,7 +1141,7 @@ class Brep(Geometry):
         """
         self._replace_from(brep_trimmed(self, plane))
 
-    def trimmed(self, plane: "Plane | Frame") -> "Brep":
+    def trimmed(self, plane: "Union[Plane, Frame]") -> "Brep":
         """Returns a trimmed copy of this Brep using the given trimming plane.
 
         Parameters
@@ -1235,7 +1237,7 @@ class Brep(Geometry):
         """
         return [loop for loop in self.loops if edge in loop.edges]
 
-    def fillet(self, radius: float, exclude: Sequence["BrepEdge"] | None = None) -> None:
+    def fillet(self, radius: float, exclude: Union[Sequence["BrepEdge"], None] = None) -> None:
         """Fillet the edges of the Brep.
 
         Parameters
@@ -1253,7 +1255,7 @@ class Brep(Geometry):
         """
         self._replace_from(brep_fillet(self, radius, exclude=exclude))
 
-    def filleted(self, radius: float, exclude: Sequence["BrepEdge"] | None = None) -> "Brep":
+    def filleted(self, radius: float, exclude: Union[Sequence["BrepEdge"], None] = None) -> "Brep":
         """Construct a filleted copy of the Brep.
 
         Parameters
@@ -1280,7 +1282,7 @@ class Brep(Geometry):
         """Flip the orientation of all faces of the Brep."""
         self._replace_from(brep_flip(self))
 
-    def slice(self, plane: "Plane | Frame") -> "Brep | None":
+    def slice(self, plane: "Union[Plane, Frame]") -> "Union[Brep, None]":
         """Slice through the Brep with a plane.
 
         Parameters
@@ -1315,8 +1317,8 @@ class Brep(Geometry):
     def overlap(
         self,
         other: "Brep",
-        linear_deflection: float | None = None,
-        angular_deflection: float | None = None,
+        linear_deflection: Union[float, None] = None,
+        angular_deflection: Union[float, None] = None,
         tolerance: float = 0.0,
         relative: bool = False,
     ) -> tuple[list["BrepFace"], list["BrepFace"]]:
@@ -1350,7 +1352,7 @@ class Brep(Geometry):
             relative=relative,
         )
 
-    def cap_planar_holes(self, tolerance: float | None = None) -> None:
+    def cap_planar_holes(self, tolerance: Union[float, None] = None) -> None:
         """Cap all planar holes in the Brep.
 
         Parameters
@@ -1389,7 +1391,7 @@ class Brep(Geometry):
     # Private helpers
     # ==============================================================================
 
-    def _interchange_units(self, declared: str | None) -> str | None:
+    def _interchange_units(self, declared: Union[str, None]) -> Union[str, None]:
         units = self.units
         if units is not None and declared is not None and units != declared:
             raise ValueError(f"BRep units {units!r} conflict with the declared units {declared!r}.")

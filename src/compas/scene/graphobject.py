@@ -1,6 +1,7 @@
 from collections.abc import Hashable
 from collections.abc import Mapping
 from typing import Any
+from typing import Union
 from typing import cast
 
 from compas.colors import Color
@@ -42,17 +43,17 @@ class GraphObject(SceneObject):
 
     def __init__(
         self,
-        show_nodes: bool | list[Hashable] = True,
-        show_edges: bool | list[tuple[Hashable, Hashable]] = True,
-        nodecolor: Mapping[Any, ColorInput] | Color | None = None,
-        edgecolor: Mapping[Any, ColorInput] | Color | None = None,
+        show_nodes: Union[bool, list[Hashable]] = True,
+        show_edges: Union[bool, list[tuple[Hashable, Hashable]]] = True,
+        nodecolor: Union[Mapping[Any, ColorInput], Color, None] = None,
+        edgecolor: Union[Mapping[Any, ColorInput], Color, None] = None,
         nodesize: float = 1.0,
         edgewidth: float = 1.0,
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
-        self._node_xyz: dict[Hashable, list[RealInput]] | None = None
-        self._node_xyz_revision: tuple[int, ...] | None = None
+        self._node_xyz: Union[dict[Hashable, list[RealInput]], None] = None
+        self._node_xyz_revision: Union[tuple[int, ...], None] = None
         self.show_nodes = show_nodes
         self.show_edges = show_edges
         self.nodecolor = nodecolor or self.color

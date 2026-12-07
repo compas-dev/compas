@@ -40,6 +40,8 @@ from .context import get_sceneobject_cls
 from .context import get_scene_operation
 from .context import register_sceneobject_type
 from .context import register_scene_operation
+from .context import register_scene_context_detector
+from .context import detect_current_context
 
 from .scene import Scene
 
@@ -102,5 +104,7 @@ __all__ = [
     "get_scene_operation",
     "register_sceneobject_type",
     "register_scene_operation",
+    "register_scene_context_detector",
+    "detect_current_context",
     "Scene",
 ]

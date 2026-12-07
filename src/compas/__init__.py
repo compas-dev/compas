@@ -1,8 +1,7 @@
-# ruff: noqa: F401
-
 import os
 import sys
 from pathlib import Path
+from typing import Union
 
 from compas.data import json_dump, json_dumps, json_dumpz, json_load, json_loads, json_loadz
 
@@ -12,6 +11,23 @@ __copyright__ = "Copyright 2014-2022 - ETH Zurich, Copyright 2023 - COMPAS Assoc
 __license__ = "MIT License"
 __email__ = "tom.v.mele@gmail.com"
 __version__ = "3.0.0"
+
+__all__ = [
+    "HERE",
+    "HOME",
+    "DATA",
+    "TEMP",
+    "APPDATA",
+    "APPTEMP",
+    "get",
+    "get_bunny",
+    "json_dump",
+    "json_dumps",
+    "json_dumpz",
+    "json_load",
+    "json_loads",
+    "json_loadz",
+]
 
 
 _PACKAGE_DIR = Path(__file__).resolve().parent
@@ -82,38 +98,39 @@ except Exception:
 # ==============================================================================
 
 
-def get(filename):
+def get(filename: str) -> str:
     """Get the full path to one of the sample data files.
 
     Parameters
     ----------
-    filename : str
-        The name of the data file.
+    filename
+        The path of the data file, relative to the COMPAS sample data folder.
 
     Returns
     -------
     str
-        The full path to the specified file.
-        The path can be local or remote depending on availability.
+        The local path of the file if it is available in the sample data folder
+        of the current installation. Otherwise, the URL of the file in the COMPAS
+        GitHub repository.
 
     Notes
     -----
-    The file name should be specified relative to the **COMPAS** sample data folder.
-    If the requested file is not locally available in the sample data folder,
-    the function will get the corresponding file path from
-    the GitHub repo, at https://raw.githubusercontent.com/compas-dev/compas/main/samples
+    Sample data is part of the source repository but not of the distributed
+    packages. In an installed package, this function therefore returns the URL
+    `https://raw.githubusercontent.com/compas-dev/compas/main/src/compas/data/samples/<filename>`.
+    The file readers of COMPAS accept such URLs.
+
+    The file `bunny.ply` is not part of the sample data. It is downloaded with
+    [`get_bunny`][compas.get_bunny] instead.
 
     Examples
     --------
-    The ``compas.get`` function is meant to be used in combination with the static
-    constructors of the data structures.
+    ```python
+    import compas
+    from compas.datastructures import Mesh
 
-    .. code-block:: python
-
-        import compas
-        from compas.datastructures import Mesh
-
-        mesh = Mesh.from_obj(compas.get("faces.obj"))
+    mesh = Mesh.from_obj(compas.get("faces.obj"))
+    ```
 
     """
     filename = filename.strip("/")
@@ -129,33 +146,40 @@ def get(filename):
         return "https://raw.githubusercontent.com/compas-dev/compas/main/src/compas/data/samples/{}".format(filename)
 
 
-def get_bunny(localstorage=None):
+def get_bunny(localstorage: Union[str, None] = None) -> str:
     """Get the *Stanford Bunny* directly from the Stanford repository.
 
     Parameters
     ----------
-    localstorage : str, optional
+    localstorage
         Path to a local storage folder for saving the downloaded data.
-        Default is ``None``, in which case the data will be stored in a local
-        user data directory. See https://pypi.org/project/appdirs/ for more info.
+        Defaults to [`APPDATA`][compas.APPDATA].
 
     Returns
     -------
     str
         Full path to the local file.
 
+    Raises
+    ------
+    Exception
+        If the storage location is not a writable directory.
+
+    Notes
+    -----
+    The file is downloaded only once. Subsequent calls return the path of the
+    previously downloaded file.
+
     Examples
     --------
-    The *Stanford Bunny* is a `PLY` file.
-    Therefore, the returned path should be used in combination with the ``PLY``
-    file reader, or with the ``from_ply`` constructor function for meshes.
+    The *Stanford Bunny* is a PLY file.
 
-    .. code-block:: python
+    ```python
+    import compas
+    from compas.datastructures import Mesh
 
-        import compas
-        from compas.datastructures import Mesh
-
-        mesh = Mesh.from_ply(compas.get_bunny())
+    mesh = Mesh.from_ply(compas.get_bunny())
+    ```
 
     """
     import tarfile

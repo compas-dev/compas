@@ -2,6 +2,7 @@
 
 from os import PathLike
 from pathlib import Path
+from typing import Union
 
 from compas import _iotools
 
@@ -16,7 +17,7 @@ from .gltf_writer import GLTFWriter
 
 def read_gltf(
     source: _iotools.IOSource,
-    resource_loader: GLTFResourceLoader | None = None,
+    resource_loader: Union[GLTFResourceLoader, None] = None,
 ) -> GLTFDocument:
     """Read a glTF document.
 
@@ -39,7 +40,7 @@ def read_gltf(
 def write_gltf(
     target: _iotools.IOTarget,
     document: GLTFDocument,
-    format: GLTFFormat | None = None,
+    format: Union[GLTFFormat, None] = None,
     embed_data: bool = False,
 ) -> None:
     """Encode and write a glTF document.

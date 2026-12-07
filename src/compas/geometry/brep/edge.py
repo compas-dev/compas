@@ -2,7 +2,9 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import Literal
-from typing import Self
+from typing import Union
+
+from typing_extensions import Self
 
 from compas.typing import PointsLike
 
@@ -107,7 +109,7 @@ class BrepEdge(_BrepElement):
         raise NotImplementedError
 
     @property
-    def curve(self) -> "Curve | Line":
+    def curve(self) -> "Union[Curve, Line]":
         """The curve geometry of the edge."""
         raise NotImplementedError
 
@@ -264,6 +266,6 @@ class BrepEdge(_BrepElement):
         """Return the edge geometry as a NURBS curve."""
         raise NotImplementedError
 
-    def to_curve(self) -> "Curve | Line":
+    def to_curve(self) -> "Union[Curve, Line]":
         """Return the edge curve in its most specific supported form."""
         raise NotImplementedError

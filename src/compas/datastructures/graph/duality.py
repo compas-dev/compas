@@ -3,6 +3,7 @@ from collections.abc import Mapping
 from collections.abc import Sequence
 from math import pi
 from typing import TYPE_CHECKING
+from typing import Union
 
 from compas.geometry import angle_vectors
 from compas.geometry import is_ccw_xy
@@ -16,7 +17,7 @@ if TYPE_CHECKING:
 PI2 = 2.0 * pi
 
 
-def graph_find_cycles(graph: "Graph", breakpoints: Iterable[Node] | None = None) -> list[list[Node]]:
+def graph_find_cycles(graph: "Graph", breakpoints: Union[Iterable[Node], None] = None) -> list[list[Node]]:
     """Find the faces of a graph.
 
     Parameters

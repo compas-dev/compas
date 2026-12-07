@@ -18,8 +18,10 @@ from itertools import product
 from random import sample
 from typing import Any
 from typing import Literal
-from typing import Self
+from typing import Union
 from typing import overload
+
+from typing_extensions import Self
 
 from compas.datastructures import Mesh
 from compas.datastructures.attributes import CellAttributeView
@@ -190,11 +192,11 @@ class VolMesh(Datastructure):
 
     def __init__(
         self,
-        default_vertex_attributes: AttributeDict | None = None,
-        default_edge_attributes: AttributeDict | None = None,
-        default_face_attributes: AttributeDict | None = None,
-        default_cell_attributes: AttributeDict | None = None,
-        name: str | None = None,
+        default_vertex_attributes: Union[AttributeDict, None] = None,
+        default_edge_attributes: Union[AttributeDict, None] = None,
+        default_face_attributes: Union[AttributeDict, None] = None,
+        default_cell_attributes: Union[AttributeDict, None] = None,
+        name: Union[str, None] = None,
         **kwargs: Any,
     ) -> None:
         super().__init__(kwargs, name=name)
@@ -204,7 +206,7 @@ class VolMesh(Datastructure):
         self._vertex: dict[Vertex, AttributeDict] = {}
         self._halfface: dict[Halfface, list[Vertex]] = {}
         self._cell: dict[Cell, dict[Vertex, dict[Vertex, Halfface]]] = {}
-        self._plane: dict[Vertex, dict[Vertex, dict[Vertex, Cell | None]]] = {}
+        self._plane: dict[Vertex, dict[Vertex, dict[Vertex, Union[Cell, None]]]] = {}
         self._edge_data: dict[str, AttributeDict] = {}
         self._face_data: dict[str, AttributeDict] = {}
         self._cell_data: dict[Cell, AttributeDict] = {}
@@ -238,11 +240,11 @@ class VolMesh(Datastructure):
     def from_meshgrid(
         cls,
         dx: float = 10,
-        dy: float | None = None,
-        dz: float | None = None,
+        dy: Union[float, None] = None,
+        dz: Union[float, None] = None,
         nx: int = 10,
-        ny: int | None = None,
-        nz: int | None = None,
+        ny: Union[int, None] = None,
+        nz: Union[int, None] = None,
     ) -> Self:
         """Construct a volmesh from a 3D meshgrid.
 
@@ -309,7 +311,7 @@ class VolMesh(Datastructure):
         return cls.from_vertices_and_cells(vertices, cells)
 
     @classmethod
-    def from_obj(cls, filepath: Any, precision: int | None = None) -> Self:
+    def from_obj(cls, filepath: Any, precision: Union[int, None] = None) -> Self:
         """Construct a volmesh object from the data described in an OBJ file.
 
         Parameters
@@ -366,7 +368,7 @@ class VolMesh(Datastructure):
     @classmethod
     def from_vertices_and_cells(
         cls,
-        vertices: Sequence[PointLike] | Mapping[Vertex, PointLike],
+        vertices: Union[Sequence[PointLike], Mapping[Vertex, PointLike]],
         cells: Sequence[CellFaces],
     ) -> Self:
         """Construct a volmesh object from vertices and cells.
@@ -485,7 +487,7 @@ class VolMesh(Datastructure):
     # Conversions
     # --------------------------------------------------------------------------
 
-    def to_obj(self, filepath: Any, precision: int | None = None, **kwargs: Any) -> None:
+    def to_obj(self, filepath: Any, precision: Union[int, None] = None, **kwargs: Any) -> None:
         """Write the volmesh to an OBJ file.
 
         Parameters
@@ -734,7 +736,7 @@ class VolMesh(Datastructure):
         """
         return dict(enumerate(self.vertices()))
 
-    def vertex_gkey(self, precision: int | None = None) -> dict[Vertex, str]:
+    def vertex_gkey(self, precision: Union[int, None] = None) -> dict[Vertex, str]:
         """Returns a dictionary that maps vertex dictionary keys to the corresponding
         *geometric key* up to a certain precision.
 
@@ -758,7 +760,7 @@ class VolMesh(Datastructure):
         xyz = self.vertex_coordinates
         return {vertex: gkey(xyz(vertex), precision) for vertex in self.vertices()}
 
-    def gkey_vertex(self, precision: int | None = None) -> dict[str, Vertex]:
+    def gkey_vertex(self, precision: Union[int, None] = None) -> dict[str, Vertex]:
         """Returns a dictionary that maps *geometric keys* of a certain precision
         to the keys of the corresponding vertices.
 
@@ -788,8 +790,8 @@ class VolMesh(Datastructure):
 
     def add_vertex(
         self,
-        key: Vertex | None = None,
-        attr_dict: Mapping[str, Any] | None = None,
+        key: Union[Vertex, None] = None,
+        attr_dict: Union[Mapping[str, Any], None] = None,
         **kwattr: Any,
     ) -> Vertex:
         """Add a vertex to the volmesh object.
@@ -838,8 +840,8 @@ class VolMesh(Datastructure):
     def add_halfface(
         self,
         vertices: FaceVertices,
-        fkey: Halfface | None = None,
-        attr_dict: Mapping[str, Any] | None = None,
+        fkey: Union[Halfface, None] = None,
+        attr_dict: Union[Mapping[str, Any], None] = None,
         **kwattr: Any,
     ) -> Halfface:
         """Add a face to the volmesh object.
@@ -918,8 +920,8 @@ class VolMesh(Datastructure):
     def add_cell(
         self,
         faces: CellFaces,
-        ckey: Cell | None = None,
-        attr_dict: Mapping[str, Any] | None = None,
+        ckey: Union[Cell, None] = None,
+        attr_dict: Union[Mapping[str, Any], None] = None,
         **kwattr: Any,
     ) -> Cell:
         """Add a cell to the volmesh object.
@@ -1226,7 +1228,7 @@ class VolMesh(Datastructure):
     def vertices(self, data: Literal[True]) -> Iterator[tuple[Vertex, VertexAttributeView]]: ...
 
     @overload
-    def vertices(self, data: bool) -> Iterator[Vertex | tuple[Vertex, VertexAttributeView]]: ...
+    def vertices(self, data: bool) -> Iterator[Union[Vertex, tuple[Vertex, VertexAttributeView]]]: ...
 
     def vertices(self, data: bool = False) -> Iterator[Any]:
         """Iterate over the vertices of the volmesh.
@@ -1256,7 +1258,7 @@ class VolMesh(Datastructure):
 
     def vertices_where(
         self,
-        conditions: Mapping[str, Any] | None = None,
+        conditions: Union[Mapping[str, Any], None] = None,
         data: bool = False,
         **kwargs: Any,
     ) -> Iterator[Any]:
@@ -1382,7 +1384,7 @@ class VolMesh(Datastructure):
 
     def update_default_vertex_attributes(
         self,
-        attr_dict: Mapping[str, Any] | None = None,
+        attr_dict: Union[Mapping[str, Any], None] = None,
         **kwattr: Any,
     ) -> None:
         """Update the default vertex attributes.
@@ -1494,8 +1496,8 @@ class VolMesh(Datastructure):
     def vertex_attributes(
         self,
         vertex: Vertex,
-        names: Sequence[str] | None = None,
-        values: Sequence[Any] | None = None,
+        names: Union[Sequence[str], None] = None,
+        values: Union[Sequence[Any], None] = None,
     ) -> Any:
         """Get or set multiple attributes of a vertex.
 
@@ -1554,7 +1556,7 @@ class VolMesh(Datastructure):
         self,
         name: str,
         *,
-        keys: Iterable[Vertex] | None = None,
+        keys: Union[Iterable[Vertex], None] = None,
     ) -> list[Any]: ...
 
     @overload
@@ -1562,15 +1564,15 @@ class VolMesh(Datastructure):
         self,
         name: str,
         value: Any,
-        keys: Iterable[Vertex] | None = None,
+        keys: Union[Iterable[Vertex], None] = None,
     ) -> None: ...
 
     def vertices_attribute(
         self,
         name: str,
         value: Any = _MISSING,
-        keys: Iterable[Vertex] | None = None,
-    ) -> list[Any] | None:
+        keys: Union[Iterable[Vertex], None] = None,
+    ) -> Union[list[Any], None]:
         """Get or set an attribute of multiple vertices.
 
         Parameters
@@ -1609,9 +1611,9 @@ class VolMesh(Datastructure):
 
     def vertices_attributes(
         self,
-        names: Sequence[str] | None = None,
-        values: Sequence[Any] | None = None,
-        keys: Iterable[Vertex] | None = None,
+        names: Union[Sequence[str], None] = None,
+        values: Union[Sequence[Any], None] = None,
+        keys: Union[Iterable[Vertex], None] = None,
     ) -> Any:
         """Get or set multiple attributes of multiple vertices.
 
@@ -2000,7 +2002,7 @@ class VolMesh(Datastructure):
     def edges(self, data: Literal[True]) -> Iterator[tuple[Edge, EdgeAttributeView]]: ...
 
     @overload
-    def edges(self, data: bool) -> Iterator[Edge | tuple[Edge, EdgeAttributeView]]: ...
+    def edges(self, data: bool) -> Iterator[Union[Edge, tuple[Edge, EdgeAttributeView]]]: ...
 
     def edges(self, data: bool = False) -> Iterator[Any]:
         """Iterate over the edges of the volmesh.
@@ -2036,7 +2038,7 @@ class VolMesh(Datastructure):
 
     def edges_where(
         self,
-        conditions: Mapping[str, Any] | None = None,
+        conditions: Union[Mapping[str, Any], None] = None,
         data: bool = False,
         **kwargs: Any,
     ) -> Iterator[Any]:
@@ -2144,7 +2146,7 @@ class VolMesh(Datastructure):
 
     def update_default_edge_attributes(
         self,
-        attr_dict: Mapping[str, Any] | None = None,
+        attr_dict: Union[Mapping[str, Any], None] = None,
         **kwattr: Any,
     ) -> None:
         """Update the default edge attributes.
@@ -2263,8 +2265,8 @@ class VolMesh(Datastructure):
     def edge_attributes(
         self,
         edge: Edge,
-        names: Sequence[str] | None = None,
-        values: Sequence[Any] | None = None,
+        names: Union[Sequence[str], None] = None,
+        values: Union[Sequence[Any], None] = None,
     ) -> Any:
         """Get or set multiple attributes of an edge.
 
@@ -2318,7 +2320,7 @@ class VolMesh(Datastructure):
         self,
         name: str,
         *,
-        edges: Iterable[Edge] | None = None,
+        edges: Union[Iterable[Edge], None] = None,
     ) -> list[Any]: ...
 
     @overload
@@ -2326,15 +2328,15 @@ class VolMesh(Datastructure):
         self,
         name: str,
         value: Any,
-        edges: Iterable[Edge] | None = None,
+        edges: Union[Iterable[Edge], None] = None,
     ) -> None: ...
 
     def edges_attribute(
         self,
         name: str,
         value: Any = _MISSING,
-        edges: Iterable[Edge] | None = None,
-    ) -> list[Any] | None:
+        edges: Union[Iterable[Edge], None] = None,
+    ) -> Union[list[Any], None]:
         """Get or set an attribute of multiple edges.
 
         Parameters
@@ -2373,9 +2375,9 @@ class VolMesh(Datastructure):
 
     def edges_attributes(
         self,
-        names: Sequence[str] | None = None,
-        values: Sequence[Any] | None = None,
-        edges: Iterable[Edge] | None = None,
+        names: Union[Sequence[str], None] = None,
+        values: Union[Sequence[Any], None] = None,
+        edges: Union[Iterable[Edge], None] = None,
     ) -> Any:
         """Get or set multiple attributes of multiple edges.
 
@@ -2741,7 +2743,7 @@ class VolMesh(Datastructure):
     def halffaces(self, data: Literal[True]) -> Iterator[tuple[Halfface, FaceAttributeView]]: ...
 
     @overload
-    def halffaces(self, data: bool) -> Iterator[Halfface | tuple[Halfface, FaceAttributeView]]: ...
+    def halffaces(self, data: bool) -> Iterator[Union[Halfface, tuple[Halfface, FaceAttributeView]]]: ...
 
     def halffaces(self, data: bool = False) -> Iterator[Any]:
         """Iterate over the halffaces of the volmesh.
@@ -2776,7 +2778,7 @@ class VolMesh(Datastructure):
     def faces(self, data: Literal[True]) -> Iterator[tuple[Face, FaceAttributeView]]: ...
 
     @overload
-    def faces(self, data: bool) -> Iterator[Face | tuple[Face, FaceAttributeView]]: ...
+    def faces(self, data: bool) -> Iterator[Union[Face, tuple[Face, FaceAttributeView]]]: ...
 
     def faces(self, data: bool = False) -> Iterator[Any]:
         """ "Iterate over the halffaces of the volmesh and yield faces.
@@ -2822,7 +2824,7 @@ class VolMesh(Datastructure):
 
     def faces_where(
         self,
-        conditions: Mapping[str, Any] | None = None,
+        conditions: Union[Mapping[str, Any], None] = None,
         data: bool = False,
         **kwargs: Any,
     ) -> Iterator[Any]:
@@ -2930,7 +2932,7 @@ class VolMesh(Datastructure):
 
     def update_default_face_attributes(
         self,
-        attr_dict: Mapping[str, Any] | None = None,
+        attr_dict: Union[Mapping[str, Any], None] = None,
         **kwattr: Any,
     ) -> None:
         """Update the default face attributes.
@@ -3047,8 +3049,8 @@ class VolMesh(Datastructure):
     def face_attributes(
         self,
         face: Face,
-        names: Sequence[str] | None = None,
-        values: Sequence[Any] | None = None,
+        names: Union[Sequence[str], None] = None,
+        values: Union[Sequence[Any], None] = None,
     ) -> Any:
         """Get or set multiple attributes of a face.
 
@@ -3101,7 +3103,7 @@ class VolMesh(Datastructure):
         self,
         name: str,
         *,
-        faces: Iterable[Face] | None = None,
+        faces: Union[Iterable[Face], None] = None,
     ) -> list[Any]: ...
 
     @overload
@@ -3109,15 +3111,15 @@ class VolMesh(Datastructure):
         self,
         name: str,
         value: Any,
-        faces: Iterable[Face] | None = None,
+        faces: Union[Iterable[Face], None] = None,
     ) -> None: ...
 
     def faces_attribute(
         self,
         name: str,
         value: Any = _MISSING,
-        faces: Iterable[Face] | None = None,
-    ) -> list[Any] | None:
+        faces: Union[Iterable[Face], None] = None,
+    ) -> Union[list[Any], None]:
         """Get or set an attribute of multiple faces.
 
         Parameters
@@ -3156,9 +3158,9 @@ class VolMesh(Datastructure):
 
     def faces_attributes(
         self,
-        names: Sequence[str] | None = None,
-        values: Sequence[Any] | None = None,
-        faces: Iterable[Face] | None = None,
+        names: Union[Sequence[str], None] = None,
+        values: Union[Sequence[Any], None] = None,
+        faces: Union[Iterable[Face], None] = None,
     ) -> Any:
         """Get or set multiple attributes of multiple faces.
 
@@ -3266,7 +3268,7 @@ class VolMesh(Datastructure):
         vertices = self.halfface_vertices(halfface)
         return list(pairwise(vertices + vertices[0:1]))
 
-    def halfface_cell(self, halfface: Halfface) -> Cell | None:
+    def halfface_cell(self, halfface: Halfface) -> Union[Cell, None]:
         """The cell to which the halfface belongs to.
 
         Parameters
@@ -3287,7 +3289,7 @@ class VolMesh(Datastructure):
         u, v, w = self._halfface[halfface][:3]
         return self._plane[u][v][w]
 
-    def halfface_opposite_cell(self, halfface: Halfface) -> Cell | None:
+    def halfface_opposite_cell(self, halfface: Halfface) -> Union[Cell, None]:
         """The cell to which the opposite halfface belongs to.
 
         Parameters
@@ -3308,7 +3310,7 @@ class VolMesh(Datastructure):
         u, v, w = self._halfface[halfface][:3]
         return self._plane[w][v][u]
 
-    def halfface_opposite_halfface(self, halfface: Halfface) -> Halfface | None:
+    def halfface_opposite_halfface(self, halfface: Halfface) -> Union[Halfface, None]:
         """The opposite face of a face.
 
         Parameters
@@ -3740,7 +3742,7 @@ class VolMesh(Datastructure):
     def cells(self, data: Literal[True]) -> Iterator[tuple[Cell, CellAttributeView]]: ...
 
     @overload
-    def cells(self, data: bool) -> Iterator[Cell | tuple[Cell, CellAttributeView]]: ...
+    def cells(self, data: bool) -> Iterator[Union[Cell, tuple[Cell, CellAttributeView]]]: ...
 
     def cells(self, data: bool = False) -> Iterator[Any]:
         """Iterate over the cells of the volmesh.
@@ -3770,7 +3772,7 @@ class VolMesh(Datastructure):
 
     def cells_where(
         self,
-        conditions: Mapping[str, Any] | None = None,
+        conditions: Union[Mapping[str, Any], None] = None,
         data: bool = False,
         **kwargs: Any,
     ) -> Iterator[Any]:
@@ -3878,7 +3880,7 @@ class VolMesh(Datastructure):
 
     def update_default_cell_attributes(
         self,
-        attr_dict: Mapping[str, Any] | None = None,
+        attr_dict: Union[Mapping[str, Any], None] = None,
         **kwattr: Any,
     ) -> None:
         """Update the default cell attributes.
@@ -3994,8 +3996,8 @@ class VolMesh(Datastructure):
     def cell_attributes(
         self,
         cell: Cell,
-        names: Sequence[str] | None = None,
-        values: Sequence[Any] | None = None,
+        names: Union[Sequence[str], None] = None,
+        values: Union[Sequence[Any], None] = None,
     ) -> Any:
         """Get or set multiple attributes of a cell.
 
@@ -4047,7 +4049,7 @@ class VolMesh(Datastructure):
         self,
         name: str,
         *,
-        cells: Iterable[Cell] | None = None,
+        cells: Union[Iterable[Cell], None] = None,
     ) -> list[Any]: ...
 
     @overload
@@ -4055,15 +4057,15 @@ class VolMesh(Datastructure):
         self,
         name: str,
         value: Any,
-        cells: Iterable[Cell] | None = None,
+        cells: Union[Iterable[Cell], None] = None,
     ) -> None: ...
 
     def cells_attribute(
         self,
         name: str,
         value: Any = _MISSING,
-        cells: Iterable[Cell] | None = None,
-    ) -> list[Any] | None:
+        cells: Union[Iterable[Cell], None] = None,
+    ) -> Union[list[Any], None]:
         """Get or set an attribute of multiple cells.
 
         Parameters
@@ -4103,9 +4105,9 @@ class VolMesh(Datastructure):
 
     def cells_attributes(
         self,
-        names: Sequence[str] | None = None,
-        values: Sequence[Any] | None = None,
-        cells: Iterable[Cell] | None = None,
+        names: Union[Sequence[str], None] = None,
+        values: Union[Sequence[Any], None] = None,
+        cells: Union[Iterable[Cell], None] = None,
     ) -> Any:
         """Get or set multiple attributes of multiple cells.
 

@@ -7,6 +7,7 @@ from collections import defaultdict
 from math import isclose
 from math import tau
 from sys import float_info
+from typing import Union
 from uuid import UUID
 
 SCHEMA = "compas.brep.interchange"
@@ -18,7 +19,7 @@ def _require(condition: object, path: str, message: str) -> None:
         raise ValueError(f"{path}: {message}")
 
 
-def _record(value: object, path: str, fields: str | None = None, *, optional: str = "") -> dict[str, object]:
+def _record(value: object, path: str, fields: Union[str, None] = None, *, optional: str = "") -> dict[str, object]:
     if not isinstance(value, dict):
         raise ValueError(f"{path}: expected a JSON object")
     if fields is not None:
@@ -27,7 +28,7 @@ def _record(value: object, path: str, fields: str | None = None, *, optional: st
     return value
 
 
-def _array(value: object, path: str, size: int | None = None) -> list[object]:
+def _array(value: object, path: str, size: Union[int, None] = None) -> list[object]:
     if not isinstance(value, list):
         raise ValueError(f"{path}: expected a JSON array")
     if size is not None:
@@ -241,7 +242,7 @@ def _edge(data: object, vertex_count: int, path: str) -> tuple[int, int]:
     return start, end
 
 
-def _trim(data: object, edges: list[tuple[int, int]], vertex_count: int, path: str) -> tuple[tuple[int, int], tuple[int, bool] | None]:
+def _trim(data: object, edges: list[tuple[int, int]], vertex_count: int, path: str) -> tuple[tuple[int, int], Union[tuple[int, bool], None]]:
     trim = _record(data, path)
     if trim.get("edge") is None:
         _record(trim, path, "edge vertex domain curve")

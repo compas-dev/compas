@@ -1,11 +1,15 @@
 from collections.abc import Iterator
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import TypeVar
+from typing import Union
 from typing import overload
+
+T = TypeVar("T")
 
 
 @dataclass(frozen=True)
-class IntersectionResult[T](Sequence[T]):
+class IntersectionResult(Sequence[T]):
     """The results of an intersection operation.
 
     Parameters
@@ -46,7 +50,7 @@ class IntersectionResult[T](Sequence[T]):
     @overload
     def __getitem__(self, index: slice) -> tuple[T, ...]: ...
 
-    def __getitem__(self, index: int | slice) -> T | tuple[T, ...]:
+    def __getitem__(self, index: Union[int, slice]) -> Union[T, tuple[T, ...]]:
         return self.results[index]
 
     # ==========================================================================

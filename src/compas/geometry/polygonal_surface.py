@@ -4,9 +4,10 @@ from functools import partial
 from numbers import Real
 from operator import index as integer_index
 from typing import TYPE_CHECKING
-from typing import Self
+from typing import Union
 
 import numpy as np
+from typing_extensions import Self
 
 from compas.geometry import Geometry
 from compas.geometry import Line
@@ -78,7 +79,7 @@ class PolygonalSurface(Geometry):
         self,
         vertices: PointsLike,
         faces: IndexGroupsLike,
-        name: str | None = None,
+        name: Union[str, None] = None,
     ) -> None:
         super().__init__(name=name)
         self._vertices: list[list[RealInput]] = []
@@ -233,7 +234,7 @@ class PolygonalSurface(Geometry):
     # Conversions
     # =============================================================================
 
-    def triangulated(self, triangulator: Triangulator | None = None, *, quad_diagonal: QuadDiagonal | None = None) -> "Tessellation":
+    def triangulated(self, triangulator: Union[Triangulator, None] = None, *, quad_diagonal: Union[QuadDiagonal, None] = None) -> "Tessellation":
         """Triangulate the polygonal faces without modifying the surface.
 
         Parameters
@@ -360,7 +361,7 @@ class PolygonalSurface(Geometry):
     # Private helpers
     # =============================================================================
 
-    def _validate_faces(self, faces: list[list[int]], vertex_count: int | None = None) -> None:
+    def _validate_faces(self, faces: list[list[int]], vertex_count: Union[int, None] = None) -> None:
         if vertex_count is None:
             vertex_count = len(self._vertices)
         for face in faces:

@@ -2,6 +2,7 @@ import sys
 from collections.abc import Callable
 from typing import Any
 from typing import Literal
+from typing import Union
 from typing import cast
 from typing import overload
 
@@ -18,10 +19,6 @@ from numpy import sum
 from numpy.linalg import cond
 from numpy.typing import ArrayLike
 from numpy.typing import NDArray
-from scipy.linalg import cho_factor
-from scipy.linalg import qr
-from scipy.linalg import svd
-from scipy.sparse.linalg import factorized
 
 # ==============================================================================
 # Fundamentals
@@ -65,6 +62,8 @@ def nullspace(A: ArrayLike, tol: float = 0.001) -> NDArray[Any]:
            [ 0.52381648]])
 
     """
+    from scipy.linalg import svd
+
     A = atleast_2d(asarray(A, dtype=float))
     u, s, vh = svd(A, compute_uv=True)
     tol = s[0] * tol
@@ -103,6 +102,8 @@ def rank(A: ArrayLike, tol: float = 0.001) -> integer[Any]:
     2
 
     """
+    from scipy.linalg import svd
+
     A = atleast_2d(asarray(A, dtype=float))
     # SciPy's return type does not narrow to an array when compute_uv is False.
     s = cast(NDArray[Any], svd(A, compute_uv=False))
@@ -119,7 +120,7 @@ def dof(A: ArrayLike, tol: float = 0.001, condition: Literal[False] = False) -> 
 def dof(A: ArrayLike, tol: float, condition: Literal[True]) -> tuple[integer[Any], integer[Any], float]: ...
 
 
-def dof(A: ArrayLike, tol: float = 0.001, condition: bool = False) -> tuple[integer[Any], integer[Any]] | tuple[integer[Any], integer[Any], float]:
+def dof(A: ArrayLike, tol: float = 0.001, condition: bool = False) -> Union[tuple[integer[Any], integer[Any]], tuple[integer[Any], integer[Any], float]]:
     r"""Returns the degrees-of-freedom of the input matrix A.
 
     Parameters
@@ -159,7 +160,7 @@ def dof(A: ArrayLike, tol: float = 0.001, condition: bool = False) -> tuple[inte
     return k, m
 
 
-def pivots(U: ArrayLike, tol: float | None = None) -> list[int]:
+def pivots(U: ArrayLike, tol: Union[float, None] = None) -> list[int]:
     r"""Identify the pivots of input matrix U.
 
     Parameters
@@ -197,7 +198,7 @@ def pivots(U: ArrayLike, tol: float | None = None) -> list[int]:
     return pivots
 
 
-def nonpivots(U: ArrayLike, tol: float | None = None) -> list[int]:
+def nonpivots(U: ArrayLike, tol: Union[float, None] = None) -> list[int]:
     r"""Identify the non-pivots of input matrix U.
 
     Parameters
@@ -228,7 +229,7 @@ def nonpivots(U: ArrayLike, tol: float | None = None) -> list[int]:
     return list(set(range(U.shape[1])) - set(cols))
 
 
-def rref(A: ArrayLike, tol: float | None = None) -> NDArray[Any] | None:
+def rref(A: ArrayLike, tol: Union[float, None] = None) -> Union[NDArray[Any], None]:
     r"""Reduced row-echelon form of matrix A.
 
     Parameters
@@ -248,6 +249,8 @@ def rref(A: ArrayLike, tol: float | None = None) -> NDArray[Any] | None:
     A matrix is in reduced row-echelon form after Gauss-Jordan elimination.
 
     """
+    from scipy.linalg import qr
+
     A = atleast_2d(asarray(A, dtype=float))
 
     # do qr with column pivoting
@@ -320,6 +323,8 @@ def chofactor(A: ArrayLike) -> tuple[NDArray[Any], bool_]:
            [ 0.,  0.,  3.]]), array(False))
 
     """
+    from scipy.linalg import cho_factor
+
     A = asarray(A, dtype=float)
     # SciPy's return type does not describe the NumPy boolean scalar precisely.
     return cast(tuple[NDArray[Any], bool_], cho_factor(A))
@@ -354,6 +359,8 @@ def lufactorized(A: Any) -> Callable[[ArrayLike], NDArray[Any]]:
     array([ 1., -2., -2.])
 
     """
+    from scipy.sparse.linalg import factorized
+
     solve = factorized(A)
 
     def solve_array(b: ArrayLike) -> NDArray[Any]:

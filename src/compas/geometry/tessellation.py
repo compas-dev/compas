@@ -4,6 +4,7 @@ from operator import index as integer_index
 from typing import TYPE_CHECKING
 from typing import Generic
 from typing import TypeVar
+from typing import Union
 
 import numpy as np
 
@@ -21,7 +22,7 @@ VerticesBuffer = TypeVar("VerticesBuffer", bound=PointsLike)
 TrianglesBuffer = TypeVar("TrianglesBuffer", bound=IndexGroupsLike)
 
 
-@dataclass(frozen=True, slots=True, eq=False)
+@dataclass(frozen=True, eq=False)
 class Tessellation(Generic[VerticesBuffer, TrianglesBuffer]):
     """An indexed triangular representation for visualization.
 
@@ -74,8 +75,8 @@ class Tessellation(Generic[VerticesBuffer, TrianglesBuffer]):
 
     vertices: VerticesBuffer
     triangles: TrianglesBuffer
-    vertex_normals: PointsLike | None = None
-    texture_coordinates: PointsLike | None = None
+    vertex_normals: Union[PointsLike, None] = None
+    texture_coordinates: Union[PointsLike, None] = None
     polylines: PointGroupsLike = ()
 
     def __post_init__(self) -> None:

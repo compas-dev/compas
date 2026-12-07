@@ -5,11 +5,13 @@ from typing import Any
 from typing import Protocol
 from typing import SupportsIndex
 from typing import TypeVar
+from typing import Union
 from typing import overload
 from typing import runtime_checkable
 
 import numpy as np
 from numpy.typing import NDArray
+from typing_extensions import TypeAlias
 
 __all__ = [
     "CoordinateProtocol",
@@ -39,16 +41,16 @@ __all__ = [
 ]
 
 
-type FilePath = str | PathLike[str]
+FilePath: TypeAlias = Union[str, PathLike[str]]
 
-type RealInput = int | float | np.integer[Any] | np.floating[Any]
-type IntegralInput = int | np.integer[Any]
+RealInput: TypeAlias = Union[int, float, np.integer[Any], np.floating[Any]]
+IntegralInput: TypeAlias = Union[int, np.integer[Any]]
 
-type NumericArray = NDArray[np.integer[Any] | np.floating[Any]]
-type FloatingArray = NDArray[np.floating[Any]]
-type IntegerArray = NDArray[np.integer[Any]]
-type Float64Array = NDArray[np.float64]
-type Int32Array = NDArray[np.int32]
+NumericArray: TypeAlias = NDArray[Union[np.integer[Any], np.floating[Any]]]
+FloatingArray: TypeAlias = NDArray[np.floating[Any]]
+IntegerArray: TypeAlias = NDArray[np.integer[Any]]
+Float64Array: TypeAlias = NDArray[np.float64]
+Int32Array: TypeAlias = NDArray[np.int32]
 
 
 T_co = TypeVar("T_co", bound=RealInput, covariant=True)
@@ -67,9 +69,9 @@ class CoordinateProtocol(Protocol[T_co]):
     def __getitem__(self, key: slice) -> Sequence[T_co]: ...
 
 
-type FloatSequenceLike = CoordinateProtocol[RealInput] | Sequence[RealInput] | NumericArray
-type PointLike = FloatSequenceLike
-type VectorLike = FloatSequenceLike
+FloatSequenceLike: TypeAlias = Union[CoordinateProtocol[RealInput], Sequence[RealInput], NumericArray]
+PointLike: TypeAlias = FloatSequenceLike
+VectorLike: TypeAlias = FloatSequenceLike
 
 
 @runtime_checkable
@@ -89,8 +91,8 @@ class IndicesProtocol(Protocol):
     def __getitem__(self, key: int) -> SupportsIndex: ...
 
 
-type PointsLike = PointsProtocol | Sequence[PointLike] | NumericArray
-type IndicesLike = IndicesProtocol | Sequence[SupportsIndex] | IntegerArray
+PointsLike: TypeAlias = Union[PointsProtocol, Sequence[PointLike], NumericArray]
+IndicesLike: TypeAlias = Union[IndicesProtocol, Sequence[SupportsIndex], IntegerArray]
 
 
 class IndexGroupsProtocol(Protocol):
@@ -109,10 +111,10 @@ class PointGroupsProtocol(Protocol):
     def __getitem__(self, key: int) -> PointsLike: ...
 
 
-type IndexGroupsLike = IndexGroupsProtocol | Sequence[IndicesLike] | IntegerArray
-type PointGroupsLike = PointGroupsProtocol | Sequence[PointsLike] | NumericArray
+IndexGroupsLike: TypeAlias = Union[IndexGroupsProtocol, Sequence[IndicesLike], IntegerArray]
+PointGroupsLike: TypeAlias = Union[PointGroupsProtocol, Sequence[PointsLike], NumericArray]
 
-type VerticesFaces = tuple[PointsLike, IndexGroupsLike]
-type SphereData = tuple[PointLike, RealInput]
-type RayData = tuple[PointLike, VectorLike]
-type RayMeshHit = tuple[int, float, float, float]
+VerticesFaces: TypeAlias = tuple[PointsLike, IndexGroupsLike]
+SphereData: TypeAlias = tuple[PointLike, RealInput]
+RayData: TypeAlias = tuple[PointLike, VectorLike]
+RayMeshHit: TypeAlias = tuple[int, float, float, float]

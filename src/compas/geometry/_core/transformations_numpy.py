@@ -1,6 +1,7 @@
 from collections.abc import Iterable
 from collections.abc import Sequence
 from typing import Any
+from typing import Union
 
 from numpy import asarray
 from numpy import cross
@@ -10,12 +11,11 @@ from numpy import tile
 from numpy import vectorize
 from numpy.typing import ArrayLike
 from numpy.typing import NDArray
-from scipy.linalg import solve
 
 from compas.typing import RealInput
 
 
-def transform_points_numpy(points: ArrayLike, T: Iterable[Iterable[RealInput]] | ArrayLike) -> NDArray[Any]:
+def transform_points_numpy(points: ArrayLike, T: Union[Iterable[Iterable[RealInput]], ArrayLike]) -> NDArray[Any]:
     """Transform multiple points with one Transformation using numpy.
 
     Parameters
@@ -130,6 +130,8 @@ def world_to_local_coordinates_numpy(frame: ArrayLike, xyz: ArrayLike) -> NDArra
     True
 
     """
+    from scipy.linalg import solve
+
     frame = asarray(frame)
     origin = frame[0]
     uvw = [frame[1], frame[2], cross(frame[1], frame[2])]

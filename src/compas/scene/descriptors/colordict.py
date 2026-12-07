@@ -1,7 +1,9 @@
 from collections.abc import Mapping
 from typing import Any
-from typing import Self
+from typing import Union
 from typing import overload
+
+from typing_extensions import Self
 
 from compas.colors.color import ColorInput
 from compas.colors.colordict import ColorDict
@@ -32,9 +34,9 @@ class ColorDictAttribute:
     def __get__(self, obj: None, otype: type[object]) -> Self: ...
 
     @overload
-    def __get__(self, obj: object, otype: type[object] | None = None) -> ColorDict: ...
+    def __get__(self, obj: object, otype: Union[type[object], None] = None) -> ColorDict: ...
 
-    def __get__(self, obj: object | None, otype: type[object] | None = None) -> Self | ColorDict:
+    def __get__(self, obj: Union[object, None], otype: Union[type[object], None] = None) -> Union[Self, ColorDict]:
         """Get the stored color dictionary, creating it when necessary.
 
         Parameters
@@ -69,7 +71,7 @@ class ColorDictAttribute:
     def __set__(
         self,
         obj: object,
-        value: Mapping[Any, ColorInput] | ColorDict | ColorInput,
+        value: Union[Mapping[Any, ColorInput], ColorDict, ColorInput],
     ) -> None:
         """Set a new value for the descriptor.
 

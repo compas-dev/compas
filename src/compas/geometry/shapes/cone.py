@@ -3,7 +3,9 @@ from math import pi
 from math import sin
 from math import sqrt
 from typing import TYPE_CHECKING
-from typing import Self
+from typing import Union
+
+from typing_extensions import Self
 
 from compas.geometry import Circle
 from compas.geometry import Frame
@@ -69,10 +71,10 @@ class Cone(Shape):
             frame=Frame.__from_data__(data["frame"]),
         )
 
-    def __init__(self, radius: float, height: float, frame: Frame | None = None, name: str | None = None) -> None:
+    def __init__(self, radius: float, height: float, frame: Union[Frame, None] = None, name: Union[str, None] = None) -> None:
         super().__init__(frame=frame, name=name)
-        self._radius: float | None = None
-        self._height: float | None = None
+        self._radius: Union[float, None] = None
+        self._height: Union[float, None] = None
         self.radius = radius
         self.height = height
 
@@ -307,7 +309,7 @@ class Cone(Shape):
         nu = self._validate_resolution(nu, "nu", 3)
         return self._to_polygonal_surface((nu,))
 
-    def to_tessellation(self, *, nu: int = 64, quad_diagonal: QuadDiagonal | None = None) -> "Tessellation":
+    def to_tessellation(self, *, nu: int = 64, quad_diagonal: Union[QuadDiagonal, None] = None) -> "Tessellation":
         """Triangulate the cone's polygonal boundary.
 
         Parameters
@@ -342,7 +344,7 @@ class Cone(Shape):
     # Transformations
     # ==========================================================================
 
-    def scale(self, x: float, y: float | None = None, z: float | None = None) -> None:
+    def scale(self, x: float, y: Union[float, None] = None, z: Union[float, None] = None) -> None:
         """Scale the cone by multiplying the radius and height by a factor.
 
         Parameters

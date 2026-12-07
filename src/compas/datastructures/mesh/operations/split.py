@@ -1,4 +1,5 @@
 from typing import TYPE_CHECKING
+from typing import Union
 
 from compas.itertools import pairwise
 
@@ -10,7 +11,7 @@ if TYPE_CHECKING:
     from ..mesh import Mesh
 
 
-def mesh_split_edge(mesh: "Mesh", edge: Edge, t: float = 0.5, allow_boundary: bool = False) -> Vertex | None:
+def mesh_split_edge(mesh: "Mesh", edge: Edge, t: float = 0.5, allow_boundary: bool = False) -> Union[Vertex, None]:
     """Split and edge by inserting a vertex along its length.
 
     Parameters
@@ -89,7 +90,7 @@ def mesh_split_edge(mesh: "Mesh", edge: Edge, t: float = 0.5, allow_boundary: bo
     return w
 
 
-def trimesh_split_edge(mesh: "Mesh", edge: Edge, t: float = 0.5, allow_boundary: bool = False) -> Vertex | None:
+def trimesh_split_edge(mesh: "Mesh", edge: Edge, t: float = 0.5, allow_boundary: bool = False) -> Union[Vertex, None]:
     """Split an edge of a triangle mesh.
 
     Parameters

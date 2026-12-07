@@ -4,8 +4,10 @@ from collections.abc import Mapping
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 from typing import Any
-from typing import Self
+from typing import Union
 from typing import cast
+
+from typing_extensions import Self
 
 from compas.files.gltf.constants import VERTEX_COUNT_BY_MODE
 from compas.files.gltf.data_classes import PrimitiveData
@@ -52,8 +54,8 @@ class GLTFMesh:
         self,
         primitive_data_list: list[PrimitiveData],
         context: "GLTFDocument",
-        mesh_name: str | None = None,
-        weights: list[float] | None = None,
+        mesh_name: Union[str, None] = None,
+        weights: Union[list[float], None] = None,
         extras: Any = None,
         extensions: Any = None,
     ) -> None:
@@ -103,9 +105,9 @@ class GLTFMesh:
     def from_vertices_and_faces(
         cls,
         context: "GLTFDocument",
-        vertices: Sequence[Sequence[float]] | Mapping[Hashable, Sequence[float]],
+        vertices: Union[Sequence[Sequence[float]], Mapping[Hashable, Sequence[float]]],
         faces: Sequence[Sequence[Hashable]],
-        mesh_name: str | None = None,
+        mesh_name: Union[str, None] = None,
         extras: Any = None,
     ) -> Self:
         """Construct a GLTFMesh object from lists of vertices and faces.
@@ -248,7 +250,7 @@ class GLTFMesh:
                 raise NotImplementedError("Invalid mesh. Expected mesh composed of points, lines xor triangles.")
 
     @classmethod
-    def validate_vertices(cls, vertices: Sequence[Sequence[float]] | Mapping[Hashable, Sequence[float]]) -> None:
+    def validate_vertices(cls, vertices: Union[Sequence[Sequence[float]], Mapping[Hashable, Sequence[float]]]) -> None:
         """Raise an exception if there are either too many vertices, or the vertices do not
         represent points in 3-space.
 

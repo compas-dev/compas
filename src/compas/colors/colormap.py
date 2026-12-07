@@ -1,7 +1,10 @@
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Literal
-from typing import Self
+from typing import Union
+
+from typing_extensions import Self
+from typing_extensions import TypeAlias
 
 from compas.data import Data
 from compas.itertools import linspace
@@ -19,7 +22,7 @@ mpl = {
     "viridis": _viridis_data,
 }
 
-ColorMapColor = Sequence[float] | Color
+ColorMapColor: TypeAlias = Union[Sequence[float], Color]
 ColorMapName = Literal["magma", "inferno", "plasma", "viridis"]
 ColorRangeType = Literal["full", "light", "dark"]
 
@@ -72,7 +75,7 @@ class ColorMap(Data):
     # Dunder methods
     # --------------------------------------------------------------------------
 
-    def __init__(self, colors: Sequence[ColorMapColor], name: str | None = None) -> None:
+    def __init__(self, colors: Sequence[ColorMapColor], name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._colors: tuple[Color, ...] = ()
         self.colors = colors

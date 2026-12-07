@@ -2,13 +2,14 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from dataclasses import field
 from typing import Any
+from typing import Union
 
 
 class BaseGLTFDataClass:
     """Base behavior for structured glTF values with extras and extensions."""
 
     extras: Any
-    extensions: dict[str, Any] | None
+    extensions: Union[dict[str, Any], None]
 
     def add_extension(self, extension: Any) -> None:
         """Attach a typed extension by its declared key."""
@@ -58,76 +59,76 @@ def _iter_data(value: Any) -> Iterator[BaseGLTFDataClass]:
 
 @dataclass
 class SamplerData(BaseGLTFDataClass):
-    mag_filter: int | None = None
-    min_filter: int | None = None
-    wrap_s: int | None = None
-    wrap_t: int | None = None
-    name: str | None = None
+    mag_filter: Union[int, None] = None
+    min_filter: Union[int, None] = None
+    wrap_s: Union[int, None] = None
+    wrap_t: Union[int, None] = None
+    name: Union[str, None] = None
     extras: Any = None
-    extensions: dict[str, Any] | None = None
+    extensions: Union[dict[str, Any], None] = None
 
 
 @dataclass
 class TextureData(BaseGLTFDataClass):
-    sampler: int | None = None
-    source: int | None = None
-    name: str | None = None
+    sampler: Union[int, None] = None
+    source: Union[int, None] = None
+    name: Union[str, None] = None
     extras: Any = None
-    extensions: dict[str, Any] | None = None
+    extensions: Union[dict[str, Any], None] = None
 
 
 @dataclass
 class TextureInfoData(BaseGLTFDataClass):
     index: int
-    tex_coord: int | None = None
+    tex_coord: Union[int, None] = None
     extras: Any = None
-    extensions: dict[str, Any] | None = None
+    extensions: Union[dict[str, Any], None] = None
 
 
 @dataclass
 class OcclusionTextureInfoData(TextureInfoData):
-    strength: float | None = None
+    strength: Union[float, None] = None
 
 
 @dataclass
 class NormalTextureInfoData(TextureInfoData):
-    scale: float | None = None
+    scale: Union[float, None] = None
 
 
 @dataclass
 class PBRMetallicRoughnessData(BaseGLTFDataClass):
-    base_color_factor: list[float] | None = None
-    base_color_texture: TextureInfoData | None = None
-    metallic_factor: float | None = None
-    roughness_factor: float | None = None
-    metallic_roughness_texture: TextureInfoData | None = None
+    base_color_factor: Union[list[float], None] = None
+    base_color_texture: Union[TextureInfoData, None] = None
+    metallic_factor: Union[float, None] = None
+    roughness_factor: Union[float, None] = None
+    metallic_roughness_texture: Union[TextureInfoData, None] = None
     extras: Any = None
-    extensions: dict[str, Any] | None = None
+    extensions: Union[dict[str, Any], None] = None
 
 
 @dataclass
 class MaterialData(BaseGLTFDataClass):
-    name: str | None = None
+    name: Union[str, None] = None
     extras: Any = None
-    pbr_metallic_roughness: PBRMetallicRoughnessData | None = None
-    normal_texture: NormalTextureInfoData | None = None
-    occlusion_texture: OcclusionTextureInfoData | None = None
-    emissive_texture: TextureInfoData | None = None
-    emissive_factor: list[float] | None = None
-    alpha_mode: str | None = None
-    alpha_cutoff: float | None = None
-    double_sided: bool | None = None
-    extensions: dict[str, Any] | None = None
+    pbr_metallic_roughness: Union[PBRMetallicRoughnessData, None] = None
+    normal_texture: Union[NormalTextureInfoData, None] = None
+    occlusion_texture: Union[OcclusionTextureInfoData, None] = None
+    emissive_texture: Union[TextureInfoData, None] = None
+    emissive_factor: Union[list[float], None] = None
+    alpha_mode: Union[str, None] = None
+    alpha_cutoff: Union[float, None] = None
+    double_sided: Union[bool, None] = None
+    extensions: Union[dict[str, Any], None] = None
 
 
 @dataclass
 class CameraData(BaseGLTFDataClass):
     type_: str
-    orthographic: dict[str, Any] | None = None
-    perspective: dict[str, Any] | None = None
-    name: str | None = None
+    orthographic: Union[dict[str, Any], None] = None
+    perspective: Union[dict[str, Any], None] = None
+    name: Union[str, None] = None
     extras: Any = None
-    extensions: dict[str, Any] | None = None
+    extensions: Union[dict[str, Any], None] = None
 
     @property
     def type(self) -> str:
@@ -138,9 +139,9 @@ class CameraData(BaseGLTFDataClass):
 class AnimationSamplerData(BaseGLTFDataClass):
     input_: list[Any]
     output: list[Any]
-    interpolation: str | None = None
+    interpolation: Union[str, None] = None
     extras: Any = None
-    extensions: dict[str, Any] | None = None
+    extensions: Union[dict[str, Any], None] = None
 
     @property
     def input(self) -> list[Any]:
@@ -150,9 +151,9 @@ class AnimationSamplerData(BaseGLTFDataClass):
 @dataclass
 class TargetData(BaseGLTFDataClass):
     path: str
-    node: int | None = None
+    node: Union[int, None] = None
     extras: Any = None
-    extensions: dict[str, Any] | None = None
+    extensions: Union[dict[str, Any], None] = None
 
 
 @dataclass
@@ -160,17 +161,17 @@ class ChannelData(BaseGLTFDataClass):
     sampler: int
     target: TargetData
     extras: Any = None
-    extensions: dict[str, Any] | None = None
+    extensions: Union[dict[str, Any], None] = None
 
 
 @dataclass
 class AnimationData(BaseGLTFDataClass):
     channels: list[ChannelData]
     samplers_dict: dict[int, AnimationSamplerData]
-    name: str | None = None
+    name: Union[str, None] = None
     extras: Any = None
-    extensions: dict[str, Any] | None = None
-    _sampler_index_by_key: dict[int, int] | None = field(init=False, default=None, repr=False, compare=False)
+    extensions: Union[dict[str, Any], None] = None
+    _sampler_index_by_key: Union[dict[int, int], None] = field(init=False, default=None, repr=False, compare=False)
 
     def get_sampler_index_by_key(self) -> dict[int, int]:
         self._sampler_index_by_key = {key: index for index, key in enumerate(self.samplers_dict)}
@@ -180,32 +181,32 @@ class AnimationData(BaseGLTFDataClass):
 @dataclass
 class SkinData(BaseGLTFDataClass):
     joints: list[int]
-    inverse_bind_matrices: list[Any] | None = None
-    skeleton: int | None = None
-    name: str | None = None
+    inverse_bind_matrices: Union[list[Any], None] = None
+    skeleton: Union[int, None] = None
+    name: Union[str, None] = None
     extras: Any = None
-    extensions: dict[str, Any] | None = None
+    extensions: Union[dict[str, Any], None] = None
 
 
 @dataclass
 class ImageData(BaseGLTFDataClass):
-    data: bytes | None = None
-    uri: str | None = None
-    mime_type: str | None = None
-    name: str | None = None
+    data: Union[bytes, None] = None
+    uri: Union[str, None] = None
+    mime_type: Union[str, None] = None
+    name: Union[str, None] = None
     extras: Any = None
-    extensions: dict[str, Any] | None = None
+    extensions: Union[dict[str, Any], None] = None
 
 
 @dataclass
 class PrimitiveData(BaseGLTFDataClass):
     attributes: dict[str, list[Any]]
-    indices: list[int] | None = None
-    material: int | None = None
-    mode: int | None = None
-    targets: list[dict[str, list[Any]]] | None = None
+    indices: Union[list[int], None] = None
+    material: Union[int, None] = None
+    mode: Union[int, None] = None
+    targets: Union[list[dict[str, list[Any]]], None] = None
     extras: Any = None
-    extensions: dict[str, Any] | None = None
+    extensions: Union[dict[str, Any], None] = None
 
     def __post_init__(self) -> None:
         if not self.attributes:

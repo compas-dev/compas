@@ -1,4 +1,5 @@
 from typing import Any
+from typing import Union
 from typing import cast
 
 from compas.colors import Color
@@ -33,9 +34,9 @@ class GeometryObject(SceneObject):
 
     def __init__(
         self,
-        pointcolor: Color | None = None,
-        linecolor: Color | None = None,
-        surfacecolor: Color | None = None,
+        pointcolor: Union[Color, None] = None,
+        linecolor: Union[Color, None] = None,
+        surfacecolor: Union[Color, None] = None,
         pointsize: float = 1.0,
         linewidth: float = 1.0,
         show_points: bool = False,

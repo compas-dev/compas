@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 from typing import Any
-from typing import Self
+
+from typing_extensions import Self
 
 from ._element import _BrepElement
 
