@@ -48,6 +48,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Added parameter-derived continuous AABBs for analytic shapes and surfaces, minimum-volume OBBs where established, and certified conservative control-net bounds for positive-weight NURBS surfaces.
 * Added `LineCurve` as the finite linear implementation of the shared parametric `Curve` API while keeping `Line` as a lightweight geometry primitive.
 * Added pluggable line, plane, curve, surface, and BRep intersection operations returning `IntersectionResult`.
+* Added `read_ply_arrays()` and `write_ply_arrays()` to read and write PLY elements with scalar properties as NumPy structured arrays, without creating a Python object per value.
+* Added `GaussianSplats` for 3D Gaussian splatting, with NumPy-backed positions, scales, rotations, opacities, and spherical harmonic colors, reading and writing of the PLY layout of the reference implementation, selection, and similarity transformations that rotate the view-dependent colors with the splats.
+* Added `read_spz()` and `write_spz()`, and `GaussianSplats.from_spz()` and `GaussianSplats.to_spz()`, for Gaussian splats in the SPZ format, versions 2 and 3 with the standard library and version 4 with Zstandard.
 
 ### Changed
 

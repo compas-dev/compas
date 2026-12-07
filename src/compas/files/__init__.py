@@ -18,7 +18,9 @@ from .obj_document import OBJDocument, OBJElementReference, OBJFace, OBJGroup, O
 from .off import OFFParser, OFFReader, OFFWriter, read_off, write_off
 from .off_document import OFFDocument
 from .ply import PLYData, PLYParser, PLYReader, PLYWriter, ply_data, read_ply, write_ply
+from .ply_arrays import read_ply_arrays, write_ply_arrays
 from .ply_document import PLYDocument, PLYElement, PLYProperty
+from .spz import SPZError, read_spz, write_spz
 from .stl import STLData, STLParser, STLReader, STLWriter, read_stl, stl_data, weld_stl_data, write_stl
 from .stl_document import STLDocument, STLFacet, STLSolid
 from .xml import parse_xml, read_xml, write_xml, xml_to_string
@@ -66,6 +68,11 @@ __all__ = [
     "ply_data",
     "read_ply",
     "write_ply",
+    "read_ply_arrays",
+    "write_ply_arrays",
+    "SPZError",
+    "read_spz",
+    "write_spz",
     "PLYDocument",
     "PLYElement",
     "PLYProperty",
