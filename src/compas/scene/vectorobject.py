@@ -2,6 +2,7 @@
 
 from math import isfinite
 from typing import Any
+from typing import Union
 
 from compas.colors import Color
 from compas.geometry import Point
@@ -52,10 +53,10 @@ class VectorObject(GeometryObject):
 
     def __init__(
         self,
-        anchor: Point | None = None,
+        anchor: Union[Point, None] = None,
         stroke_width: float = 1.0,
         show_anchor: bool = False,
-        anchor_color: Color | None = None,
+        anchor_color: Union[Color, None] = None,
         anchor_size: float = 1.0,
         **kwargs: Any,
     ) -> None:

@@ -3,6 +3,7 @@
 from collections.abc import Mapping
 from collections.abc import Sequence
 from typing import Any
+from typing import Union
 from typing import cast
 
 from compas.colors import Color
@@ -56,9 +57,9 @@ class MeshObject(_IndexedSurfaceObject):
         show_vertices: bool = False,
         show_edges: bool = False,
         show_faces: bool = True,
-        vertex_color: Mapping[Any, ColorInput] | Color | None = None,
-        edge_color: Mapping[Any, ColorInput] | Color | None = None,
-        face_color: Mapping[Any, ColorInput] | Color | None = None,
+        vertex_color: Union[Mapping[Any, ColorInput], Color, None] = None,
+        edge_color: Union[Mapping[Any, ColorInput], Color, None] = None,
+        face_color: Union[Mapping[Any, ColorInput], Color, None] = None,
         vertex_size: float = 1.0,
         edge_width: float = 1.0,
         hide_coplanar_edges: bool = False,

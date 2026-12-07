@@ -94,7 +94,8 @@ class Scene(Data):
         'Survey'
 
         """
-        if "version" not in data and "root" in data:
+        legacy_root = data.get("root")
+        if "version" not in data and isinstance(legacy_root, dict) and "settings" in legacy_root:
             return cls._from_legacy_tree(data)
         expected = {"version", "name", "objects", "hierarchy", "annotations"}
         unknown = set(data) - expected

@@ -1,6 +1,7 @@
 """Scene settings for a single polygon face and its boundary."""
 
 from typing import Any
+from typing import Union
 
 from compas.colors import Color
 from compas.geometry import Polygon
@@ -52,11 +53,11 @@ class PolygonObject(SceneObject):
 
     def __init__(
         self,
-        item: Polygon | None = None,
+        item: Union[Polygon, None] = None,
         *,
         show_fill: bool = True,
         show_boundary: bool = True,
-        boundary_color: Color | None = None,
+        boundary_color: Union[Color, None] = None,
         boundary_width: float = 1.0,
         **kwargs: Any,
     ) -> None:

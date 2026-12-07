@@ -1,6 +1,7 @@
 """Scene settings for an analytic circular arc."""
 
 from typing import Any
+from typing import Union
 
 from compas.colors import Color
 from compas.geometry import Arc
@@ -53,11 +54,11 @@ class ArcObject(SceneObject):
 
     def __init__(
         self,
-        item: Arc | None = None,
+        item: Union[Arc, None] = None,
         *,
         stroke_width: float = 1.0,
         show_endpoints: bool = False,
-        endpoint_color: Color | None = None,
+        endpoint_color: Union[Color, None] = None,
         endpoint_size: float = 6.0,
         **kwargs: Any,
     ) -> None:

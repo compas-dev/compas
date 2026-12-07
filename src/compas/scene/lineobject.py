@@ -1,6 +1,7 @@
 """Scene settings for a bounded line segment."""
 
 from typing import Any
+from typing import Union
 
 from compas.geometry import Line
 
@@ -36,7 +37,7 @@ class LineObject(SceneObject):
     __scene_state_namespace__ = "compas.scene.LineObject"
     __scene_state_fields__ = (SceneStateField("stroke_width", (int, float), default=1.0, required=False, editable=True),)
 
-    def __init__(self, item: Line | None = None, *, stroke_width: float = 1.0, **kwargs: Any) -> None:
+    def __init__(self, item: Union[Line, None] = None, *, stroke_width: float = 1.0, **kwargs: Any) -> None:
         """Create a line occurrence with a validated stroke width.
 
         Parameters

@@ -65,10 +65,10 @@ class VolMeshObject(_IndexedSurfaceObject):
         show_edges: bool = True,
         show_faces: bool = False,
         show_cells: bool = True,
-        vertex_color: Mapping[Any, ColorInput] | Color | None = None,
-        edge_color: Mapping[Any, ColorInput] | Color | None = None,
-        face_color: Mapping[Any, ColorInput] | Color | None = None,
-        cell_color: Mapping[Any, ColorInput] | Color | None = None,
+        vertex_color: Union[Mapping[Any, ColorInput], Color, None] = None,
+        edge_color: Union[Mapping[Any, ColorInput], Color, None] = None,
+        face_color: Union[Mapping[Any, ColorInput], Color, None] = None,
+        cell_color: Union[Mapping[Any, ColorInput], Color, None] = None,
         vertex_size: float = 1.0,
         edge_width: float = 1.0,
         *,
@@ -112,8 +112,8 @@ class VolMeshObject(_IndexedSurfaceObject):
             use_vertex_colors=use_vertex_colors,
             **kwargs,
         )
-        self._vertex_xyz: dict[int, list[RealInput]] | None = None
-        self._vertex_xyz_revision: tuple[int, ...] | None = None
+        self._vertex_xyz: Union[dict[int, list[RealInput]], None] = None
+        self._vertex_xyz_revision: Union[tuple[int, ...], None] = None
         self.show_cells = _visibility(show_cells)
         self.cell_keys = _index_keys(cell_keys)
         self.cell_color = cell_color if isinstance(cell_color, ColorDict) or cell_color else self.color

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from numbers import Integral
 from typing import Any
+from typing import Union
 from typing import cast
 
 from compas.colors import Color
@@ -139,10 +140,10 @@ class SurfaceObject(GeometryObject):
         *,
         show_fill: bool = True,
         show_boundary: bool = True,
-        boundary_color: Color | None = None,
+        boundary_color: Union[Color, None] = None,
         boundary_width: float = 1.0,
         show_isocurves: bool = False,
-        isocurve_color: Color | None = None,
+        isocurve_color: Union[Color, None] = None,
         isocurve_width: float = 1.0,
         u_resolution: int = 16,
         v_resolution: int = 16,

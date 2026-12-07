@@ -1,6 +1,9 @@
 """Shared scene settings for closed analytic conics."""
 
 from typing import Any
+from typing import Generic
+from typing import TypeVar
+from typing import Union
 
 from compas.colors import Color
 from compas.geometry import Circle
@@ -20,7 +23,10 @@ _CLOSED_CONIC_STATE_FIELDS = (
 )
 
 
-class _ClosedConicObject[ConicT: (Circle, Ellipse)](SceneObject):
+ConicT = TypeVar("ConicT", Circle, Ellipse)
+
+
+class _ClosedConicObject(SceneObject, Generic[ConicT]):
     """Hold the authored stroke and center marker settings of a closed conic.
 
     Parameters
@@ -54,12 +60,12 @@ class _ClosedConicObject[ConicT: (Circle, Ellipse)](SceneObject):
 
     def __init__(
         self,
-        item: ConicT | None = None,
+        item: Union[ConicT, None] = None,
         *,
         show_stroke: bool = True,
         stroke_width: float = 1.0,
         show_center: bool = False,
-        center_color: Color | None = None,
+        center_color: Union[Color, None] = None,
         center_size: float = 6.0,
         **kwargs: Any,
     ) -> None:
@@ -182,7 +188,7 @@ class _ClosedConicObject[ConicT: (Circle, Ellipse)](SceneObject):
 
         Returns
         -------
-        Circle | Ellipse
+        Union[Circle, Ellipse]
             The bound conic in item coordinates.
 
         Examples

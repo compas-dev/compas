@@ -148,7 +148,7 @@ class SceneObject(Data):
         "show": None,
         "color": None,
     }
-    __scene_state_namespace__: ClassVar[str | None] = None
+    __scene_state_namespace__: ClassVar[Union[str, None]] = None
     __scene_state_fields__: ClassVar[tuple[SceneStateField[Any], ...]] = ()
 
     @property
@@ -258,7 +258,7 @@ class SceneObject(Data):
         self._scene: Any = None
         self._transformation = transformation
         self._transformation_revision = 0
-        self._contrast_color: Color | None = None
+        self._contrast_color: Union[Color, None] = None
         self.color = color or Color.white()
         self.opacity = float(opacity)
         self.show = show
@@ -379,7 +379,7 @@ class SceneObject(Data):
         self.transformation = self.parent.worldtransformation.inverse() * transformation if self.parent else transformation
 
     @property
-    def contrast_color(self) -> Color | None:
+    def contrast_color(self) -> Union[Color, None]:
         """Return a cached color contrasting with the base color."""
         if self._contrast_color is None and self.color:
             self._contrast_color = self.color.darkened(50) if self.color.is_light else self.color.lightened(50)
@@ -400,7 +400,7 @@ class SceneObject(Data):
 
         Returns
         -------
-        Mapping[str, SceneAttributeUpdate[Self] | None]
+        Mapping[str, Union[SceneAttributeUpdate[Self], None]]
             Read-only ordered mapping from attribute names to optional
             data-side update callbacks. A value of `None` selects ordinary
             `setattr` mutation.

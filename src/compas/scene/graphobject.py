@@ -149,8 +149,8 @@ class GraphObject(SceneObject):
         self,
         show_nodes: bool = True,
         show_edges: bool = True,
-        node_color: Mapping[Any, ColorInput] | Color | None = None,
-        edge_color: Mapping[Any, ColorInput] | Color | None = None,
+        node_color: Union[Mapping[Any, ColorInput], Color, None] = None,
+        edge_color: Union[Mapping[Any, ColorInput], Color, None] = None,
         node_size: float = 1.0,
         edge_width: float = 1.0,
         *,
@@ -181,8 +181,8 @@ class GraphObject(SceneObject):
 
         """
         super().__init__(**kwargs)
-        self._node_xyz: dict[Hashable, list[RealInput]] | None = None
-        self._node_xyz_revision: tuple[int, ...] | None = None
+        self._node_xyz: Union[dict[Hashable, list[RealInput]], None] = None
+        self._node_xyz_revision: Union[tuple[int, ...], None] = None
         self.show_nodes = _visibility(show_nodes)
         self.show_edges = _visibility(show_edges)
         self.node_keys = _node_keys(node_keys)

@@ -1,6 +1,7 @@
 """Scene settings for a piecewise linear path."""
 
 from typing import Any
+from typing import Union
 
 from compas.geometry import Polyline
 
@@ -36,7 +37,7 @@ class PolylineObject(SceneObject):
     __scene_state_namespace__ = "compas.scene.PolylineObject"
     __scene_state_fields__ = (SceneStateField("stroke_width", (int, float), default=1.0, required=False, editable=True),)
 
-    def __init__(self, item: Polyline | None = None, *, stroke_width: float = 1.0, **kwargs: Any) -> None:
+    def __init__(self, item: Union[Polyline, None] = None, *, stroke_width: float = 1.0, **kwargs: Any) -> None:
         """Create a polyline occurrence with a validated stroke width.
 
         Parameters

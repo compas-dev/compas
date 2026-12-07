@@ -1,6 +1,7 @@
 """Scene display settings for a Core frame."""
 
 from typing import Any
+from typing import Union
 
 from compas.colors import Color
 from compas.geometry import Frame
@@ -54,7 +55,7 @@ class FrameObject(GeometryObject):
         axis_length: float = 1.0,
         axis_width: float = 1.0,
         show_origin: bool = False,
-        origin_color: Color | None = None,
+        origin_color: Union[Color, None] = None,
         origin_size: float = 1.0,
         **kwargs: Any,
     ) -> None:

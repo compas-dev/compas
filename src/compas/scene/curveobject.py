@@ -2,6 +2,7 @@
 
 from numbers import Integral
 from typing import Any
+from typing import Union
 
 from compas.colors import Color
 from compas.geometry import Curve
@@ -60,13 +61,13 @@ class CurveObject(SceneObject):
 
     def __init__(
         self,
-        item: Curve | None = None,
+        item: Union[Curve, None] = None,
         *,
         resolution: int = 128,
         show_stroke: bool = True,
         stroke_width: float = 1.0,
         show_endpoints: bool = False,
-        endpoint_color: Color | None = None,
+        endpoint_color: Union[Color, None] = None,
         endpoint_size: float = 6.0,
         **kwargs: Any,
     ) -> None:

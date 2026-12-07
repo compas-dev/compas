@@ -2,6 +2,9 @@
 
 from math import isfinite
 from typing import Any
+from typing import Generic
+from typing import TypeVar
+from typing import Union
 
 from compas.colors import Color
 from compas.geometry import Hyperbola
@@ -25,7 +28,10 @@ _UNBOUNDED_CONIC_STATE_FIELDS = (
 )
 
 
-class _UnboundedConicObject[ConicT: (Hyperbola, Parabola)](SceneObject):
+ConicT = TypeVar("ConicT", Hyperbola, Parabola)
+
+
+class _UnboundedConicObject(SceneObject, Generic[ConicT]):
     """Hold the authored display span, stroke, and markers of an unbounded conic.
 
     Parameters
@@ -62,13 +68,13 @@ class _UnboundedConicObject[ConicT: (Hyperbola, Parabola)](SceneObject):
 
     def __init__(
         self,
-        item: ConicT | None = None,
+        item: Union[ConicT, None] = None,
         *,
         start_parameter: float = _START_PARAMETER,
         end_parameter: float = _END_PARAMETER,
         stroke_width: float = 1.0,
         show_endpoints: bool = False,
-        endpoint_color: Color | None = None,
+        endpoint_color: Union[Color, None] = None,
         endpoint_size: float = 6.0,
         **kwargs: Any,
     ) -> None:
@@ -329,7 +335,7 @@ class _UnboundedConicObject[ConicT: (Hyperbola, Parabola)](SceneObject):
 
         Returns
         -------
-        Hyperbola | Parabola
+        Union[Hyperbola, Parabola]
             The bound conic in item coordinates.
 
         Examples

@@ -1,6 +1,7 @@
 """Scene settings for points."""
 
 from typing import Any
+from typing import Union
 
 from compas.geometry import Point
 
@@ -26,7 +27,7 @@ class PointObject(SceneObject):
     __scene_state_namespace__ = "compas.scene.PointObject"
     __scene_state_fields__ = (SceneStateField("point_size", (int, float), default=_DEFAULT_POINT_SIZE, required=False, editable=True),)
 
-    def __init__(self, item: Point | None = None, *, point_size: float = _DEFAULT_POINT_SIZE, **kwargs: Any) -> None:
+    def __init__(self, item: Union[Point, None] = None, *, point_size: float = _DEFAULT_POINT_SIZE, **kwargs: Any) -> None:
         if item is not None and not isinstance(item, Point):
             raise TypeError(f"PointObject requires a Point item. Received {type(item).__name__}.")
         super().__init__(item=item, **kwargs)

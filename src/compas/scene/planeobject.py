@@ -1,6 +1,7 @@
 """Scene display settings for a Core plane."""
 
 from typing import Any
+from typing import Union
 
 from compas.colors import Color
 from compas.geometry import Plane
@@ -67,12 +68,12 @@ class PlaneObject(GeometryObject):
         self,
         base_size: float = 1.0,
         show_base: bool = True,
-        boundary_color: Color | None = None,
+        boundary_color: Union[Color, None] = None,
         boundary_width: float = 1.0,
-        base_point_color: Color | None = None,
+        base_point_color: Union[Color, None] = None,
         base_point_size: float = 6.0,
         show_normal: bool = False,
-        normal_color: Color | None = None,
+        normal_color: Union[Color, None] = None,
         normal_width: float = 1.0,
         **kwargs: Any,
     ) -> None:
