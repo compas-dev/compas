@@ -46,6 +46,7 @@ needs additional backend-neutral settings:
 - `VectorObject` stores the vector's editable display `anchor` in item coordinates and the `show_anchor` setting.
 - `MeshObject` stores `hide_coplanaredges` and `use_vertexcolors` in addition
   to its vertex, edge, and face settings.
+- `PolygonalSurfaceObject` provides the same component selection and styling using the original vertex, edge, and face indices of a `PolygonalSurface`.
 
 These settings describe durable presentation intent. A visualisation backend
 decides how to draw them; changing the backend does not change the scene-object

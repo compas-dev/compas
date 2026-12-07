@@ -1,97 +1,85 @@
+"""Scene display settings for a half-edge mesh."""
+
 from collections.abc import Mapping
 from collections.abc import Sequence
-from numbers import Integral
 from typing import Any
 from typing import Self
 from typing import Union
 from typing import cast
 
 from compas.colors import Color
-from compas.colors import ColorDict
 from compas.colors.color import ColorInput
 from compas.datastructures import Mesh
 
-from .descriptors.colordict import ColorDictAttribute
-from .sceneobject import SceneObject
+from ._indexed_surfaceobject import _INDEXED_SURFACE_STATE_FIELDS
+from ._indexed_surfaceobject import _IndexedSurfaceObject
 from .sceneobject import SceneStateField
 
 
-def _visibility(value: bool) -> bool:
-    if not isinstance(value, bool):
-        raise TypeError("Mesh channel visibility requires a boolean. Supply component keys separately.")
-    return value
-
-
-def _index_keys(values: object) -> list[int]:
-    if not isinstance(values, Sequence) or isinstance(values, str):
-        raise TypeError("Component keys must be a sequence of integers.")
-    if any(isinstance(key, bool) or not isinstance(key, Integral) for key in values):
-        raise TypeError("Component keys must be integers.")
-    return [int(key) for key in values]
-
-
-def _edge_keys(values: object) -> list[tuple[int, int]]:
-    if not isinstance(values, Sequence) or isinstance(values, str):
-        raise TypeError("Edge keys must be a sequence of vertex key pairs.")
-    keys = []
-    for value in values:
-        u, v = _index_keys(value)
-        keys.append((u, v))
-    return keys
-
-
-class MeshObject(SceneObject):
-    """Base class for all mesh scene objects.
-
-    The channel toggles are independent of their component keys. An empty
-    key list selects all components of that kind. Turning a channel off
-    retains its selected keys for when it is turned back on.
+class MeshObject(_IndexedSurfaceObject):
+    """Represent a Mesh with independently configurable vertex, edge, and face sets.
 
     Parameters
     ----------
     show_vertices, show_edges, show_faces
-        Whether to draw the configured set for each channel.
+        Whether to draw each configured component set.
+    vertexcolor, edgecolor, facecolor
+        The default colors or per-component overrides for the three channels.
+    vertexsize, edgewidth
+        Vertex marker size and edge width in logical pixels.
+    hide_coplanaredges
+        Whether a renderer should suppress coplanar edges.
+    use_vertexcolors
+        Whether to use vertex colors in the fill.
     vertex_keys, edge_keys, face_keys
-        Component keys for each channel, in drawing order. An empty sequence
-        selects all the corresponding components of the mesh.
+        The selected component indices. An empty sequence selects all components of that kind.
+    kwargs
+        Shared scene-object settings, including color and visibility.
 
-    See Also
+    Examples
     --------
-    [`GraphObject`][compas.scene.GraphObject]
-    [`VolMeshObject`][compas.scene.VolMeshObject]
+    >>> from compas.geometry import Box
+    >>> from compas.scene import Scene
+    >>> mesh = Box(1).to_polygonal_surface().to_mesh()
+    >>> occurrence = Scene().add(mesh, show_edges=True)
+    >>> occurrence.mesh is mesh and len(occurrence.selected_edges()) == 12
+    True
 
     """
 
-    vertexcolor = ColorDictAttribute()
-    edgecolor = ColorDictAttribute()
-    facecolor = ColorDictAttribute()
     __scene_state_namespace__ = "compas.scene.MeshObject"
     __scene_state_fields__ = (
-        SceneStateField("show_vertices", bool, default=False, required=False, editable=True),
-        SceneStateField("show_edges", bool, default=False, required=False, editable=True),
-        SceneStateField("show_faces", bool, default=True, required=False, editable=True),
-        SceneStateField("vertex_keys", list, required=False, editable=True, update=lambda obj, value: setattr(obj, "vertex_keys", _index_keys(value))),
-        SceneStateField("edge_keys", list, required=False, editable=True, update=lambda obj, value: setattr(obj, "edge_keys", _edge_keys(value))),
-        SceneStateField("face_keys", list, required=False, editable=True, update=lambda obj, value: setattr(obj, "face_keys", _index_keys(value))),
-        SceneStateField("vertexcolor", ColorDict, required=False, editable=True),
-        SceneStateField("edgecolor", ColorDict, required=False, editable=True),
-        SceneStateField("facecolor", ColorDict, required=False, editable=True),
-        SceneStateField("edgewidth", (int, float), default=1.0, required=False, editable=True),
-        SceneStateField("vertexsize", (int, float), default=1.0, required=False, editable=True),
+        *_INDEXED_SURFACE_STATE_FIELDS,
         SceneStateField("hide_coplanaredges", bool, default=False, required=False),
         SceneStateField("use_vertexcolors", bool, default=False, required=False),
     )
 
-    # ==========================================================================
-    # Dunder methods
-    # ==========================================================================
-
     @classmethod
     def __from_data__(cls, data: dict[str, Any]) -> Self:
-        """Read current mesh state and migrate saved visibility lists."""
+        """Read current mesh state and migrate saved visibility lists.
+
+        Parameters
+        ----------
+        data
+            The serialized scene-object payload.
+
+        Returns
+        -------
+        Self
+            The restored mesh occurrence with separate channel switches and keys.
+
+        Examples
+        --------
+        >>> occurrence = MeshObject(show_edges=True, edge_keys=[(0, 1)])
+        >>> MeshObject.__from_data__(occurrence.__data__).show_edges
+        True
+
+        """
         extensions = data.get("extensions")
         namespace = MeshObject.__scene_state_namespace__
-        fields = extensions.get(namespace) if isinstance(extensions, dict) else None
+        if not isinstance(extensions, dict):
+            return super().__from_data__(data)
+        fields = extensions.get(namespace)
         if isinstance(fields, dict):
             fields = fields.copy()
             for show, keys in (("show_vertices", "vertex_keys"), ("show_edges", "edge_keys"), ("show_faces", "face_keys")):
@@ -120,25 +108,48 @@ class MeshObject(SceneObject):
         face_keys: Sequence[int] = (),
         **kwargs: Any,
     ) -> None:
-        super().__init__(**kwargs)
-        self.show_vertices = show_vertices
-        self.show_edges = show_edges
-        self.show_faces = show_faces
-        self.vertex_keys = _index_keys(vertex_keys)
-        self.edge_keys = _edge_keys(edge_keys)
-        self.face_keys = _index_keys(face_keys)
-        # A ColorDict can have a meaningful fallback even without explicit keys.
-        self.vertexcolor = vertexcolor if isinstance(vertexcolor, ColorDict) or vertexcolor else self.contrastcolor
-        self.edgecolor = edgecolor if isinstance(edgecolor, ColorDict) or edgecolor else self.contrastcolor
-        self.facecolor = facecolor if isinstance(facecolor, ColorDict) or facecolor else self.color
-        self.vertexsize = vertexsize
-        self.edgewidth = edgewidth
-        self.hide_coplanaredges = hide_coplanaredges
-        self.use_vertexcolors = use_vertexcolors
+        """Configure the mesh display without changing its topology.
 
-    # ==========================================================================
-    # Properties
-    # ==========================================================================
+        Parameters
+        ----------
+        show_vertices, show_edges, show_faces
+            Whether to draw each configured component set.
+        vertexcolor, edgecolor, facecolor
+            The default colors or per-component overrides for the three channels.
+        vertexsize, edgewidth
+            Vertex marker size and edge width in logical pixels.
+        hide_coplanaredges
+            Whether a renderer should suppress coplanar edges.
+        use_vertexcolors
+            Whether to use vertex colors in the fill.
+        vertex_keys, edge_keys, face_keys
+            The selected component indices. An empty sequence selects all components of that kind.
+        kwargs
+            Shared scene-object settings, including color and visibility.
+
+        Examples
+        --------
+        >>> occurrence = MeshObject(show_edges=True, edge_keys=[(0, 1)])
+        >>> occurrence.edge_keys
+        [(0, 1)]
+
+        """
+        super().__init__(
+            show_vertices=show_vertices,
+            show_edges=show_edges,
+            show_faces=show_faces,
+            vertexcolor=vertexcolor,
+            edgecolor=edgecolor,
+            facecolor=facecolor,
+            vertexsize=vertexsize,
+            edgewidth=edgewidth,
+            use_vertexcolors=use_vertexcolors,
+            vertex_keys=vertex_keys,
+            edge_keys=edge_keys,
+            face_keys=face_keys,
+            **kwargs,
+        )
+        self.hide_coplanaredges = hide_coplanaredges
 
     @property
     def mesh(self) -> Mesh:
@@ -146,44 +157,44 @@ class MeshObject(SceneObject):
 
         Setting the mesh clears the local transformation.
 
+        Returns
+        -------
+        Mesh
+            The bound mesh in item coordinates.
+
+        Examples
+        --------
+        >>> mesh = Mesh.from_vertices_and_faces([[0, 0, 0], [1, 0, 0], [0, 1, 0]], [[0, 1, 2]])
+        >>> MeshObject(item=mesh).mesh is mesh
+        True
+
         """
         return cast(Mesh, self.item)
 
     @mesh.setter
     def mesh(self, mesh: Mesh) -> None:
+        """Replace the bound mesh and reset its local transformation.
+
+        Parameters
+        ----------
+        mesh
+            The replacement mesh.
+
+        Examples
+        --------
+        >>> occurrence = MeshObject()
+        >>> replacement = Mesh()
+        >>> occurrence.mesh = replacement
+        >>> occurrence.mesh is replacement
+        True
+
+        """
         if self.scene is None:
             self._item_guid = mesh.guid
             self._item = mesh
         else:
             self.scene.replace_item(self, mesh)
         self.transformation = None
-
-    @property
-    def show_vertices(self) -> bool:
-        """Whether the selected vertices are visible."""
-        return self._show_vertices
-
-    @show_vertices.setter
-    def show_vertices(self, value: bool) -> None:
-        self._show_vertices = _visibility(value)
-
-    @property
-    def show_edges(self) -> bool:
-        """Whether the selected edges are visible."""
-        return self._show_edges
-
-    @show_edges.setter
-    def show_edges(self, value: bool) -> None:
-        self._show_edges = _visibility(value)
-
-    @property
-    def show_faces(self) -> bool:
-        """Whether the selected faces are visible."""
-        return self._show_faces
-
-    @show_faces.setter
-    def show_faces(self, value: bool) -> None:
-        self._show_faces = _visibility(value)
 
     def selected_vertices(self) -> list[int]:
         """Return the selected vertex keys, or all vertex keys if the list is empty."""

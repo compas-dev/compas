@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* Added `PolygonalSurfaceObject` with independent vertex, edge, and face settings for indexed polygonal surfaces.
+
 * Exposed editable frame and plane display sizes and vector anchors.
 
 * Added stable `ParabolaObject` and `HyperbolaObject` scene types with finite display spans and optional endpoint markers.

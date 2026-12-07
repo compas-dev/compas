@@ -30,6 +30,7 @@ from .hyperbolaobject import HyperbolaObject
 from .parabolaobject import ParabolaObject
 from .lineobject import LineObject
 from .polygonobject import PolygonObject
+from .polygonalsurfaceobject import PolygonalSurfaceObject
 from .polylineobject import PolylineObject
 from .vectorobject import VectorObject
 from .volmeshobject import VolMeshObject
@@ -68,6 +69,7 @@ from compas.geometry import Hyperbola
 from compas.geometry import Parabola
 from compas.geometry import Line
 from compas.geometry import Polygon
+from compas.geometry import PolygonalSurface
 from compas.geometry import Polyline
 from compas.geometry import Vector
 from compas.datastructures import Mesh
@@ -91,6 +93,7 @@ def register_scene_objects_base() -> None:
     register_sceneobject_type(Parabola, ParabolaObject)
     register_sceneobject_type(Line, LineObject)
     register_sceneobject_type(Polygon, PolygonObject)
+    register_sceneobject_type(PolygonalSurface, PolygonalSurfaceObject)
     register_sceneobject_type(Polyline, PolylineObject)
     register_sceneobject_type(Vector, VectorObject)
     register_sceneobject_type(Mesh, MeshObject)
@@ -122,6 +125,7 @@ __all__ = [
     "ParabolaObject",
     "LineObject",
     "PolygonObject",
+    "PolygonalSurfaceObject",
     "PolylineObject",
     "VectorObject",
     "VolMeshObject",

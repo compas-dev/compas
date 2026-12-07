@@ -25,6 +25,7 @@ from compas.geometry import Plane
 from compas.geometry import PlanarSurface
 from compas.geometry import Point
 from compas.geometry import Polygon
+from compas.geometry import PolygonalSurface
 from compas.geometry import Polyline
 from compas.geometry import Shape
 from compas.geometry import Sphere
@@ -44,6 +45,7 @@ from compas.scene import ParabolaObject
 from compas.scene import PlaneObject
 from compas.scene import PointObject
 from compas.scene import PolygonObject
+from compas.scene import PolygonalSurfaceObject
 from compas.scene import PolylineObject
 from compas.scene import Scene
 from compas.scene import SceneAnnotation
@@ -105,6 +107,7 @@ def test_scene_add_returns_a_stable_semantic_type():
         (Parabola(1), ParabolaObject),
         (Line([0, 0, 0], [1, 0, 0]), LineObject),
         (Polygon([[0, 0, 0], [1, 0, 0], [0, 1, 0]]), PolygonObject),
+        (Box(1).to_polygonal_surface(), PolygonalSurfaceObject),
         (Polyline([[0, 0, 0], [1, 0, 0]]), PolylineObject),
         (Box(), ShapeObject),
         (PlanarSurface(), SurfaceObject),
@@ -254,6 +257,24 @@ def test_plane_base_and_normal_visibility_roundtrip_independently():
     del old_data["extensions"]["compas.scene.PlaneObject"]["show_base"]
     older = PlaneObject.__from_data__(old_data)
     assert older.show_base and not older.show_normal
+
+
+def test_polygonal_surface_channels_select_source_components():
+    surface = PolygonalSurface([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], [[0, 1, 2, 3]])
+    target = Scene().add(surface, vertex_keys=[2, -1, 3], edge_keys=[(1, 0), (0, 2)], face_keys=[0, -1])
+    assert target.surface is surface
+    assert target.selected_vertices() == [2, 3]
+    assert target.selected_edges() == [(1, 0)]
+    assert target.selected_faces() == [0]
+    assert target.show_faces and not target.show_edges and not target.show_vertices
+    target.update_editable_attribute("show_edges", True)
+    target.update_editable_attribute("edge_keys", [[0, 3]])
+    target.update_editable_attribute("show_edges", False)
+    assert target.edge_keys == [(0, 3)]
+    data = target.__data__
+    assert set(data["extensions"]) == {"compas.scene.PolygonalSurfaceObject"}
+    restored = PolygonalSurfaceObject.__from_data__(data)
+    assert restored.item_guid == surface.guid and restored.edge_keys == [(0, 3)]
 
 
 def test_line_object_owns_stroke_settings():
