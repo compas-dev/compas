@@ -25,6 +25,7 @@ from .planeobject import PlaneObject
 from .pointobject import PointObject
 from .arcobject import ArcObject
 from .circleobject import CircleObject
+from .curveobject import CurveObject
 from .ellipseobject import EllipseObject
 from .hyperbolaobject import HyperbolaObject
 from .parabolaobject import ParabolaObject
@@ -65,6 +66,9 @@ from compas.geometry import Plane
 from compas.geometry import Point
 from compas.geometry import Arc
 from compas.geometry import Circle
+from compas.geometry import Bezier
+from compas.geometry import LineCurve
+from compas.geometry import NurbsCurve
 from compas.geometry import Ellipse
 from compas.geometry import Hyperbola
 from compas.geometry import Parabola
@@ -89,6 +93,9 @@ def register_scene_objects_base() -> None:
     register_sceneobject_type(Point, PointObject)
     register_sceneobject_type(Arc, ArcObject)
     register_sceneobject_type(Circle, CircleObject)
+    register_sceneobject_type(Bezier, CurveObject)
+    register_sceneobject_type(LineCurve, CurveObject)
+    register_sceneobject_type(NurbsCurve, CurveObject)
     register_sceneobject_type(Ellipse, EllipseObject)
     register_sceneobject_type(Hyperbola, HyperbolaObject)
     register_sceneobject_type(Parabola, ParabolaObject)
@@ -121,6 +128,7 @@ __all__ = [
     "PointObject",
     "ArcObject",
     "CircleObject",
+    "CurveObject",
     "EllipseObject",
     "HyperbolaObject",
     "ParabolaObject",

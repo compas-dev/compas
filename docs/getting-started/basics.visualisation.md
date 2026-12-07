@@ -43,6 +43,7 @@ needs additional backend-neutral settings:
 - `CircleObject` has separate stroke and center visibility switches. The stroke
   uses `color` and `stroke_width`. The center marker uses `center_color` and
   `center_size`. It is hidden by default.
+- `CurveObject` represents `Bezier`, `LineCurve`, and `NurbsCurve` with editable stroke and endpoint styles. Its `resolution` is the number of display segments over the curve's native domain.
 - `VectorObject` stores the vector's editable display `anchor` in item coordinates and the `show_anchor` setting.
 - `MeshObject` stores `hide_coplanar_edges` and `use_vertex_colors` in addition
   to its vertex, edge, and face settings.

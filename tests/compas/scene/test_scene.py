@@ -19,8 +19,10 @@ from compas.geometry import Cone
 from compas.geometry import Cylinder
 from compas.geometry import Ellipse
 from compas.geometry import Frame
+from compas.geometry import Geometry
 from compas.geometry import Hyperbola
 from compas.geometry import Line
+from compas.geometry import LineCurve
 from compas.geometry import Parabola
 from compas.geometry import PlanarSurface
 from compas.geometry import Plane
@@ -35,6 +37,7 @@ from compas.geometry import Translation
 from compas.geometry import Vector
 from compas.scene import ArcObject
 from compas.scene import CircleObject
+from compas.scene import CurveObject
 from compas.scene import EllipseObject
 from compas.scene import FrameObject
 from compas.scene import GeometryObject
@@ -102,6 +105,8 @@ def test_scene_add_returns_a_stable_semantic_type():
         (Point(1, 2, 3), PointObject),
         (Arc(1, 0, 1), ArcObject),
         (Circle(1), CircleObject),
+        (Bezier([[0, 0, 0], [1, 2, 0], [2, 0, 0]]), CurveObject),
+        (LineCurve([0, 0, 0], [1, 0, 0]), CurveObject),
         (Ellipse(2, 1), EllipseObject),
         (Hyperbola(2, 1), HyperbolaObject),
         (Parabola(1), ParabolaObject),
@@ -122,11 +127,30 @@ def test_sceneobject_type_dispatch_is_exact_and_context_independent(item, sceneo
 
 
 def test_semantic_fields_are_not_added_to_generic_geometry_objects():
-    sceneobject = Scene().add(Bezier([[0, 0, 0], [1, 2, 0], [2, 0, 0]]))
+    sceneobject = Scene().add(Geometry())
 
     assert type(sceneobject) is GeometryObject
     assert not hasattr(sceneobject, "u_resolution")
     assert not hasattr(sceneobject, "v_resolution")
+
+
+def test_curve_resolution_validates_complete_loops_and_round_trips():
+    curve = Bezier([[0, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 0]])
+    scene = Scene()
+    target = scene.add(curve, resolution=12, show_endpoints=True, endpoint_color=Color.blue())
+    assert target.curve is curve
+    for invalid in (True, 1.5, 0, 2):
+        with pytest.raises((TypeError, ValueError)):
+            target.update_editable_attribute("resolution", invalid)
+        assert target.resolution == 12
+    target.update_editable_attribute("resolution", 3)
+    restored = Scene.from_jsonstring(scene.to_jsonstring())
+    restored.bind(curve)
+    occurrence = restored.object(target.guid)
+    assert occurrence.curve is curve and occurrence.resolution == 3
+    assert occurrence.show_endpoints and occurrence.endpoint_color == Color.blue()
+    line = Scene().add(LineCurve([0, 0, 0], [1, 0, 0]), resolution=1)
+    assert line.resolution == 1
 
 
 def test_point_object_uses_shared_color_and_visibility_and_validates_marker_size():
