@@ -1,4 +1,6 @@
 import inspect
+from typing import Literal
+from typing import Optional
 
 import pytest
 
@@ -71,9 +73,12 @@ def test_sphere_quad_diagonal_preserves_pole_triangles(diagonal, quad_triangles)
 def test_default_resolutions_and_exact_signatures():
     assert str(inspect.signature(Box.to_polygonal_surface)) == "(self) -> 'PolygonalSurface'"
     assert str(inspect.signature(Cone.to_polygonal_surface)) == "(self, *, nu: int = 64) -> 'PolygonalSurface'"
-    signature = "(self, *, nu: int = 64, nv: int = 64, quad_diagonal: Optional[Literal['shortest', '02', '13']] = None) -> 'Tessellation'"
-    assert str(inspect.signature(Sphere.to_tessellation)) == signature
-    assert str(inspect.signature(PlanarSurface.to_tessellation)) == signature
+
+    def to_tessellation(self, *, nu: int = 64, nv: int = 64, quad_diagonal: Optional[Literal["shortest", "02", "13"]] = None) -> "Tessellation": ...  # noqa: F821
+
+    # Compare signatures rather than their text, which differs across Python versions.
+    assert inspect.signature(Sphere.to_tessellation) == inspect.signature(to_tessellation)
+    assert inspect.signature(PlanarSurface.to_tessellation) == inspect.signature(to_tessellation)
     assert Sphere(1.0).to_tessellation().number_of_vertices == 4034
     assert PlanarSurface().to_tessellation().number_of_vertices == 4225
 
