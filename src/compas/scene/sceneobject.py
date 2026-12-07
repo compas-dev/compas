@@ -122,7 +122,8 @@ class SceneObject(Data):
         "show": None,
         "color": None,
     }
-    __scene_state_namespace__: ClassVar[Union[str, None]] = None
+    _inactive_display_attributes: ClassVar[frozenset[str]] = frozenset()
+    __scene_state_namespace__: ClassVar[str | None] = None
     __scene_state_fields__: ClassVar[tuple[SceneStateField[Any], ...]] = ()
 
     @property
@@ -377,7 +378,8 @@ class SceneObject(Data):
         Mapping[str, SceneAttributeUpdate[Self] | None]
             Read-only ordered mapping from attribute names to optional
             data-side update callbacks. A value of `None` selects ordinary
-            `setattr` mutation.
+            `setattr` mutation. Occurrence types can omit inactive display
+            channels while retaining their serialized state.
 
         Raises
         ------
@@ -389,6 +391,13 @@ class SceneObject(Data):
             field.
         ValueError
             If an attribute name is empty.
+
+        Examples
+        --------
+        >>> from compas.scene import VectorObject
+        >>> fields = VectorObject.editable_attributes()
+        >>> "show_anchor" in fields and "show_lines" not in fields
+        True
 
         """
         declarations: dict[str, Union[SceneAttributeUpdate[Self], None]] = {}
@@ -421,6 +430,9 @@ class SceneObject(Data):
                     raise SceneStateError(f"Editable scene-state field {namespace}.{field.name} duplicates {name}.")
                 declarations[name] = cast(Union[SceneAttributeUpdate[Self], None], field.update)
                 sources[name] = "state"
+
+        for name in cls._inactive_display_attributes:
+            declarations.pop(name, None)
         return MappingProxyType(declarations)
 
     def update_editable_attribute(self, name: str, value: object) -> None:

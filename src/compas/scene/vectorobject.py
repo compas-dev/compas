@@ -1,6 +1,7 @@
+"""Scene display settings for an anchored Core vector."""
+
+from math import isfinite
 from typing import Any
-from typing import Union
-from typing import cast
 
 from compas.geometry import Point
 from compas.geometry import Vector
@@ -10,23 +11,149 @@ from .sceneobject import SceneStateField
 
 
 class VectorObject(GeometryObject):
-    """Scene object for a vector.
+    """Represent an anchored vector in the scene.
 
     Parameters
     ----------
     anchor
-        Point at which the vector is displayed.
+        The start of the displayed vector in item coordinates. Defaults to the origin.
+    show_anchor
+        Whether to display the anchor marker. Defaults to the inherited point visibility.
+    kwargs
+        The bound vector and shared scene-object settings.
+
+    Examples
+    --------
+    >>> from compas.scene import Scene
+    >>> occurrence = Scene().add(Vector(0, 1, 0), anchor=Point(2, 0, 0))
+    >>> tuple(occurrence.anchor)
+    (2.0, 0.0, 0.0)
 
     """
 
+    __editable_attributes__ = {"show_anchor": None}
+    _inactive_display_attributes = frozenset({"show_lines", "show_points", "show_surfaces", "surfacecolor"})
     __scene_state_namespace__ = "compas.scene.VectorObject"
-    __scene_state_fields__ = (SceneStateField("anchor", Point),)
+    __scene_state_fields__ = (SceneStateField("anchor", Point, editable=True),)
 
-    def __init__(self, anchor: Union[Point, None] = None, **kwargs: Any) -> None:
+    def __init__(self, anchor: Point | None = None, *, show_anchor: bool | None = None, **kwargs: Any) -> None:
+        """Create an occurrence with an optional display anchor.
+
+        Parameters
+        ----------
+        anchor
+            The start of the displayed vector in item coordinates.
+        show_anchor
+            Whether to display the anchor marker. Defaults to the inherited point visibility.
+        kwargs
+            The bound vector and shared scene-object settings.
+
+        Examples
+        --------
+        >>> VectorObject(item=Vector(1, 0, 0)).anchor == Point(0, 0, 0)
+        True
+
+        """
         super().__init__(**kwargs)
-        self.anchor = anchor if anchor is not None else Point(0.0, 0.0, 0.0)
+        if show_anchor is not None:
+            self.show_anchor = show_anchor
+        self.anchor = anchor if anchor is not None else Point(0, 0, 0)
 
     @property
     def vector(self) -> Vector:
-        """The vector represented by this scene object."""
-        return cast(Vector, self.item)
+        """Return the vector bound to the occurrence.
+
+        Returns
+        -------
+        Vector
+            The bound vector in item coordinates.
+
+        Examples
+        --------
+        >>> vector = Vector(0, 1, 0)
+        >>> VectorObject(item=vector).vector is vector
+        True
+
+        """
+        item = self.item
+        if not isinstance(item, Vector):
+            raise TypeError(f"VectorObject {self.name!r} requires a Vector binding. Received {type(item).__name__}.")
+        return item
+
+    @property
+    def anchor(self) -> Point:
+        """Return the display anchor in item coordinates.
+
+        Returns
+        -------
+        Point
+            The start of the displayed vector.
+
+        Examples
+        --------
+        >>> VectorObject(anchor=Point(1, 2, 3)).anchor == Point(1, 2, 3)
+        True
+
+        """
+        return self._anchor
+
+    @anchor.setter
+    def anchor(self, point: Point) -> None:
+        """Set the point used as the start of the displayed vector.
+
+        Parameters
+        ----------
+        point
+            The point in item coordinates.
+
+        Examples
+        --------
+        >>> occurrence = VectorObject()
+        >>> occurrence.anchor = Point(2, 0, 0)
+        >>> occurrence.anchor == Point(2, 0, 0)
+        True
+
+        """
+        if not isinstance(point, Point):
+            raise TypeError("The vector anchor should be a Point.")
+        if not all(isfinite(coordinate) for coordinate in point):
+            raise ValueError("The vector anchor should have finite coordinates.")
+        self._anchor = point
+
+    @property
+    def show_anchor(self) -> bool:
+        """Return whether to draw the anchor marker.
+
+        Returns
+        -------
+        bool
+            The authored visibility of the anchor marker.
+
+        Examples
+        --------
+        >>> VectorObject(show_anchor=True).show_anchor
+        True
+
+        """
+        return self.show_points
+
+    @show_anchor.setter
+    def show_anchor(self, show: bool) -> None:
+        """Set the anchor marker visibility.
+
+        Parameters
+        ----------
+        show
+            Whether the marker is visible.
+
+        Examples
+        --------
+        >>> occurrence = VectorObject()
+        >>> occurrence.show_anchor = True
+        >>> occurrence.show_anchor
+        True
+
+        """
+        if not isinstance(show, bool):
+            raise TypeError("Anchor visibility should be a boolean.")
+        self.show_points = show

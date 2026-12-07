@@ -35,7 +35,7 @@ needs additional backend-neutral settings:
   counts used to display analytic shapes and parametric surfaces. These counts
   are editable for producer axes that affect the polygonal representation;
   changing them does not mutate the represented analytic geometry.
-- `FrameObject` and `PlaneObject` store their display `size`.
+- `FrameObject` and `PlaneObject` store an editable display `size` for the frame axes or the plane patch. Frames expose `show_origin`. Planes expose `show_base` for the patch, perimeter, and base point, and `show_normal` for the normal arrow.
 - `PointObject` uses `color` and `show` for its single marker and stores `pointsize`
   in logical pixels.
 - `LineObject` uses `color` and `show` for the line segment and stores
@@ -43,7 +43,7 @@ needs additional backend-neutral settings:
 - `CircleObject` has separate stroke and center visibility switches. The stroke
   uses `color` and `stroke_width`. The center marker uses `center_color` and
   `center_size`. It is hidden by default.
-- `VectorObject` stores the vector's display `anchor`.
+- `VectorObject` stores the vector's editable display `anchor` in item coordinates and the `show_anchor` setting.
 - `MeshObject` stores `hide_coplanaredges` and `use_vertexcolors` in addition
   to its vertex, edge, and face settings.
 

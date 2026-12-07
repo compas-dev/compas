@@ -1,3 +1,6 @@
+"""Common authored display channels for Core geometry occurrences."""
+
+from math import isfinite
 from typing import Any
 from typing import Union
 from typing import cast
@@ -8,6 +11,32 @@ from compas.geometry import Geometry
 from .descriptors.color import ColorAttribute
 from .sceneobject import SceneObject
 from .sceneobject import SceneStateField
+
+
+def _reference_display_size(value: float) -> float:
+    """Validate the length used to display finite reference geometry.
+
+    Parameters
+    ----------
+    value
+        The display size in scene units.
+
+    Returns
+    -------
+    float
+        The finite, nonnegative size.
+
+    Examples
+    --------
+    >>> _reference_display_size(0)
+    0.0
+
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError("Size should be a number.")
+    if not isfinite(value) or value < 0:
+        raise ValueError("Size should be a finite, nonnegative number.")
+    return float(value)
 
 
 class GeometryObject(SceneObject):

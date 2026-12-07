@@ -203,6 +203,59 @@ def test_unbounded_conic_display_domain_is_editable_and_roundtrips(conic, attrib
     assert restored.show_points and restored.pointsize == 9 and restored.stroke_width == 3
 
 
+@pytest.mark.parametrize("item", [Frame.worldXY(), Plane.worldXY()])
+def test_reference_geometry_display_size_is_editable(item):
+    target = Scene().add(item)
+    assert "size" in target.editable_attributes()
+    target.update_editable_attribute("size", 2.5)
+    assert target.size == 2.5
+    for invalid in (True, -1, float("inf")):
+        with pytest.raises((TypeError, ValueError)):
+            target.update_editable_attribute("size", invalid)
+        assert target.size == 2.5
+    target.update_editable_attribute("size", 0)
+    assert target.size == 0.0
+
+
+def test_vector_anchor_and_reference_channels_are_editable():
+    target = Scene().add(Vector(1, 0, 0))
+    anchor = Point(1, 2, 3)
+    target.update_editable_attribute("anchor", anchor)
+    assert target.anchor is anchor
+    with pytest.raises(ValueError, match="finite coordinates"):
+        target.update_editable_attribute("anchor", Point(float("inf"), 0, 0))
+    assert target.anchor is anchor
+    for kind in (FrameObject, VectorObject):
+        assert "show_lines" not in kind.editable_attributes()
+        assert "show_surfaces" not in kind.editable_attributes()
+    assert "linecolor" not in FrameObject.editable_attributes()
+    for kind, field in ((FrameObject, "show_origin"), (VectorObject, "show_anchor")):
+        marker = kind(show_points=True)
+        assert getattr(marker, field)
+        assert field in marker.editable_attributes() and "show_points" not in marker.editable_attributes()
+        marker.update_editable_attribute(field, False)
+        assert not kind.__from_data__(marker.__data__).show_points
+
+
+def test_plane_base_and_normal_visibility_roundtrip_independently():
+    plane = PlaneObject(show_base=False, show_normal=True)
+    editable = plane.editable_attributes()
+    assert {"show_base", "show_normal"} <= editable.keys()
+    assert not {"show_lines", "show_surfaces", "show_points"} & editable.keys()
+    assert plane.pointsize == 6.0
+    restored = PlaneObject.__from_data__(plane.__data__)
+    assert not restored.show_base and restored.show_normal
+    assert restored.show_lines and restored.show_surfaces
+    with pytest.raises(TypeError, match="boolean"):
+        restored.update_editable_attribute("show_base", "no")
+    assert not restored.show_base and restored.show_normal
+    old_data = plane.__data__
+    del old_data["extensions"]["compas.scene.PlaneObject"]["show_normal"]
+    del old_data["extensions"]["compas.scene.PlaneObject"]["show_base"]
+    older = PlaneObject.__from_data__(old_data)
+    assert older.show_base and not older.show_normal
+
+
 def test_line_object_owns_stroke_settings():
     line = Line([0, 0, 0], [1, 0, 0])
     occurrence = LineObject(line, color=Color.blue(), show=False)
@@ -708,7 +761,6 @@ def test_builtin_editable_attributes_match_stable_object_state():
     ]
     assert list(ShapeObject.editable_attributes())[-2:] == ["u", "v"]
     assert list(SurfaceObject.editable_attributes())[-2:] == ["u", "v"]
-    assert "size" not in FrameObject.editable_attributes()
     assert "hide_coplanaredges" not in MeshObject.editable_attributes()
     assert "show_vertices" not in VolMeshObject.editable_attributes()
     assert "__editable_attributes__" not in GeometryObject.__dict__
