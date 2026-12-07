@@ -153,7 +153,8 @@ Other values, such as tuples of point and axes, raise `TypeError`.
   by plugins. Backends no longer substitute their own subclasses, so
   `isinstance(brep, Brep)` holds for every backend.
 - `NurbsSurface.points` is `NurbsSurface.control_points`, indexed
-  `control_points[v][u]`. `Surface.points` returns sampled points.
+  `control_points[v][u]`. Sample points on a surface with
+  `surface.pointgrid(nu, nv)`.
 - `NurbsCurve.insert_knot`, `refine_knot`, `remove_knot`, `elevate_degree`,
   and `reduce_degree` were removed.
 - `Curve.offset`, `smooth`, `split`, `trim`, `fair`, and the
@@ -204,8 +205,24 @@ colors. Some data is completed or interpreted on reading:
   of a mesh, are strings, as when COMPAS 2 reads them. COMPAS 3 keeps integer
   and tuple keys when it writes and reads its own data.
 
-Scenes are the exception: COMPAS 3 stores scenes in a new versioned format and
-raises `ValueError` for a scene written by COMPAS 2.
+Scenes and Breps are the exceptions. COMPAS 3 stores scenes in a new versioned
+format and raises `ValueError` for a scene written by COMPAS 2. Breps use the
+shared COMPAS BRep interchange format instead of the backend-specific data of
+COMPAS 2, so Breps written by COMPAS 2 cannot be read.
+
+Writing a Brep requires its model units, and reading one requires the backend
+that rebuilds it:
+
+```python
+from compas.data import json_dump, json_load
+from compas.geometry import brep_json_context
+
+with brep_json_context(units="mm"):
+    json_dump(brep, "brep.json")
+
+with brep_json_context(backend="rhino"):
+    brep = json_load("brep.json")
+```
 
 JSON written by COMPAS 3 is not guaranteed to be readable by COMPAS 2.
 
@@ -216,6 +233,9 @@ JSON written by COMPAS 3 is not guaranteed to be readable by COMPAS 2.
 - `Scene()` selects the running visualisation context automatically, as in
   COMPAS 2: in Rhino it uses `"Rhino"`, inside a Grasshopper component
   `"Grasshopper"`. Pass `Scene(context=...)` to choose one explicitly.
+- `scene.add(item, ...)` accepts only the options of the core scene objects
+  and raises `TypeError` for others. Host-specific options, such as `layer` in
+  Rhino or `collection` in Blender, were removed.
 
 ## Plugins
 
@@ -237,3 +257,11 @@ These changes affect packages that implement plugins:
   `NurbsSurface`, and `Brep` classes instead of providing subclasses.
 - Triangle-mesh plugins receive and return `(vertices, faces)` pairs, which
   may be Python lists or NumPy arrays.
+- Visualisation packages no longer register `SceneObject` subclasses with
+  `compas.scene.register`, and the `clear`, `before_draw`, and `after_draw`
+  plugins were removed. Register `draw` and `clear` operations for a context
+  with `register_scene_operation` from a `register_scene_operations` plugin,
+  and a context detector with `register_scene_context_detector`.
+- Brep backends read and write the shared BRep interchange format through
+  `brep-interchange` plugins: `<backend>.read`, `<backend>.write`, and
+  `writer_backend`.
