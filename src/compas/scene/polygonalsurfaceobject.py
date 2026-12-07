@@ -4,7 +4,6 @@ from compas.geometry import PolygonalSurface
 
 from ._indexed_surfaceobject import _INDEXED_SURFACE_STATE_FIELDS
 from ._indexed_surfaceobject import _IndexedSurfaceObject
-from .sceneobject import SceneStateField
 
 
 class PolygonalSurfaceObject(_IndexedSurfaceObject):
@@ -14,11 +13,11 @@ class PolygonalSurfaceObject(_IndexedSurfaceObject):
     ----------
     show_vertices, show_edges, show_faces
         Whether to draw each configured component set.
-    vertexcolor, edgecolor, facecolor
+    vertex_color, edge_color, face_color
         The default colors or per-component overrides for the three channels.
-    vertexsize, edgewidth
+    vertex_size, edge_width
         Vertex marker size and edge width in logical pixels.
-    use_vertexcolors
+    use_vertex_colors
         Whether to use vertex colors in the fill.
     vertex_keys, edge_keys, face_keys
         The selected component indices. An empty sequence selects all components of that kind.
@@ -39,10 +38,7 @@ class PolygonalSurfaceObject(_IndexedSurfaceObject):
     """
 
     __scene_state_namespace__ = "compas.scene.PolygonalSurfaceObject"
-    __scene_state_fields__ = (
-        *_INDEXED_SURFACE_STATE_FIELDS,
-        SceneStateField("use_vertexcolors", bool, default=False, required=False),
-    )
+    __scene_state_fields__ = _INDEXED_SURFACE_STATE_FIELDS
 
     @property
     def surface(self) -> PolygonalSurface:

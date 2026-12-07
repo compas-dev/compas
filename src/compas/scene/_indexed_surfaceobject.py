@@ -12,30 +12,7 @@ from compas.colors.color import ColorInput
 from .descriptors.colordict import ColorDictAttribute
 from .sceneobject import SceneObject
 from .sceneobject import SceneStateField
-
-
-def _visibility(value: bool) -> bool:
-    """Validate the on/off state for a selected component set.
-
-    Parameters
-    ----------
-    value
-        The requested visibility.
-
-    Returns
-    -------
-    bool
-        The validated visibility value.
-
-    Examples
-    --------
-    >>> _visibility(True)
-    True
-
-    """
-    if not isinstance(value, bool):
-        raise TypeError("Mesh channel visibility requires a boolean. Supply component keys separately.")
-    return value
+from .sceneobject import _visibility
 
 
 def _index_keys(values: object) -> list[int]:
@@ -93,17 +70,18 @@ def _edge_keys(values: object) -> list[tuple[int, int]]:
 
 
 _INDEXED_SURFACE_STATE_FIELDS = (
-    SceneStateField("show_vertices", bool, default=False, required=False, editable=True),
-    SceneStateField("show_edges", bool, default=False, required=False, editable=True),
-    SceneStateField("show_faces", bool, default=True, required=False, editable=True),
+    SceneStateField("show_vertices", bool, required=False, editable=True),
+    SceneStateField("show_edges", bool, required=False, editable=True),
+    SceneStateField("show_faces", bool, required=False, editable=True),
     SceneStateField("vertex_keys", list, required=False, editable=True, update=lambda obj, value: setattr(obj, "vertex_keys", _index_keys(value))),
     SceneStateField("edge_keys", list, required=False, editable=True, update=lambda obj, value: setattr(obj, "edge_keys", _edge_keys(value))),
     SceneStateField("face_keys", list, required=False, editable=True, update=lambda obj, value: setattr(obj, "face_keys", _index_keys(value))),
-    SceneStateField("vertexcolor", ColorDict, required=False, editable=True),
-    SceneStateField("edgecolor", ColorDict, required=False, editable=True),
-    SceneStateField("facecolor", ColorDict, required=False, editable=True),
-    SceneStateField("edgewidth", (int, float), default=1.0, required=False, editable=True),
-    SceneStateField("vertexsize", (int, float), default=1.0, required=False, editable=True),
+    SceneStateField("vertex_color", ColorDict, required=False, editable=True),
+    SceneStateField("edge_color", ColorDict, required=False, editable=True),
+    SceneStateField("face_color", ColorDict, required=False, editable=True),
+    SceneStateField("edge_width", (int, float), default=1.0, required=False, editable=True),
+    SceneStateField("vertex_size", (int, float), default=1.0, required=False, editable=True),
+    SceneStateField("use_vertex_colors", bool, default=False, required=False),
 )
 
 
@@ -114,11 +92,11 @@ class _IndexedSurfaceObject(SceneObject):
     ----------
     show_vertices, show_edges, show_faces
         Whether to draw each configured component set.
-    vertexcolor, edgecolor, facecolor
+    vertex_color, edge_color, face_color
         The default colors or per-component overrides for the three channels.
-    vertexsize, edgewidth
+    vertex_size, edge_width
         Vertex marker size and edge width in logical pixels.
-    use_vertexcolors
+    use_vertex_colors
         Whether to use vertex colors in the fill.
     vertex_keys, edge_keys, face_keys
         The selected component indices. An empty sequence selects all components of that kind.
@@ -134,21 +112,21 @@ class _IndexedSurfaceObject(SceneObject):
 
     """
 
-    vertexcolor = ColorDictAttribute()
-    edgecolor = ColorDictAttribute()
-    facecolor = ColorDictAttribute()
+    vertex_color = ColorDictAttribute()
+    edge_color = ColorDictAttribute()
+    face_color = ColorDictAttribute()
 
     def __init__(
         self,
         show_vertices: bool = False,
         show_edges: bool = False,
         show_faces: bool = True,
-        vertexcolor: Mapping[Any, ColorInput] | Color | None = None,
-        edgecolor: Mapping[Any, ColorInput] | Color | None = None,
-        facecolor: Mapping[Any, ColorInput] | Color | None = None,
-        vertexsize: float = 1.0,
-        edgewidth: float = 1.0,
-        use_vertexcolors: bool = False,
+        vertex_color: Mapping[Any, ColorInput] | Color | None = None,
+        edge_color: Mapping[Any, ColorInput] | Color | None = None,
+        face_color: Mapping[Any, ColorInput] | Color | None = None,
+        vertex_size: float = 1.0,
+        edge_width: float = 1.0,
+        use_vertex_colors: bool = False,
         *,
         vertex_keys: Sequence[int] = (),
         edge_keys: Sequence[tuple[int, int]] = (),
@@ -161,11 +139,11 @@ class _IndexedSurfaceObject(SceneObject):
         ----------
         show_vertices, show_edges, show_faces
             Whether to draw each configured component set.
-        vertexcolor, edgecolor, facecolor
+        vertex_color, edge_color, face_color
             The default colors or per-component overrides for the three channels.
-        vertexsize, edgewidth
+        vertex_size, edge_width
             Vertex marker size and edge width in logical pixels.
-        use_vertexcolors
+        use_vertex_colors
             Whether to use vertex colors in the fill.
         vertex_keys, edge_keys, face_keys
             The selected component indices. An empty sequence selects all components of that kind.
@@ -175,7 +153,7 @@ class _IndexedSurfaceObject(SceneObject):
         Examples
         --------
         >>> from compas.scene import MeshObject
-        >>> MeshObject(show_edges=True, edgewidth=3).edgewidth
+        >>> MeshObject(show_edges=True, edge_width=3).edge_width
         3
 
         """
@@ -187,12 +165,12 @@ class _IndexedSurfaceObject(SceneObject):
         self.edge_keys = _edge_keys(edge_keys)
         self.face_keys = _index_keys(face_keys)
         # A ColorDict can have a meaningful fallback even without explicit keys.
-        self.vertexcolor = vertexcolor if isinstance(vertexcolor, ColorDict) or vertexcolor else self.contrastcolor
-        self.edgecolor = edgecolor if isinstance(edgecolor, ColorDict) or edgecolor else self.contrastcolor
-        self.facecolor = facecolor if isinstance(facecolor, ColorDict) or facecolor else self.color
-        self.vertexsize = vertexsize
-        self.edgewidth = edgewidth
-        self.use_vertexcolors = use_vertexcolors
+        self.vertex_color = vertex_color if isinstance(vertex_color, ColorDict) or vertex_color else self.contrast_color
+        self.edge_color = edge_color if isinstance(edge_color, ColorDict) or edge_color else self.contrast_color
+        self.face_color = face_color if isinstance(face_color, ColorDict) or face_color else self.color
+        self.vertex_size = vertex_size
+        self.edge_width = edge_width
+        self.use_vertex_colors = use_vertex_colors
 
     @property
     def show_vertices(self) -> bool:

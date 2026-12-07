@@ -2,8 +2,10 @@
 
 from typing import Any
 
+from compas.colors import Color
 from compas.geometry import Frame
 
+from .descriptors.color import ColorAttribute
 from .geometryobject import GeometryObject
 from .geometryobject import _reference_display_size
 from .sceneobject import SceneStateField
@@ -14,49 +16,77 @@ class FrameObject(GeometryObject):
 
     Parameters
     ----------
-    size
-        The length of each axis in scene units.
+    axis_length
+        Length of each axis in scene units.
+    axis_width
+        Width of the axis strokes in logical pixels.
     show_origin
-        Whether to display the origin marker. Defaults to the inherited point visibility.
+        Whether to display the origin marker.
+    origin_color
+        Color of the origin marker. Defaults to the base color.
+    origin_size
+        Size of the origin marker in logical pixels.
     kwargs
-        The bound frame and shared scene-object settings.
+        The bound item and shared scene-object settings.
 
     Examples
     --------
     >>> from compas.scene import Scene
-    >>> occurrence = Scene().add(Frame.worldXY(), size=2)
-    >>> occurrence.size
+    >>> occurrence = Scene().add(Frame.worldXY(), axis_length=2)
+    >>> occurrence.axis_length
     2.0
 
     """
 
-    __editable_attributes__ = {"show_origin": None}
-    _inactive_display_attributes = frozenset({"linecolor", "show_lines", "show_points", "show_surfaces", "surfacecolor"})
-    __scene_state_namespace__ = "compas.scene.FrameObject"
-    __scene_state_fields__ = (SceneStateField("size", (int, float), default=1.0, required=False, editable=True),)
+    origin_color = ColorAttribute()
 
-    def __init__(self, size: float = 1.0, *, show_origin: bool | None = None, **kwargs: Any) -> None:
-        """Create an occurrence with an authored display size.
+    __scene_state_namespace__ = "compas.scene.FrameObject"
+    __scene_state_fields__ = (
+        SceneStateField("axis_length", (int, float), default=1.0, required=False, editable=True),
+        SceneStateField("axis_width", (int, float), default=1.0, required=False, editable=True),
+        SceneStateField("show_origin", bool, default=False, required=False, editable=True),
+        SceneStateField("origin_color", (Color, type(None)), default=None, required=False, editable=True),
+        SceneStateField("origin_size", (int, float), default=1.0, required=False, editable=True),
+    )
+
+    def __init__(
+        self,
+        axis_length: float = 1.0,
+        axis_width: float = 1.0,
+        show_origin: bool = False,
+        origin_color: Color | None = None,
+        origin_size: float = 1.0,
+        **kwargs: Any,
+    ) -> None:
+        """Configure the displayed frame in the scene.
 
         Parameters
         ----------
-        size
-            The length of each axis in scene units.
+        axis_length
+            Length of each axis in scene units.
+        axis_width
+            Width of the axis strokes in logical pixels.
         show_origin
-            Whether to display the origin marker. Defaults to the inherited point visibility.
+            Whether to display the origin marker.
+        origin_color
+            Color of the origin marker. Defaults to the base color.
+        origin_size
+            Size of the origin marker in logical pixels.
         kwargs
-            The bound frame and shared scene-object settings.
+            The bound item and shared scene-object settings.
 
         Examples
         --------
-        >>> FrameObject(size=3).size
+        >>> FrameObject(axis_length=3).axis_length
         3.0
 
         """
         super().__init__(**kwargs)
-        if show_origin is not None:
-            self.show_origin = show_origin
-        self.size = size
+        self.axis_length = axis_length
+        self.axis_width = axis_width
+        self.show_origin = show_origin
+        self.origin_color = origin_color or self.color
+        self.origin_size = origin_size
 
     @property
     def geometry(self) -> Frame:
@@ -80,8 +110,8 @@ class FrameObject(GeometryObject):
         return item
 
     @property
-    def size(self) -> float:
-        """Return the configured display size.
+    def axis_length(self) -> float:
+        """Return the length of each displayed axis.
 
         Returns
         -------
@@ -90,30 +120,30 @@ class FrameObject(GeometryObject):
 
         Examples
         --------
-        >>> FrameObject().size
+        >>> FrameObject().axis_length
         1.0
 
         """
-        return self._size
+        return self._axis_length
 
-    @size.setter
-    def size(self, value: float) -> None:
-        """Set the display size in scene units. A size of zero shows only the optional origin marker.
+    @axis_length.setter
+    def axis_length(self, value: float) -> None:
+        """Set the axis length in scene units. Zero shows only the optional origin marker.
 
         Parameters
         ----------
         value
-            The finite, nonnegative display size.
+            The finite, nonnegative axis length.
 
         Examples
         --------
         >>> occurrence = FrameObject()
-        >>> occurrence.size = 2.5
-        >>> occurrence.size
+        >>> occurrence.axis_length = 2.5
+        >>> occurrence.axis_length
         2.5
 
         """
-        self._size = _reference_display_size(value)
+        self._axis_length = _reference_display_size(value)
 
     @property
     def show_origin(self) -> bool:
@@ -130,7 +160,7 @@ class FrameObject(GeometryObject):
         True
 
         """
-        return self.show_points
+        return self._show_origin
 
     @show_origin.setter
     def show_origin(self, show: bool) -> None:
@@ -151,4 +181,4 @@ class FrameObject(GeometryObject):
         """
         if not isinstance(show, bool):
             raise TypeError("Origin visibility should be a boolean.")
-        self.show_points = show
+        self._show_origin = show

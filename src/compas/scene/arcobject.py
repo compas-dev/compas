@@ -2,8 +2,10 @@
 
 from typing import Any
 
+from compas.colors import Color
 from compas.geometry import Arc
 
+from .descriptors.color import ColorAttribute
 from .sceneobject import SceneObject
 from .sceneobject import SceneStateField
 from .sceneobject import _positive_display_size
@@ -18,9 +20,11 @@ class ArcObject(SceneObject):
         The represented arc, when it is already bound.
     stroke_width
         Width of the stroke in logical pixels.
-    show_points
+    show_endpoints
         Whether to display markers at the start and end of the arc.
-    pointsize
+    endpoint_color
+        Color of the endpoint markers. Defaults to the base color.
+    endpoint_size
         Size of the endpoint markers in logical pixels.
     kwargs
         Shared scene-object settings such as color and visibility.
@@ -37,14 +41,26 @@ class ArcObject(SceneObject):
 
     """
 
+    endpoint_color = ColorAttribute()
+
     __scene_state_namespace__ = "compas.scene.ArcObject"
     __scene_state_fields__ = (
         SceneStateField("stroke_width", (int, float), default=1.0, required=False, editable=True),
-        SceneStateField("show_points", bool, default=False, required=False, editable=True),
-        SceneStateField("pointsize", (int, float), default=6.0, required=False, editable=True),
+        SceneStateField("show_endpoints", bool, default=False, required=False, editable=True),
+        SceneStateField("endpoint_color", (Color, type(None)), default=None, required=False, editable=True),
+        SceneStateField("endpoint_size", (int, float), default=6.0, required=False, editable=True),
     )
 
-    def __init__(self, item: Arc | None = None, *, stroke_width: float = 1.0, show_points: bool = False, pointsize: float = 6.0, **kwargs: Any) -> None:
+    def __init__(
+        self,
+        item: Arc | None = None,
+        *,
+        stroke_width: float = 1.0,
+        show_endpoints: bool = False,
+        endpoint_color: Color | None = None,
+        endpoint_size: float = 6.0,
+        **kwargs: Any,
+    ) -> None:
         """Create an arc occurrence with a stroke and optional endpoint markers.
 
         Parameters
@@ -53,28 +69,31 @@ class ArcObject(SceneObject):
             The represented arc, when it is already bound.
         stroke_width
             The positive stroke width in logical pixels.
-        show_points
-            Whether to display endpoint markers in the base color.
-        pointsize
+        show_endpoints
+            Whether to display endpoint markers.
+        endpoint_color
+            Color of the endpoint markers. Defaults to the base color.
+        endpoint_size
             The positive endpoint marker size in logical pixels.
         kwargs
             Shared scene-object settings forwarded to the base class.
 
         Examples
         --------
-        >>> occurrence = ArcObject(Arc(1, 0, 1), show_points=True, pointsize=8)
-        >>> occurrence.show_points, occurrence.pointsize
+        >>> occurrence = ArcObject(Arc(1, 0, 1), show_endpoints=True, endpoint_size=8)
+        >>> occurrence.show_endpoints, occurrence.endpoint_size
         (True, 8.0)
 
         """
         if item is not None and not isinstance(item, Arc):
             raise TypeError(f"ArcObject requires an Arc item. Received {type(item).__name__}.")
-        if not isinstance(show_points, bool):
+        if not isinstance(show_endpoints, bool):
             raise TypeError("Arc endpoint visibility requires a boolean.")
         super().__init__(item=item, **kwargs)
         self.stroke_width = stroke_width
-        self.show_points = show_points
-        self.pointsize = pointsize
+        self.show_endpoints = show_endpoints
+        self.endpoint_color = endpoint_color or self.color
+        self.endpoint_size = endpoint_size
 
     @property
     def arc(self) -> Arc:
@@ -134,7 +153,7 @@ class ArcObject(SceneObject):
         self._stroke_width = _positive_display_size(value, "Stroke width")
 
     @property
-    def pointsize(self) -> float:
+    def endpoint_size(self) -> float:
         """Return the size of the endpoint markers in logical pixels.
 
         Returns
@@ -144,14 +163,14 @@ class ArcObject(SceneObject):
 
         Examples
         --------
-        >>> ArcObject(pointsize=8).pointsize
+        >>> ArcObject(endpoint_size=8).endpoint_size
         8.0
 
         """
-        return self._pointsize
+        return self._endpoint_size
 
-    @pointsize.setter
-    def pointsize(self, value: float) -> None:
+    @endpoint_size.setter
+    def endpoint_size(self, value: float) -> None:
         """Set the endpoint marker size without changing the arc.
 
         Parameters
@@ -161,10 +180,10 @@ class ArcObject(SceneObject):
 
         Examples
         --------
-        >>> occurrence = ArcObject(show_points=True)
-        >>> occurrence.pointsize = 10
-        >>> occurrence.pointsize
+        >>> occurrence = ArcObject(show_endpoints=True)
+        >>> occurrence.endpoint_size = 10
+        >>> occurrence.endpoint_size
         10.0
 
         """
-        self._pointsize = _positive_display_size(value, "Point size")
+        self._endpoint_size = _positive_display_size(value, "Endpoint size")

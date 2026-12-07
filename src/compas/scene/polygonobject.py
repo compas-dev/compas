@@ -24,7 +24,7 @@ class PolygonObject(SceneObject):
         Whether to display the polygon perimeter.
     boundary_color
         Perimeter color. Defaults to the initial base color.
-    stroke_width
+    boundary_width
         Width of the perimeter stroke in logical pixels.
     kwargs
         Shared scene-object settings such as color and visibility.
@@ -47,7 +47,7 @@ class PolygonObject(SceneObject):
         SceneStateField("show_fill", bool, default=True, required=False, editable=True),
         SceneStateField("show_boundary", bool, default=True, required=False, editable=True),
         SceneStateField("boundary_color", Color, required=False, editable=True),
-        SceneStateField("stroke_width", (int, float), default=1.0, required=False, editable=True),
+        SceneStateField("boundary_width", (int, float), default=1.0, required=False, editable=True),
     )
 
     def __init__(
@@ -57,7 +57,7 @@ class PolygonObject(SceneObject):
         show_fill: bool = True,
         show_boundary: bool = True,
         boundary_color: Color | None = None,
-        stroke_width: float = 1.0,
+        boundary_width: float = 1.0,
         **kwargs: Any,
     ) -> None:
         """Create a polygon occurrence with independently configured channels.
@@ -72,7 +72,7 @@ class PolygonObject(SceneObject):
             Whether to display the polygon perimeter.
         boundary_color
             Perimeter color. Defaults to the initial base color.
-        stroke_width
+        boundary_width
             The positive width of the perimeter in logical pixels.
         kwargs
             Shared scene-object settings forwarded to the base class.
@@ -94,7 +94,7 @@ class PolygonObject(SceneObject):
         self.show_fill = show_fill
         self.show_boundary = show_boundary
         self.boundary_color = self.color if boundary_color is None else boundary_color
-        self.stroke_width = stroke_width
+        self.boundary_width = boundary_width
 
     @property
     def polygon(self) -> Polygon:
@@ -118,7 +118,7 @@ class PolygonObject(SceneObject):
         return polygon
 
     @property
-    def stroke_width(self) -> float:
+    def boundary_width(self) -> float:
         """Return the perimeter stroke width in logical pixels.
 
         Returns
@@ -128,14 +128,14 @@ class PolygonObject(SceneObject):
 
         Examples
         --------
-        >>> PolygonObject(stroke_width=3).stroke_width
+        >>> PolygonObject(boundary_width=3).boundary_width
         3.0
 
         """
-        return self._stroke_width
+        return self._boundary_width
 
-    @stroke_width.setter
-    def stroke_width(self, value: float) -> None:
+    @boundary_width.setter
+    def boundary_width(self, value: float) -> None:
         """Set the perimeter stroke width without changing the polygon.
 
         Parameters
@@ -146,9 +146,9 @@ class PolygonObject(SceneObject):
         Examples
         --------
         >>> occurrence = PolygonObject()
-        >>> occurrence.stroke_width = 3
-        >>> occurrence.stroke_width
+        >>> occurrence.boundary_width = 3
+        >>> occurrence.boundary_width
         3.0
 
         """
-        self._stroke_width = _positive_display_size(value, "Stroke width")
+        self._boundary_width = _positive_display_size(value, "Boundary width")

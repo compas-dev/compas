@@ -1,21 +1,47 @@
+"""Scene settings for volumetric meshes."""
+
 from collections.abc import Mapping
+from collections.abc import Sequence
 from typing import Any
 from typing import Union
 from typing import cast
 
 from compas.colors import Color
+from compas.colors import ColorDict
 from compas.colors.color import ColorInput
 from compas.datastructures import VolMesh
 from compas.geometry import transform_points
 from compas.typing import RealInput
 
+from ._indexed_surfaceobject import _INDEXED_SURFACE_STATE_FIELDS
+from ._indexed_surfaceobject import _index_keys
+from ._indexed_surfaceobject import _IndexedSurfaceObject
 from .descriptors.colordict import ColorDictAttribute
-from .sceneobject import SceneObject
 from .sceneobject import SceneStateField
+from .sceneobject import _visibility
 
 
-class VolMeshObject(SceneObject):
-    """Scene object for drawing volmesh data structures.
+class VolMeshObject(_IndexedSurfaceObject):
+    """Represent a volumetric mesh with independent component channels.
+
+    Parameters
+    ----------
+    show_cells
+        Whether to draw the configured cells.
+    cell_color
+        Default cell color or per-cell overrides.
+    cell_keys
+        Selected cell keys. An empty sequence selects all cells.
+    use_vertex_colors
+        Whether to use vertex colors in the fill.
+    kwargs
+        Shared scene-object settings and indexed vertex, edge, and face settings.
+
+    Examples
+    --------
+    >>> target = VolMeshObject(show_cells=False, cell_keys=[0])
+    >>> target.show_cells, target.cell_keys
+    (False, [0])
 
     See Also
     --------
@@ -24,55 +50,77 @@ class VolMeshObject(SceneObject):
 
     """
 
-    vertexcolor = ColorDictAttribute()
-    edgecolor = ColorDictAttribute()
-    facecolor = ColorDictAttribute()
-    cellcolor = ColorDictAttribute()
+    cell_color = ColorDictAttribute()
     __scene_state_namespace__ = "compas.scene.VolMeshObject"
     __scene_state_fields__ = (
-        SceneStateField("show_vertices", (bool, list), default=False, required=False),
-        SceneStateField("show_edges", (bool, list), default=False, required=False),
-        SceneStateField("show_faces", (bool, list), default=True, required=False),
-        SceneStateField("show_cells", (bool, list), default=True, required=False),
-        SceneStateField("vertexcolor", required=False),
-        SceneStateField("edgecolor", required=False),
-        SceneStateField("facecolor", required=False),
-        SceneStateField("cellcolor", required=False),
-        SceneStateField("vertexsize", (int, float), default=1.0, required=False),
-        SceneStateField("edgewidth", (int, float), default=1.0, required=False),
+        *_INDEXED_SURFACE_STATE_FIELDS,
+        SceneStateField("show_cells", bool, default=True, required=False, editable=True, update=lambda obj, value: setattr(obj, "show_cells", _visibility(value))),
+        SceneStateField("cell_keys", list, required=False, editable=True, update=lambda obj, value: setattr(obj, "cell_keys", _index_keys(value))),
+        SceneStateField("cell_color", ColorDict, required=False, editable=True),
     )
-
-    # ==========================================================================
-    # Dunder methods
-    # ==========================================================================
 
     def __init__(
         self,
-        show_vertices: Union[bool, list[int]] = False,
-        show_edges: Union[bool, list[tuple[int, int]]] = True,
-        show_faces: Union[bool, list[int]] = False,
-        show_cells: Union[bool, list[int]] = True,
-        vertexcolor: Union[Mapping[Any, ColorInput], Color, None] = None,
-        edgecolor: Union[Mapping[Any, ColorInput], Color, None] = None,
-        facecolor: Union[Mapping[Any, ColorInput], Color, None] = None,
-        cellcolor: Union[Mapping[Any, ColorInput], Color, None] = None,
-        vertexsize: float = 1.0,
-        edgewidth: float = 1.0,
+        show_vertices: bool = False,
+        show_edges: bool = True,
+        show_faces: bool = False,
+        show_cells: bool = True,
+        vertex_color: Mapping[Any, ColorInput] | Color | None = None,
+        edge_color: Mapping[Any, ColorInput] | Color | None = None,
+        face_color: Mapping[Any, ColorInput] | Color | None = None,
+        cell_color: Mapping[Any, ColorInput] | Color | None = None,
+        vertex_size: float = 1.0,
+        edge_width: float = 1.0,
+        *,
+        cell_keys: Sequence[int] = (),
+        use_vertex_colors: bool = False,
         **kwargs: Any,
     ) -> None:
-        super().__init__(**kwargs)
-        self._vertex_xyz: Union[dict[int, list[RealInput]], None] = None
-        self._vertex_xyz_revision: Union[tuple[int, ...], None] = None
-        self.show_vertices = show_vertices
-        self.show_edges = show_edges
-        self.show_faces = show_faces
-        self.show_cells = show_cells
-        self.vertexcolor = vertexcolor or self.color
-        self.edgecolor = edgecolor or self.color
-        self.facecolor = facecolor or self.color
-        self.cellcolor = cellcolor or self.color
-        self.vertexsize = vertexsize
-        self.edgewidth = edgewidth
+        """Configure the vertex, edge, face, and cell channels.
+
+        Parameters
+        ----------
+        show_vertices, show_edges, show_faces, show_cells
+            Whether to draw each configured component set.
+        vertex_color, edge_color, face_color, cell_color
+            Default colors or per-component overrides.
+        vertex_size, edge_width
+            Vertex marker size and edge width in logical pixels.
+        cell_keys
+            Selected cell keys. An empty sequence selects all cells.
+        use_vertex_colors
+            Whether to use vertex colors in the fill.
+        kwargs
+            Vertex, edge, and face keys and other scene-object settings.
+
+        Examples
+        --------
+        >>> occurrence = VolMeshObject(show_edges=False, edge_keys=[(0, 1)], cell_keys=[2])
+        >>> occurrence.edge_keys, occurrence.cell_keys
+        ([(0, 1)], [2])
+
+        """
+        super().__init__(
+            show_vertices=show_vertices,
+            show_edges=show_edges,
+            show_faces=show_faces,
+            vertex_color=vertex_color,
+            edge_color=edge_color,
+            face_color=face_color,
+            vertex_size=vertex_size,
+            edge_width=edge_width,
+            use_vertex_colors=use_vertex_colors,
+            **kwargs,
+        )
+        self._vertex_xyz: dict[int, list[RealInput]] | None = None
+        self._vertex_xyz_revision: tuple[int, ...] | None = None
+        self.show_cells = _visibility(show_cells)
+        self.cell_keys = _index_keys(cell_keys)
+        self.cell_color = cell_color if isinstance(cell_color, ColorDict) or cell_color else self.color
+        if vertex_color is None:
+            self.vertex_color = self.color
+        if edge_color is None:
+            self.edge_color = self.color
 
     # ==========================================================================
     # Properties

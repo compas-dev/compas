@@ -54,6 +54,7 @@ from .context import register_scene_context_detector
 from .context import detect_current_context
 
 from .scene import Scene
+from ._migration import migrate_scene
 
 from compas.plugins import plugin
 from compas.geometry import Geometry
@@ -147,4 +148,5 @@ __all__ = [
     "register_scene_context_detector",
     "detect_current_context",
     "Scene",
+    "migrate_scene",
 ]

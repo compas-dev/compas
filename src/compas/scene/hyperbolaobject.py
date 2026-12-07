@@ -19,9 +19,11 @@ class HyperbolaObject(_UnboundedConicObject[Hyperbola]):
         The finite hyperbolic parameter of the last displayed point. Defaults to 1.
     stroke_width
         The positive stroke width in logical pixels.
-    show_points
+    show_endpoints
         Whether to display markers at the ends of the span.
-    pointsize
+    endpoint_color
+        Color of the endpoint markers. Defaults to the base color.
+    endpoint_size
         The positive endpoint marker size in logical pixels.
     kwargs
         Shared scene-object settings, including color and visibility.

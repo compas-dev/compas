@@ -3,9 +3,11 @@
 from math import isfinite
 from typing import Any
 
+from compas.colors import Color
 from compas.geometry import Point
 from compas.geometry import Vector
 
+from .descriptors.color import ColorAttribute
 from .geometryobject import GeometryObject
 from .sceneobject import SceneStateField
 
@@ -16,11 +18,17 @@ class VectorObject(GeometryObject):
     Parameters
     ----------
     anchor
-        The start of the displayed vector in item coordinates. Defaults to the origin.
+        Start of the displayed vector in item coordinates. Defaults to the origin.
+    stroke_width
+        Width of the vector shaft in logical pixels.
     show_anchor
-        Whether to display the anchor marker. Defaults to the inherited point visibility.
+        Whether to display the anchor marker.
+    anchor_color
+        Color of the anchor marker. Defaults to the base color.
+    anchor_size
+        Size of the anchor marker in logical pixels.
     kwargs
-        The bound vector and shared scene-object settings.
+        The bound item and shared scene-object settings.
 
     Examples
     --------
@@ -31,22 +39,42 @@ class VectorObject(GeometryObject):
 
     """
 
-    __editable_attributes__ = {"show_anchor": None}
-    _inactive_display_attributes = frozenset({"show_lines", "show_points", "show_surfaces", "surfacecolor"})
-    __scene_state_namespace__ = "compas.scene.VectorObject"
-    __scene_state_fields__ = (SceneStateField("anchor", Point, editable=True),)
+    anchor_color = ColorAttribute()
 
-    def __init__(self, anchor: Point | None = None, *, show_anchor: bool | None = None, **kwargs: Any) -> None:
-        """Create an occurrence with an optional display anchor.
+    __scene_state_namespace__ = "compas.scene.VectorObject"
+    __scene_state_fields__ = (
+        SceneStateField("anchor", Point, editable=True),
+        SceneStateField("stroke_width", (int, float), default=1.0, required=False, editable=True),
+        SceneStateField("show_anchor", bool, default=False, required=False, editable=True),
+        SceneStateField("anchor_color", (Color, type(None)), default=None, required=False, editable=True),
+        SceneStateField("anchor_size", (int, float), default=1.0, required=False, editable=True),
+    )
+
+    def __init__(
+        self,
+        anchor: Point | None = None,
+        stroke_width: float = 1.0,
+        show_anchor: bool = False,
+        anchor_color: Color | None = None,
+        anchor_size: float = 1.0,
+        **kwargs: Any,
+    ) -> None:
+        """Configure the displayed vector in the scene.
 
         Parameters
         ----------
         anchor
-            The start of the displayed vector in item coordinates.
+            Start of the displayed vector in item coordinates. Defaults to the origin.
+        stroke_width
+            Width of the vector shaft in logical pixels.
         show_anchor
-            Whether to display the anchor marker. Defaults to the inherited point visibility.
+            Whether to display the anchor marker.
+        anchor_color
+            Color of the anchor marker. Defaults to the base color.
+        anchor_size
+            Size of the anchor marker in logical pixels.
         kwargs
-            The bound vector and shared scene-object settings.
+            The bound item and shared scene-object settings.
 
         Examples
         --------
@@ -55,9 +83,11 @@ class VectorObject(GeometryObject):
 
         """
         super().__init__(**kwargs)
-        if show_anchor is not None:
-            self.show_anchor = show_anchor
         self.anchor = anchor if anchor is not None else Point(0, 0, 0)
+        self.stroke_width = stroke_width
+        self.show_anchor = show_anchor
+        self.anchor_color = anchor_color or self.color
+        self.anchor_size = anchor_size
 
     @property
     def vector(self) -> Vector:
@@ -135,7 +165,7 @@ class VectorObject(GeometryObject):
         True
 
         """
-        return self.show_points
+        return self._show_anchor
 
     @show_anchor.setter
     def show_anchor(self, show: bool) -> None:
@@ -156,4 +186,4 @@ class VectorObject(GeometryObject):
         """
         if not isinstance(show, bool):
             raise TypeError("Anchor visibility should be a boolean.")
-        self.show_points = show
+        self._show_anchor = show

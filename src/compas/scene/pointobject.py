@@ -1,3 +1,5 @@
+"""Scene settings for points."""
+
 from typing import Any
 
 from compas.geometry import Point
@@ -16,19 +18,19 @@ class PointObject(SceneObject):
     ----------
     item
         The represented point, when it is already bound.
-    pointsize
+    point_size
         The marker size in logical pixels.
 
     """
 
     __scene_state_namespace__ = "compas.scene.PointObject"
-    __scene_state_fields__ = (SceneStateField("pointsize", (int, float), default=_DEFAULT_POINT_SIZE, required=False, editable=True),)
+    __scene_state_fields__ = (SceneStateField("point_size", (int, float), default=_DEFAULT_POINT_SIZE, required=False, editable=True),)
 
-    def __init__(self, item: Point | None = None, *, pointsize: float = _DEFAULT_POINT_SIZE, **kwargs: Any) -> None:
+    def __init__(self, item: Point | None = None, *, point_size: float = _DEFAULT_POINT_SIZE, **kwargs: Any) -> None:
         if item is not None and not isinstance(item, Point):
             raise TypeError(f"PointObject requires a Point item. Received {type(item).__name__}.")
         super().__init__(item=item, **kwargs)
-        self.pointsize = pointsize
+        self.point_size = point_size
 
     @property
     def point(self) -> Point:
@@ -39,10 +41,10 @@ class PointObject(SceneObject):
         return point
 
     @property
-    def pointsize(self) -> float:
+    def point_size(self) -> float:
         """Return the marker size in logical pixels."""
-        return self._pointsize
+        return self._point_size
 
-    @pointsize.setter
-    def pointsize(self, value: float) -> None:
-        self._pointsize = _positive_display_size(value, "Point size")
+    @point_size.setter
+    def point_size(self, value: float) -> None:
+        self._point_size = _positive_display_size(value, "Point size")

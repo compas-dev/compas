@@ -3,9 +3,11 @@
 from math import isfinite
 from typing import Any
 
+from compas.colors import Color
 from compas.geometry import Hyperbola
 from compas.geometry import Parabola
 
+from .descriptors.color import ColorAttribute
 from .exceptions import SceneItemNotBoundError
 from .sceneobject import SceneObject
 from .sceneobject import SceneStateField
@@ -17,8 +19,9 @@ _UNBOUNDED_CONIC_STATE_FIELDS = (
     SceneStateField("start_parameter", (int, float), default=_START_PARAMETER, required=False, editable=True),
     SceneStateField("end_parameter", (int, float), default=_END_PARAMETER, required=False, editable=True),
     SceneStateField("stroke_width", (int, float), default=1.0, required=False, editable=True),
-    SceneStateField("show_points", bool, default=False, required=False, editable=True),
-    SceneStateField("pointsize", (int, float), default=6.0, required=False, editable=True),
+    SceneStateField("show_endpoints", bool, default=False, required=False, editable=True),
+    SceneStateField("endpoint_color", (Color, type(None)), default=None, required=False, editable=True),
+    SceneStateField("endpoint_size", (int, float), default=6.0, required=False, editable=True),
 )
 
 
@@ -35,9 +38,11 @@ class _UnboundedConicObject[ConicT: (Hyperbola, Parabola)](SceneObject):
         The finite native parameter at the end of the display span.
     stroke_width
         The positive stroke width in logical pixels.
-    show_points
+    show_endpoints
         Whether to display markers at the ends of the span.
-    pointsize
+    endpoint_color
+        Color of the endpoint markers. Defaults to the base color.
+    endpoint_size
         The positive endpoint marker size in logical pixels.
     kwargs
         Shared scene-object settings, including color and visibility.
@@ -45,11 +50,13 @@ class _UnboundedConicObject[ConicT: (Hyperbola, Parabola)](SceneObject):
     Examples
     --------
     >>> from compas.scene import ParabolaObject
-    >>> occurrence = ParabolaObject(Parabola(1), start_parameter=-2, show_points=True)
-    >>> occurrence.display_domain, occurrence.show_points
+    >>> occurrence = ParabolaObject(Parabola(1), start_parameter=-2, show_endpoints=True)
+    >>> occurrence.display_domain, occurrence.show_endpoints
     ((-2.0, 1.0), True)
 
     """
+
+    endpoint_color = ColorAttribute()
 
     _conic_type: type[ConicT]
 
@@ -60,8 +67,9 @@ class _UnboundedConicObject[ConicT: (Hyperbola, Parabola)](SceneObject):
         start_parameter: float = _START_PARAMETER,
         end_parameter: float = _END_PARAMETER,
         stroke_width: float = 1.0,
-        show_points: bool = False,
-        pointsize: float = 6.0,
+        show_endpoints: bool = False,
+        endpoint_color: Color | None = None,
+        endpoint_size: float = 6.0,
         **kwargs: Any,
     ) -> None:
         """Create an occurrence with a finite display span.
@@ -76,9 +84,11 @@ class _UnboundedConicObject[ConicT: (Hyperbola, Parabola)](SceneObject):
             The finite native parameter at the end of the display span.
         stroke_width
             The positive stroke width in logical pixels.
-        show_points
+        show_endpoints
             Whether to display markers at the ends of the span.
-        pointsize
+        endpoint_color
+            Color of the endpoint markers. Defaults to the base color.
+        endpoint_size
             The positive endpoint marker size in logical pixels.
         kwargs
             Shared scene-object settings, including color and visibility.
@@ -92,13 +102,14 @@ class _UnboundedConicObject[ConicT: (Hyperbola, Parabola)](SceneObject):
         """
         if item is not None and not isinstance(item, self._conic_type):
             raise TypeError(f"{type(self).__name__} requires an item of type {self._conic_type.__name__}.")
-        if not isinstance(show_points, bool):
+        if not isinstance(show_endpoints, bool):
             raise TypeError("Endpoint visibility requires a boolean.")
         super().__init__(item=item, **kwargs)
         self._set_display_domain(start_parameter, end_parameter)
         self.stroke_width = stroke_width
-        self.show_points = show_points
-        self.pointsize = pointsize
+        self.show_endpoints = show_endpoints
+        self.endpoint_color = endpoint_color or self.color
+        self.endpoint_size = endpoint_size
 
     @property
     def display_domain(self) -> tuple[float, float]:
@@ -234,7 +245,7 @@ class _UnboundedConicObject[ConicT: (Hyperbola, Parabola)](SceneObject):
         self._stroke_width = _positive_display_size(value, "Stroke width")
 
     @property
-    def pointsize(self) -> float:
+    def endpoint_size(self) -> float:
         """Return the endpoint marker size in logical pixels.
 
         Returns
@@ -245,14 +256,14 @@ class _UnboundedConicObject[ConicT: (Hyperbola, Parabola)](SceneObject):
         Examples
         --------
         >>> from compas.scene import HyperbolaObject
-        >>> HyperbolaObject(pointsize=8).pointsize
+        >>> HyperbolaObject(endpoint_size=8).endpoint_size
         8.0
 
         """
-        return self._pointsize
+        return self._endpoint_size
 
-    @pointsize.setter
-    def pointsize(self, value: float) -> None:
+    @endpoint_size.setter
+    def endpoint_size(self, value: float) -> None:
         """Set the endpoint marker size in logical pixels.
 
         Parameters
@@ -263,13 +274,13 @@ class _UnboundedConicObject[ConicT: (Hyperbola, Parabola)](SceneObject):
         Examples
         --------
         >>> from compas.scene import HyperbolaObject
-        >>> occurrence = HyperbolaObject(show_points=True)
-        >>> occurrence.pointsize = 10
-        >>> occurrence.pointsize
+        >>> occurrence = HyperbolaObject(show_endpoints=True)
+        >>> occurrence.endpoint_size = 10
+        >>> occurrence.endpoint_size
         10.0
 
         """
-        self._pointsize = _positive_display_size(value, "Point size")
+        self._endpoint_size = _positive_display_size(value, "Endpoint size")
 
     def _set_display_domain(self, start: float, end: float) -> None:
         """Validate and assign both parameters of the displayed span.

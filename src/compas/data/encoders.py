@@ -167,7 +167,82 @@ class DataDecoder(json.JSONDecoder):
     """
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
-        super().__init__(object_hook=self.object_hook, *args, **kwargs)
+        """Use the standard JSON scanner before reconstructing COMPAS values.
+
+        Parameters
+        ----------
+        args, kwargs
+            Arguments forwarded to the standard JSON decoder.
+
+        Examples
+        --------
+        >>> DataDecoder().decode('{"name": "Survey"}')
+        {'name': 'Survey'}
+
+        """
+        object_hook = self.object_hook
+        super().__init__(*args, **kwargs)
+        self.object_hook = object_hook
+
+    def raw_decode(self, s: str, idx: int = 0) -> tuple[Any, int]:
+        """Decode JSON and reconstruct its COMPAS values.
+
+        Parameters
+        ----------
+        s
+            The JSON source, optionally followed by additional text.
+        idx
+            The position at which the JSON value starts.
+
+        Returns
+        -------
+        tuple[Any, int]
+            The decoded value and the position after the JSON value.
+
+        Examples
+        --------
+        >>> DataDecoder().raw_decode("[1, 2] tail")
+        ([1, 2], 6)
+
+        """
+        value, end = super().raw_decode(s, idx)
+        return self._decode_value(value), end
+
+    def _decode_value(self, value: Any) -> Any:
+        """Prepare typed payloads before reconstructing their children.
+
+        Parameters
+        ----------
+        value
+            A JSON value parsed by the standard library.
+
+        Returns
+        -------
+        Any
+            The value with COMPAS envelopes reconstructed.
+
+        Examples
+        --------
+        >>> DataDecoder()._decode_value({"points": [{"dtype": "compas.geometry/Point", "data": [1, 2, 3]}]})["points"][0].x
+        1.0
+
+        """
+        if isinstance(value, list):
+            for index, child in enumerate(value):
+                value[index] = self._decode_value(child)
+        elif isinstance(value, dict):
+            if "dtype" in value:
+                try:
+                    cls = cls_from_dtype(value["dtype"], value.get("inheritance"))
+                except ValueError as error:
+                    raise DecoderError(str(error)) from error
+                prepare = getattr(cls, "_prepare_json_data", None)
+                if prepare is not None:
+                    value["data"] = prepare(value["data"])
+            for key, child in value.items():
+                value[key] = self._decode_value(child)
+            return self.object_hook(value)
+        return value
 
     def object_hook(self, o: dict[Any, Any]) -> Any:
         """Reconstruct a deserialized object.

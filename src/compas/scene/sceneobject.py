@@ -1,3 +1,5 @@
+"""Common scene-object state and editable settings."""
+
 from collections.abc import Callable
 from collections.abc import Iterator
 from collections.abc import Mapping
@@ -34,6 +36,30 @@ OwnerT = TypeVar("OwnerT")
 
 SceneAttributeUpdate: TypeAlias = Callable[[OwnerT, object], None]
 _SceneAttributeUpdate: TypeAlias = Callable[[Any, object], None]
+
+
+def _visibility(value: object) -> bool:
+    """Validate the on/off state for a selected component set.
+
+    Parameters
+    ----------
+    value
+        The requested visibility.
+
+    Returns
+    -------
+    bool
+        The validated visibility value.
+
+    Examples
+    --------
+    >>> _visibility(True)
+    True
+
+    """
+    if not isinstance(value, bool):
+        raise TypeError("Component visibility requires a boolean. Supply component keys separately.")
+    return value
 
 
 def _positive_display_size(value: float, label: str) -> float:
@@ -122,7 +148,6 @@ class SceneObject(Data):
         "show": None,
         "color": None,
     }
-    _inactive_display_attributes: ClassVar[frozenset[str]] = frozenset()
     __scene_state_namespace__: ClassVar[str | None] = None
     __scene_state_fields__: ClassVar[tuple[SceneStateField[Any], ...]] = ()
 
@@ -233,7 +258,7 @@ class SceneObject(Data):
         self._scene: Any = None
         self._transformation = transformation
         self._transformation_revision = 0
-        self._contrastcolor: Union[Color, None] = None
+        self._contrast_color: Color | None = None
         self.color = color or Color.white()
         self.opacity = float(opacity)
         self.show = show
@@ -354,15 +379,15 @@ class SceneObject(Data):
         self.transformation = self.parent.worldtransformation.inverse() * transformation if self.parent else transformation
 
     @property
-    def contrastcolor(self) -> Union[Color, None]:
+    def contrast_color(self) -> Color | None:
         """Return a cached color contrasting with the base color."""
-        if self._contrastcolor is None and self.color:
-            self._contrastcolor = self.color.darkened(50) if self.color.is_light else self.color.lightened(50)
-        return self._contrastcolor
+        if self._contrast_color is None and self.color:
+            self._contrast_color = self.color.darkened(50) if self.color.is_light else self.color.lightened(50)
+        return self._contrast_color
 
-    @contrastcolor.setter
-    def contrastcolor(self, color: Color) -> None:
-        self._contrastcolor = Color.coerce(color)
+    @contrast_color.setter
+    def contrast_color(self, color: Color) -> None:
+        self._contrast_color = Color.coerce(color)
 
     @classmethod
     def editable_attributes(cls) -> Mapping[str, Union[SceneAttributeUpdate[Self], None]]:
@@ -378,8 +403,7 @@ class SceneObject(Data):
         Mapping[str, SceneAttributeUpdate[Self] | None]
             Read-only ordered mapping from attribute names to optional
             data-side update callbacks. A value of `None` selects ordinary
-            `setattr` mutation. Occurrence types can omit inactive display
-            channels while retaining their serialized state.
+            `setattr` mutation.
 
         Raises
         ------
@@ -431,8 +455,6 @@ class SceneObject(Data):
                 declarations[name] = cast(Union[SceneAttributeUpdate[Self], None], field.update)
                 sources[name] = "state"
 
-        for name in cls._inactive_display_attributes:
-            declarations.pop(name, None)
         return MappingProxyType(declarations)
 
     def update_editable_attribute(self, name: str, value: object) -> None:

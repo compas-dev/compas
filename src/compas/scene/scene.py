@@ -19,6 +19,10 @@ from compas.colors import Color
 from compas.data import Data
 from compas.datastructures import Tree
 
+from ._migration import _LEGACY_VERSIONS
+from ._migration import _SCENE_SCHEMA_VERSION
+from ._migration import _migrate_fields
+from ._migration import _prepare_scene_data
 from ._scenenode import SceneNode
 from .annotations import ArrowAnnotation
 from .annotations import DistanceDimension
@@ -55,7 +59,8 @@ class Scene(Data):
 
     """
 
-    SCHEMA_VERSION = 6
+    SCHEMA_VERSION = _SCENE_SCHEMA_VERSION
+    _prepare_json_data = staticmethod(_prepare_scene_data)
 
     @property
     def __data__(self) -> dict[str, Any]:
@@ -70,7 +75,27 @@ class Scene(Data):
 
     @classmethod
     def __from_data__(cls, data: dict[str, Any]) -> Self:
-        """Construct an unresolved scene without visualization plugins."""
+        """Construct the scene hierarchy and retain its bindings as references.
+
+        Parameters
+        ----------
+        data
+            The scene payload with its COMPAS objects decoded. Unversioned
+            nested scenes may contain their items directly.
+
+        Returns
+        -------
+        Self
+            The reconstructed scene.
+
+        Examples
+        --------
+        >>> Scene.__from_data__(Scene("Survey").__data__).name
+        'Survey'
+
+        """
+        if "version" not in data and "root" in data:
+            return cls._from_legacy_tree(data)
         expected = {"version", "name", "objects", "hierarchy", "annotations"}
         unknown = set(data) - expected
         if unknown:
@@ -78,20 +103,21 @@ class Scene(Data):
         missing = expected - set(data)
         if missing:
             raise ValueError("Missing scene fields: {}.".format(", ".join(sorted(missing))))
-        if data["version"] not in {4, 5, cls.SCHEMA_VERSION}:
-            raise ValueError(f"Unsupported scene schema version: {data['version']}.")
+        version = data["version"]
+        if type(version) is not int or version not in {*_LEGACY_VERSIONS, cls.SCHEMA_VERSION}:
+            raise ValueError(f"Unsupported scene schema version: {version}.")
         if not isinstance(data["name"], str):
             raise TypeError("Scene name should be a string.")
         if not isinstance(data["objects"], list) or not all(isinstance(obj, SceneObject) for obj in data["objects"]):
             raise TypeError("Scene objects should be a list of SceneObject values.")
         if not isinstance(data["annotations"], list) or not all(isinstance(entry, SceneAnnotation) for entry in data["annotations"]):
             raise TypeError("Scene annotations should be a list of SceneAnnotation values.")
-        if data["version"] == cls.SCHEMA_VERSION:
+        if version >= 6:
             if any(entry._source_entry_version != SceneAnnotation.ENTRY_SCHEMA_VERSION for entry in data["annotations"]):
-                raise ValueError("Scene schema version 6 requires current scene-annotation entries.")
+                raise ValueError(f"Scene schema version {version} requires current scene-annotation entries.")
             if any(entry.style is not None and entry.style._source_style_version != DimensionStyle.STYLE_SCHEMA_VERSION for entry in data["annotations"]):
-                raise ValueError("Scene schema version 6 requires current dimension-style payloads.")
-        if data["version"] == 5:
+                raise ValueError(f"Scene schema version {version} requires current dimension-style payloads.")
+        if version == 5:
             if any(entry._source_entry_version != 2 for entry in data["annotations"]):
                 raise ValueError("Scene schema version 5 requires version 2 scene-annotation entries.")
             if any(entry.style is not None and entry.style._source_style_version is not None for entry in data["annotations"]):
@@ -117,6 +143,60 @@ class Scene(Data):
             _root=root,
             _annotations=data["annotations"],
         )
+
+    @classmethod
+    def _from_legacy_tree(cls, data: dict[str, Any]) -> Self:
+        """Rebuild an unversioned tree from its embedded data store.
+
+        Parameters
+        ----------
+        data
+            A legacy scene payload containing a root tree and bound items.
+
+        Returns
+        -------
+        Self
+            The rebuilt scene with its embedded data bound by GUID.
+
+        Examples
+        --------
+        >>> Scene._from_legacy_tree({"name": "Survey", "root": {"settings": {}, "children": []}, "items": []}).name
+        'Survey'
+
+        """
+        if set(data) != {"name", "root", "items"}:
+            raise ValueError("An unversioned scene tree requires name, root, and items.")
+        if not isinstance(data["items"], list) or not all(isinstance(item, Data) for item in data["items"]):
+            raise TypeError("Unversioned scene items should be a list of COMPAS Data values.")
+        items = {str(item.guid): item for item in data["items"]}
+        if len(items) != len(data["items"]):
+            raise ValueError("Duplicate item GUID in the unversioned scene.")
+        root = data["root"]
+        root_settings = dict(root["settings"])
+        result = cls(data["name"], _detect_context=False)
+        for attribute in ("name", "color", "opacity", "show", "transformation"):
+            if attribute in root_settings:
+                setattr(result.root, attribute, root_settings[attribute])
+        pending: list[tuple[SceneObject, Iterator[dict[str, Any]]]] = [(result.root, iter(root["children"]))]
+        while pending:
+            parent, siblings = pending[-1]
+            try:
+                child = next(siblings)
+            except StopIteration:
+                pending.pop()
+                continue
+            settings = dict(child["settings"])
+            if "item" in child:
+                guid = child["item"]
+                if guid not in items:
+                    raise ValueError(f"An unversioned scene references missing item {guid}.")
+                item = items[guid]
+                object_type = get_sceneobject_cls(item)
+                occurrence = result.add_object(object_type(item=item, **_migrate_fields(object_type.__name__, settings)), parent=parent)
+            else:
+                occurrence = result.add_group(parent=parent, **settings)
+            pending.append((occurrence, iter(child["children"])))
+        return result
 
     def __init__(
         self,

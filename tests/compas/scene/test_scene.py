@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import pytest
 
+import compas.scene.context as scene_context
 from compas.colors import Color
 from compas.data import Data
 from compas.datastructures import Graph
@@ -21,8 +22,8 @@ from compas.geometry import Frame
 from compas.geometry import Hyperbola
 from compas.geometry import Line
 from compas.geometry import Parabola
-from compas.geometry import Plane
 from compas.geometry import PlanarSurface
+from compas.geometry import Plane
 from compas.geometry import Point
 from compas.geometry import Polygon
 from compas.geometry import PolygonalSurface
@@ -36,16 +37,16 @@ from compas.scene import ArcObject
 from compas.scene import CircleObject
 from compas.scene import EllipseObject
 from compas.scene import FrameObject
+from compas.scene import GeometryObject
 from compas.scene import GraphObject
 from compas.scene import HyperbolaObject
-from compas.scene import GeometryObject
 from compas.scene import LineObject
 from compas.scene import MeshObject
 from compas.scene import ParabolaObject
 from compas.scene import PlaneObject
 from compas.scene import PointObject
-from compas.scene import PolygonObject
 from compas.scene import PolygonalSurfaceObject
+from compas.scene import PolygonObject
 from compas.scene import PolylineObject
 from compas.scene import Scene
 from compas.scene import SceneAnnotation
@@ -63,10 +64,9 @@ from compas.scene import get_sceneobject_cls
 from compas.scene import detect_current_context
 from compas.scene import register_scene_context_detector
 from compas.scene import register_scene_operation
-from compas.scene.context import SCENEOBJECT_TYPES
 from compas.scene.context import SCENE_CONTEXT_DETECTORS
 from compas.scene.context import SCENE_OPERATIONS
-import compas.scene.context as scene_context
+from compas.scene.context import SCENEOBJECT_TYPES
 
 
 @pytest.fixture
@@ -125,21 +125,21 @@ def test_semantic_fields_are_not_added_to_generic_geometry_objects():
     sceneobject = Scene().add(Bezier([[0, 0, 0], [1, 2, 0], [2, 0, 0]]))
 
     assert type(sceneobject) is GeometryObject
-    assert not hasattr(sceneobject, "u")
-    assert not hasattr(sceneobject, "v")
+    assert not hasattr(sceneobject, "u_resolution")
+    assert not hasattr(sceneobject, "v_resolution")
 
 
 def test_point_object_uses_shared_color_and_visibility_and_validates_marker_size():
     point = Point(1, 2, 3)
-    sceneobject = PointObject(point, color=Color.blue(), pointsize=8)
+    sceneobject = PointObject(point, color=Color.blue(), point_size=8)
     assert sceneobject.point is point
     assert sceneobject.color == Color.blue()
-    assert list(sceneobject.editable_attributes()) == ["name", "opacity", "show", "color", "pointsize"]
-    sceneobject.update_editable_attribute("pointsize", 10)
+    assert list(sceneobject.editable_attributes()) == ["name", "opacity", "show", "color", "point_size"]
+    sceneobject.update_editable_attribute("point_size", 10)
     for invalid in (False, 0, -1, float("nan"), float("inf")):
         with pytest.raises((TypeError, ValueError)):
-            sceneobject.update_editable_attribute("pointsize", invalid)
-        assert sceneobject.pointsize == 10
+            sceneobject.update_editable_attribute("point_size", invalid)
+        assert sceneobject.point_size == 10
 
 
 def test_arc_object_uses_shared_color_and_validates_stroke_and_endpoint_settings():
@@ -147,12 +147,12 @@ def test_arc_object_uses_shared_color_and_validates_stroke_and_endpoint_settings
     occurrence = ArcObject(arc, color=Color.blue(), show=False)
     assert occurrence.arc is arc
     assert occurrence.color == Color.blue() and not occurrence.show
-    assert list(occurrence.editable_attributes()) == ["name", "opacity", "show", "color", "stroke_width", "show_points", "pointsize"]
-    assert not occurrence.show_points and occurrence.pointsize == 6
+    assert list(occurrence.editable_attributes()) == ["name", "opacity", "show", "color", "stroke_width", "show_endpoints", "endpoint_color", "endpoint_size"]
+    assert not occurrence.show_endpoints and occurrence.endpoint_size == 6
 
-    occurrence.update_editable_attribute("show_points", True)
-    assert occurrence.show_points
-    for name in ("stroke_width", "pointsize"):
+    occurrence.update_editable_attribute("show_endpoints", True)
+    assert occurrence.show_endpoints
+    for name in ("stroke_width", "endpoint_size"):
         occurrence.update_editable_attribute(name, 3)
         for invalid in (False, 0, -1, float("nan"), float("inf")):
             with pytest.raises((TypeError, ValueError)):
@@ -162,10 +162,10 @@ def test_arc_object_uses_shared_color_and_validates_stroke_and_endpoint_settings
 
     data = occurrence.__data__
     state = data["extensions"]["compas.scene.ArcObject"]
-    del state["show_points"]
-    del state["pointsize"]
+    del state["show_endpoints"]
+    del state["endpoint_size"]
     restored = ArcObject.__from_data__(data)
-    assert restored.stroke_width == 3 and not restored.show_points and restored.pointsize == 6
+    assert restored.stroke_width == 3 and not restored.show_endpoints and restored.endpoint_size == 6
 
 
 @pytest.mark.parametrize(("conic", "object_type", "attribute"), [(Circle(2), CircleObject, "circle"), (Ellipse(2, 1), EllipseObject, "ellipse")])
@@ -190,10 +190,10 @@ def test_closed_conic_owns_stroke_and_center_settings(conic, object_type, attrib
 
 @pytest.mark.parametrize(("conic", "attribute"), [(Parabola(1), "parabola"), (Hyperbola(2, 1, branch=-1), "hyperbola")])
 def test_unbounded_conic_display_domain_is_editable_and_roundtrips(conic, attribute):
-    occurrence = Scene().add(conic, color=Color.red(), stroke_width=3, show_points=True, pointsize=9)
+    occurrence = Scene().add(conic, color=Color.red(), stroke_width=3, show_endpoints=True, endpoint_size=9)
     assert getattr(occurrence, attribute) is conic
     assert occurrence.display_domain == (-1.0, 1.0)
-    assert {"start_parameter", "end_parameter", "stroke_width", "show_points", "pointsize"} <= set(occurrence.editable_attributes())
+    assert {"start_parameter", "end_parameter", "stroke_width", "show_endpoints", "endpoint_size"} <= set(occurrence.editable_attributes())
     for invalid in (True, 1, float("inf"), float("nan"), 1e300):
         with pytest.raises((TypeError, ValueError)):
             occurrence.update_editable_attribute("start_parameter", invalid)
@@ -203,21 +203,21 @@ def test_unbounded_conic_display_domain_is_editable_and_roundtrips(conic, attrib
     restored = type(occurrence).__from_data__(occurrence.__data__)
     assert restored.item_guid == conic.guid
     assert restored.display_domain == (2.0, -1.5)
-    assert restored.show_points and restored.pointsize == 9 and restored.stroke_width == 3
+    assert restored.show_endpoints and restored.endpoint_size == 9 and restored.stroke_width == 3
 
 
-@pytest.mark.parametrize("item", [Frame.worldXY(), Plane.worldXY()])
-def test_reference_geometry_display_size_is_editable(item):
+@pytest.mark.parametrize(("item", "attribute"), [(Frame.worldXY(), "axis_length"), (Plane.worldXY(), "base_size")])
+def test_reference_geometry_display_size_is_editable(item, attribute):
     target = Scene().add(item)
-    assert "size" in target.editable_attributes()
-    target.update_editable_attribute("size", 2.5)
-    assert target.size == 2.5
+    assert attribute in target.editable_attributes()
+    target.update_editable_attribute(attribute, 2.5)
+    assert getattr(target, attribute) == 2.5
     for invalid in (True, -1, float("inf")):
         with pytest.raises((TypeError, ValueError)):
-            target.update_editable_attribute("size", invalid)
-        assert target.size == 2.5
-    target.update_editable_attribute("size", 0)
-    assert target.size == 0.0
+            target.update_editable_attribute(attribute, invalid)
+        assert getattr(target, attribute) == 2.5
+    target.update_editable_attribute(attribute, 0)
+    assert getattr(target, attribute) == 0.0
 
 
 def test_vector_anchor_and_reference_channels_are_editable():
@@ -231,13 +231,14 @@ def test_vector_anchor_and_reference_channels_are_editable():
     for kind in (FrameObject, VectorObject):
         assert "show_lines" not in kind.editable_attributes()
         assert "show_surfaces" not in kind.editable_attributes()
-    assert "linecolor" not in FrameObject.editable_attributes()
+    assert {"axis_length", "axis_width", "origin_color", "origin_size"} <= FrameObject.editable_attributes().keys()
     for kind, field in ((FrameObject, "show_origin"), (VectorObject, "show_anchor")):
-        marker = kind(show_points=True)
+        marker = kind(**{field: True})
         assert getattr(marker, field)
         assert field in marker.editable_attributes() and "show_points" not in marker.editable_attributes()
+        assert getattr(kind.__from_data__(marker.__data__), field)
         marker.update_editable_attribute(field, False)
-        assert not kind.__from_data__(marker.__data__).show_points
+        assert not getattr(kind.__from_data__(marker.__data__), field)
 
 
 def test_plane_base_and_normal_visibility_roundtrip_independently():
@@ -245,10 +246,10 @@ def test_plane_base_and_normal_visibility_roundtrip_independently():
     editable = plane.editable_attributes()
     assert {"show_base", "show_normal"} <= editable.keys()
     assert not {"show_lines", "show_surfaces", "show_points"} & editable.keys()
-    assert plane.pointsize == 6.0
+    assert plane.base_point_size == 6.0
     restored = PlaneObject.__from_data__(plane.__data__)
     assert not restored.show_base and restored.show_normal
-    assert restored.show_lines and restored.show_surfaces
+    assert set(restored.__data__["extensions"]) == {"compas.scene.PlaneObject"}
     with pytest.raises(TypeError, match="boolean"):
         restored.update_editable_attribute("show_base", "no")
     assert not restored.show_base and restored.show_normal
@@ -306,17 +307,17 @@ def test_polyline_and_polygon_own_their_editable_display_settings():
     assert not polygon_object.show_fill and polygon_object.show_boundary
     assert polygon_object.color == Color.blue() and polygon_object.boundary_color == Color.red()
 
-    for occurrence in (path_object, polygon_object):
-        occurrence.update_editable_attribute("stroke_width", 2)
+    for occurrence, width in ((path_object, "stroke_width"), (polygon_object, "boundary_width")):
+        occurrence.update_editable_attribute(width, 2)
         with pytest.raises(ValueError, match="positive finite"):
-            occurrence.update_editable_attribute("stroke_width", 0)
-        assert occurrence.stroke_width == 2
+            occurrence.update_editable_attribute(width, 0)
+        assert getattr(occurrence, width) == 2
 
 
 def test_plane_object_has_one_public_size_field():
-    sceneobject = Scene().add(Plane.worldXY(), size=2.0)
+    sceneobject = Scene().add(Plane.worldXY(), base_size=2.0)
 
-    assert sceneobject.size == 2.0
+    assert sceneobject.base_size == 2.0
     assert not hasattr(sceneobject, "planesize")
 
 
@@ -737,20 +738,7 @@ def test_update_editable_attribute_uses_default_and_declared_data_mutation():
 
 def test_builtin_editable_attributes_match_stable_object_state():
     assert list(SceneObject.editable_attributes()) == ["name", "opacity", "show", "color"]
-    assert list(GeometryObject.editable_attributes()) == [
-        "name",
-        "opacity",
-        "show",
-        "color",
-        "show_points",
-        "show_lines",
-        "show_surfaces",
-        "pointcolor",
-        "linecolor",
-        "surfacecolor",
-        "linewidth",
-        "pointsize",
-    ]
+    assert GeometryObject.editable_attributes() == SceneObject.editable_attributes()
     assert list(MeshObject.editable_attributes()) == [
         "name",
         "opacity",
@@ -762,11 +750,11 @@ def test_builtin_editable_attributes_match_stable_object_state():
         "vertex_keys",
         "edge_keys",
         "face_keys",
-        "vertexcolor",
-        "edgecolor",
-        "facecolor",
-        "edgewidth",
-        "vertexsize",
+        "vertex_color",
+        "edge_color",
+        "face_color",
+        "edge_width",
+        "vertex_size",
     ]
     assert list(GraphObject.editable_attributes()) == [
         "name",
@@ -775,15 +763,17 @@ def test_builtin_editable_attributes_match_stable_object_state():
         "color",
         "show_nodes",
         "show_edges",
-        "nodecolor",
-        "edgecolor",
-        "edgewidth",
-        "nodesize",
+        "node_keys",
+        "edge_keys",
+        "node_color",
+        "edge_color",
+        "edge_width",
+        "node_size",
     ]
-    assert list(ShapeObject.editable_attributes())[-2:] == ["u", "v"]
-    assert list(SurfaceObject.editable_attributes())[-2:] == ["u", "v"]
-    assert "hide_coplanaredges" not in MeshObject.editable_attributes()
-    assert "show_vertices" not in VolMeshObject.editable_attributes()
+    assert list(ShapeObject.editable_attributes())[-2:] == ["u_resolution", "v_resolution"]
+    assert list(SurfaceObject.editable_attributes())[-2:] == ["u_resolution", "v_resolution"]
+    assert "hide_coplanar_edges" not in MeshObject.editable_attributes()
+    assert {"show_vertices", "vertex_keys", "show_cells", "cell_keys", "cell_color"} <= VolMeshObject.editable_attributes().keys()
     assert "__editable_attributes__" not in GeometryObject.__dict__
     assert "__editable_attributes__" not in MeshObject.__dict__
     assert "__editable_attributes__" not in GraphObject.__dict__
@@ -793,54 +783,54 @@ def test_builtin_editable_attributes_match_stable_object_state():
 def test_shape_object_u_resolution_updates_atomically(shape):
     sceneobject = ShapeObject(item=shape)
 
-    sceneobject.update_editable_attribute("u", 24)
+    sceneobject.update_editable_attribute("u_resolution", 24)
 
-    assert sceneobject.u == 24
+    assert sceneobject.u_resolution == 24
     assert sceneobject.item is shape
     for value in (True, 3.5, 2):
         with pytest.raises((TypeError, ValueError)):
-            sceneobject.update_editable_attribute("u", value)
-        assert sceneobject.u == 24
+            sceneobject.update_editable_attribute("u_resolution", value)
+        assert sceneobject.u_resolution == 24
 
 
 @pytest.mark.parametrize("shape", [Sphere(1), Torus(2, 1)])
 def test_shape_object_v_resolution_updates_atomically(shape):
     sceneobject = ShapeObject(item=shape)
 
-    sceneobject.update_editable_attribute("v", 24)
+    sceneobject.update_editable_attribute("v_resolution", 24)
 
-    assert sceneobject.v == 24
+    assert sceneobject.v_resolution == 24
     for value in (False, 3.5, 2):
         with pytest.raises((TypeError, ValueError)):
-            sceneobject.update_editable_attribute("v", value)
-        assert sceneobject.v == 24
+            sceneobject.update_editable_attribute("v_resolution", value)
+        assert sceneobject.v_resolution == 24
 
 
 def test_capsule_v_resolution_requires_an_even_value_at_least_four():
     sceneobject = ShapeObject(item=Capsule(1, 2))
 
-    sceneobject.update_editable_attribute("v", 24)
+    sceneobject.update_editable_attribute("v_resolution", 24)
 
     for value in (True, 4.5, 2, 5):
         with pytest.raises((TypeError, ValueError)):
-            sceneobject.update_editable_attribute("v", value)
-        assert sceneobject.v == 24
+            sceneobject.update_editable_attribute("v_resolution", value)
+        assert sceneobject.v_resolution == 24
 
 
 @pytest.mark.parametrize(
     ("shape", "axis"),
-    [(Box(), "u"), (Box(), "v"), (Shape(), "u"), (Shape(), "v"), (Cone(1, 2), "v"), (Cylinder(1, 2), "v")],
+    [(Box(), "u_resolution"), (Box(), "v_resolution"), (Shape(), "u_resolution"), (Shape(), "v_resolution"), (Cone(1, 2), "v_resolution"), (Cylinder(1, 2), "v_resolution")],
 )
 def test_shape_object_rejects_resolution_axes_unused_by_the_producer(shape, axis):
     sceneobject = ShapeObject(item=shape)
 
-    with pytest.raises(ValueError, match=f"does not use {axis.upper()} resolution"):
+    with pytest.raises(ValueError, match=f"does not use {axis[0].upper()} resolution"):
         sceneobject.update_editable_attribute(axis, 24)
 
     assert getattr(sceneobject, axis) == 16
 
 
-@pytest.mark.parametrize("axis", ["u", "v"])
+@pytest.mark.parametrize("axis", ["u_resolution", "v_resolution"])
 def test_surface_object_resolution_updates_atomically(axis):
     surface = PlanarSurface()
     sceneobject = SurfaceObject(item=surface)

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* Added Core scene migration for the version 7 display settings schema, including legacy settings and unversioned scene trees with embedded items.
+
 * Added `PolygonalSurfaceObject` with independent vertex, edge, and face settings for indexed polygonal surfaces.
 
 * Exposed editable frame and plane display sizes and vector anchors.
@@ -68,6 +70,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Added pluggable line, plane, curve, surface, and BRep intersection operations returning `IntersectionResult`.
 
 ### Changed
+
+* Standardised scene-object settings by component, with matching names in Python and saved scene state. Graph and volumetric mesh component visibility and key selections are separate settings.
 
 - Mesh scene objects now store channel visibility separately from `vertex_keys`, `edge_keys`, and `face_keys`. Empty key lists select the whole channel. Saved scenes with visibility lists are migrated on load.
 

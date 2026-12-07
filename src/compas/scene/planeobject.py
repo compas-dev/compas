@@ -2,8 +2,10 @@
 
 from typing import Any
 
+from compas.colors import Color
 from compas.geometry import Plane
 
+from .descriptors.color import ColorAttribute
 from .geometryobject import GeometryObject
 from .geometryobject import _reference_display_size
 from .sceneobject import SceneStateField
@@ -14,60 +16,107 @@ class PlaneObject(GeometryObject):
 
     Parameters
     ----------
-    size
-        The side length of the square patch in scene units.
+    base_size
+        Side length of the displayed square patch in scene units.
     show_base
-        Whether to draw the square patch, its perimeter, and its base point.
+        Whether to display the patch, perimeter, and base point.
+    boundary_color
+        Color of the patch perimeter. Defaults to the base color.
+    boundary_width
+        Width of the patch perimeter in logical pixels.
+    base_point_color
+        Color of the base point marker. Defaults to the base color.
+    base_point_size
+        Size of the base point marker in logical pixels.
     show_normal
-        Whether to draw the plane normal from the patch center.
-    pointsize
-        The base point size in logical pixels.
+        Whether to display the normal arrow from the base point.
+    normal_color
+        Color of the normal arrow. Defaults to the base color.
+    normal_width
+        Width of the normal arrow shaft in logical pixels.
     kwargs
-        The bound plane and shared scene-object settings.
+        The bound item and shared scene-object settings.
 
     Examples
     --------
     >>> from compas.scene import Scene
-    >>> occurrence = Scene().add(Plane.worldXY(), size=2)
-    >>> occurrence.size
+    >>> occurrence = Scene().add(Plane.worldXY(), base_size=2)
+    >>> occurrence.base_size
     2.0
 
     """
 
-    _inactive_display_attributes = frozenset({"show_lines", "show_surfaces", "show_points"})
+    boundary_color = ColorAttribute()
+    base_point_color = ColorAttribute()
+    normal_color = ColorAttribute()
+
     __scene_state_namespace__ = "compas.scene.PlaneObject"
     __scene_state_fields__ = (
-        SceneStateField("size", (int, float), default=1.0, required=False, editable=True),
+        SceneStateField("base_size", (int, float), default=1.0, required=False, editable=True),
         SceneStateField("show_base", bool, default=True, required=False, editable=True),
+        SceneStateField("boundary_color", (Color, type(None)), default=None, required=False, editable=True),
+        SceneStateField("boundary_width", (int, float), default=1.0, required=False, editable=True),
+        SceneStateField("base_point_color", (Color, type(None)), default=None, required=False, editable=True),
+        SceneStateField("base_point_size", (int, float), default=6.0, required=False, editable=True),
         SceneStateField("show_normal", bool, default=False, required=False, editable=True),
+        SceneStateField("normal_color", (Color, type(None)), default=None, required=False, editable=True),
+        SceneStateField("normal_width", (int, float), default=1.0, required=False, editable=True),
     )
 
-    def __init__(self, size: float = 1.0, *, show_base: bool = True, show_normal: bool = False, pointsize: float = 6.0, **kwargs: Any) -> None:
-        """Create an occurrence with an authored display size.
+    def __init__(
+        self,
+        base_size: float = 1.0,
+        show_base: bool = True,
+        boundary_color: Color | None = None,
+        boundary_width: float = 1.0,
+        base_point_color: Color | None = None,
+        base_point_size: float = 6.0,
+        show_normal: bool = False,
+        normal_color: Color | None = None,
+        normal_width: float = 1.0,
+        **kwargs: Any,
+    ) -> None:
+        """Configure the displayed plane in the scene.
 
         Parameters
         ----------
-        size
-            The side length of the square patch in scene units.
+        base_size
+            Side length of the displayed square patch in scene units.
         show_base
-            Whether to draw the square patch, its perimeter, and its base point.
+            Whether to display the patch, perimeter, and base point.
+        boundary_color
+            Color of the patch perimeter. Defaults to the base color.
+        boundary_width
+            Width of the patch perimeter in logical pixels.
+        base_point_color
+            Color of the base point marker. Defaults to the base color.
+        base_point_size
+            Size of the base point marker in logical pixels.
         show_normal
-            Whether to draw the plane normal from the patch center.
-        pointsize
-            The base point size in logical pixels.
+            Whether to display the normal arrow from the base point.
+        normal_color
+            Color of the normal arrow. Defaults to the base color.
+        normal_width
+            Width of the normal arrow shaft in logical pixels.
         kwargs
-            The bound plane and shared scene-object settings.
+            The bound item and shared scene-object settings.
 
         Examples
         --------
-        >>> PlaneObject(size=3).size
+        >>> PlaneObject(base_size=3).base_size
         3.0
 
         """
-        super().__init__(pointsize=pointsize, **kwargs)
-        self.size = size
+        super().__init__(**kwargs)
+        self.base_size = base_size
         self.show_base = show_base
+        self.boundary_color = boundary_color or self.color
+        self.boundary_width = boundary_width
+        self.base_point_color = base_point_color or self.color
+        self.base_point_size = base_point_size
         self.show_normal = show_normal
+        self.normal_color = normal_color or self.color
+        self.normal_width = normal_width
 
     @property
     def plane(self) -> Plane:
@@ -91,8 +140,8 @@ class PlaneObject(GeometryObject):
         return item
 
     @property
-    def size(self) -> float:
-        """Return the configured display size.
+    def base_size(self) -> float:
+        """Return the side length of the displayed patch.
 
         Returns
         -------
@@ -101,15 +150,15 @@ class PlaneObject(GeometryObject):
 
         Examples
         --------
-        >>> PlaneObject().size
+        >>> PlaneObject().base_size
         1.0
 
         """
-        return self._size
+        return self._base_size
 
-    @size.setter
-    def size(self, value: float) -> None:
-        """Set the display size in scene units. A size of zero collapses the patch and its normal.
+    @base_size.setter
+    def base_size(self, value: float) -> None:
+        """Set the base size in scene units. Zero collapses the patch and its normal.
 
         Parameters
         ----------
@@ -119,12 +168,12 @@ class PlaneObject(GeometryObject):
         Examples
         --------
         >>> occurrence = PlaneObject()
-        >>> occurrence.size = 2.5
-        >>> occurrence.size
+        >>> occurrence.base_size = 2.5
+        >>> occurrence.base_size
         2.5
 
         """
-        self._size = _reference_display_size(value)
+        self._base_size = _reference_display_size(value)
 
     @property
     def show_base(self) -> bool:
