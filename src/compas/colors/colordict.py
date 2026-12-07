@@ -1,123 +1,119 @@
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
+from collections.abc import Hashable
+from collections.abc import Iterable
+from collections.abc import Iterator
+from collections.abc import MutableMapping
+from typing import Union
+from typing import cast
+
+from typing_extensions import Self
+from typing_extensions import TypeAlias
 
 from compas.data import Data
 
 from .color import Color
+from .color import ColorError
+from .color import ColorInput
+
+ColorKey: TypeAlias = Hashable
 
 
-class ColorDict(Data):
+def _restore_json_key(key: object) -> ColorKey:
+    if isinstance(key, list):
+        return tuple(_restore_json_key(item) for item in key)
+    # Hashability is enforced by the dictionary operation itself.
+    return cast(ColorKey, key)
+
+
+class ColorDict(Data, MutableMapping[ColorKey, Color]):
     """Class representing a dictionary of colors.
 
     Parameters
     ----------
-    default : :class:`compas.colors.Color`
+    default
         The default color to use if the requested key is not in the dictionary.
-    name : str, optional
+    name
         The name of the color dictionary.
-
-    Attributes
-    ----------
-    default : :class:`compas.colors.Color`
-        The default color to use if the requested key is not in the dictionary.
 
     """
 
-    KEYMAP = {
-        int: lambda x: str(x),
-        tuple: lambda x: ",".join(map(str, sorted(x))),
-        list: lambda x: ",".join(map(str, sorted(x))),
-    }
+    # --------------------------------------------------------------------------
+    # Data
+    # --------------------------------------------------------------------------
 
     @property
-    def __data__(self):
+    def __data__(self) -> dict[str, object]:
         return {
             "default": self.default,
-            "dict": self._dict,
+            "items": list(self._dict.items()),
         }
 
     @classmethod
-    def __from_data__(cls, data):
-        colordict = cls(data["default"])
-        colordict.update(data["dict"])
+    def __from_data__(cls, data: dict[str, object]) -> Self:
+        colordict = cls(cast(ColorInput, data["default"]))
+        if "items" in data:
+            items = cast(Iterable[tuple[object, ColorInput]], data["items"])
+        else:
+            # COMPAS 2 stored the colors as a mapping, with keys converted to strings by JSON.
+            items = cast(dict[object, ColorInput], data["dict"]).items()
+        for key, color in items:
+            colordict[_restore_json_key(key)] = color
         return colordict
 
-    def __init__(self, default, name=None):
-        super(ColorDict, self).__init__(name=name)
-        self._default = None
+    # --------------------------------------------------------------------------
+    # Dunder methods
+    # --------------------------------------------------------------------------
+
+    def __init__(self, default: ColorInput = None, name: Union[str, None] = None) -> None:
+        super().__init__(name=name)
+        self._default: Union[Color, None] = None
         self.default = default
-        self._dict = {}
+        self._dict: dict[ColorKey, Color] = {}
+
+    def __getitem__(self, key: ColorKey) -> Color:
+        return self._dict.get(key, self.default)
+
+    def __setitem__(self, key: ColorKey, value: ColorInput) -> None:
+        color = Color.coerce(value)
+        if color is None:
+            raise ColorError("A color dictionary value cannot be None.")
+        self._dict[key] = color
+
+    def __delitem__(self, key: ColorKey) -> None:
+        del self._dict[key]
+
+    def __iter__(self) -> Iterator[ColorKey]:
+        return iter(self._dict)
+
+    def __len__(self) -> int:
+        return len(self._dict)
+
+    def __contains__(self, key: object) -> bool:
+        return key in self._dict
+
+    # --------------------------------------------------------------------------
+    # Properties
+    # --------------------------------------------------------------------------
 
     @property
-    def default(self):
+    def default(self) -> Color:
+        """The fallback color for keys that are not present.
+
+        Assigning `None` resets the fallback to black. Other supported color
+        inputs are coerced to `Color`.
+
+        """
         if not self._default:
             self._default = Color(0, 0, 0)
         return self._default
 
     @default.setter
-    def default(self, default):
-        if default and not isinstance(default, Color):
-            default = Color.coerce(default)
-        self._default = default
+    def default(self, default: ColorInput) -> None:
+        self._default = Color.coerce(default)
 
-    def keymapper(self, key):
-        if key.__class__ in self.KEYMAP:
-            return self.KEYMAP[key.__class__](key)
-        return key
+    # --------------------------------------------------------------------------
+    # Methods
+    # --------------------------------------------------------------------------
 
-    def __getitem__(self, key):
-        return self._dict.get(self.keymapper(key), self.default)
-
-    def __setitem__(self, key, value):
-        self._dict[self.keymapper(key)] = Color.coerce(value)
-
-    def __delitem__(self, key):
-        del self._dict[self.keymapper(key)]
-
-    def __iter__(self):
-        return iter(self._dict)
-
-    def __len__(self):
-        return len(self._dict)
-
-    def __contains__(self, key):
-        return self.keymapper(key) in self._dict
-
-    def items(self):
-        return self._dict.items()
-
-    def keys(self):
-        return self._dict.keys()
-
-    def values(self):
-        return self._dict.values()
-
-    def get(self, key, default=None):
-        return self._dict.get(self.keymapper(key), default or self.default)
-
-    def clear(self):
-        """Clear the previously stored items.
-
-        Returns
-        -------
-        None
-
-        """
-        self._dict = {}
-
-    def update(self, other):
-        """Update the dictionary with the items from another dictionary.
-
-        Parameters
-        ----------
-        other : dict or :class:`compas.scene.ColorDict`
-            The other dictionary.
-
-        Returns
-        -------
-        None
-
-        """
-        for key, value in other.items():
-            self[self.keymapper(key)] = value
+    def clear(self) -> None:
+        """Clear the previously stored items."""
+        self._dict.clear()

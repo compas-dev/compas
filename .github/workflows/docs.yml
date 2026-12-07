@@ -2,20 +2,25 @@ name: docs
 
 on:
   push:
-    branches:
-      - main
-      - '*.LTS'
-    tags:
-      - 'v*'
-  pull_request_review:
-    types: [submitted]
+    branches: [main]
+  pull_request:
+    branches: [main, remove-future, initiative/repository-modernisation]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  docs:
-    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'pull_request_review' && github.event.review.state == 'approved')
+  build:
     runs-on: ubuntu-latest
     steps:
-      - uses: compas-dev/compas-actions.docs@v3
+      - uses: compas-dev/compas-actions/docs@5c64e6e2b576a1232d28fed47d9478ca8eb63b2d # v2 candidate
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          doc_url: https://compas.dev/compas
+          python-version: "3.12"
+          extras: docs
+          dependency-groups: ""
+          config-file: mkdocs.yml
+          strict: true

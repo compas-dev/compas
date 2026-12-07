@@ -1,6 +1,12 @@
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
+from collections.abc import Iterator
+from collections.abc import Sequence
+from typing import TYPE_CHECKING
+from typing import SupportsFloat
+from typing import Union
+from typing import overload
+
+import numpy as np
+from typing_extensions import Self
 
 from compas.geometry import centroid_points
 from compas.geometry import distance_point_line
@@ -16,52 +22,57 @@ from compas.geometry import is_point_on_segment
 from compas.geometry import normal_polygon
 from compas.geometry import transform_points
 from compas.tolerance import TOL
+from compas.typing import CoordinateProtocol
+from compas.typing import PointLike
+from compas.typing import VectorLike
 
+from ._typing import LineType
+from ._typing import PlaneType
+from ._typing import PolygonType
+from ._typing import PolylineType
+from ._typing import TransformationType
+from ._typing import TriangleType
 from .geometry import Geometry
 from .vector import Vector
 
+if TYPE_CHECKING:
+    from compas.geometry import Circle
+    from compas.geometry import Curve
+    from compas.geometry import Polyhedron
 
-class Point(Geometry):
+
+class Point(Geometry, CoordinateProtocol[float]):
     """A point is defined by XYZ coordinates.
 
     Parameters
     ----------
-    x : float
+    x
         The X coordinate of the point.
-    y : float
+    y
         The Y coordinate of the point.
-    z : float, optional
+    z
         The Z coordinate of the point.
-    name : str, optional
+    name
         The name of the point.
-
-    Attributes
-    ----------
-    x : float
-        The X coordinate of the point.
-    y : float
-        The Y coordinate of the point.
-    z : float
-        The Z coordinate of the point.
 
     Notes
     -----
     A `Point` object supports direct access to its xyz coordinates through
     the dot notation, as well list-style access using indices. Indexed
     access is implemented such that the `Point` behaves like a circular
-    list [1]_.
+    list.[^point-circular-list]
 
     References
     ----------
-    .. [1] Stack Overflow. *Pythonic Circular List*.
-           Available at: https://stackoverflow.com/questions/8951020/pythonic-circular-list.
+    [^point-circular-list]: Stack Overflow. [*Pythonic Circular List*](https://stackoverflow.com/questions/8951020/pythonic-circular-list).
 
     Examples
     --------
     >>> p1 = Point(1, 2, 3)
     >>> p2 = Point(4, 5, 6)
 
-    The XYZ coordinates of point objects can be accessed as object attributes or by trating the points as lists.
+    `Point` implements `__len__`, `__iter__`, `__getitem__`, and `__setitem__`,
+    so its coordinates can be accessed as attributes or through sequence operations.
 
     >>> p1.x
     1.0
@@ -75,16 +86,33 @@ class Point(Geometry):
     2.0
     >>> p1[2]
     3.0
+    >>> len(p1)
+    3
+    >>> list(p1)
+    [1.0, 2.0, 3.0]
+    >>> p1[0] = 1.5
+    >>> p1 == [1.5, 2.0, 3.0]
+    True
+    >>> p1.x = 1.0
 
-    Point objects support basic arithmetic operations.
+    `Point.__add__` returns a point, whereas `Point.__sub__` returns the
+    displacement vector from the right operand to the point. Multiplication
+    and division apply a scalar to every coordinate.
 
     >>> result = p1 + p2
     >>> print(result)
     Point(x=5.000, y=7.000, z=9.000)
 
+    >>> result = p2 - p1
+    >>> print(result)
+    Vector(x=3.000, y=3.000, z=3.000)
+
     >>> result = p1 * 2
     >>> print(result)
     Point(x=2.000, y=4.000, z=6.000)
+
+    >>> print(p2 / 2)
+    Point(x=2.000, y=2.500, z=3.000)
 
     >>> result = p1**2
     >>> print(result)
@@ -109,23 +137,24 @@ class Point(Geometry):
 
     """
 
-    DATASCHEMA = {
-        "type": "array",
-        "minItems": 3,
-        "maxItems": 3,
-        "items": {"type": "number"},
-    }
+    # ==========================================================================
+    # Data
+    # ==========================================================================
 
     @property
-    def __data__(self):
+    def __data__(self) -> list[float]:  # type: ignore[override]
         return list(self)
 
     @classmethod
-    def __from_data__(cls, data):
-        return cls(*data)
+    def __from_data__(cls, data: Sequence[float]) -> Self:  # type: ignore[override]
+        return cls(data[0], data[1], data[2])
 
-    def __init__(self, x, y, z=0.0, name=None):
-        super(Point, self).__init__(name=name)
+    # ==========================================================================
+    # Dunder methods
+    # ==========================================================================
+
+    def __init__(self, x: SupportsFloat, y: SupportsFloat, z: SupportsFloat = 0.0, name: Union[str, None] = None) -> None:
+        super().__init__(name=name)
         self._x = 0.0
         self._y = 0.0
         self._z = 0.0
@@ -133,7 +162,7 @@ class Point(Geometry):
         self.y = y
         self.z = z
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{0}(x={1}, y={2}, z={3})".format(
             type(self).__name__,
             self.x,
@@ -141,7 +170,7 @@ class Point(Geometry):
             self.z,
         )
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "{0}(x={1}, y={2}, z={3})".format(
             type(self).__name__,
             TOL.format_number(self.x),
@@ -149,83 +178,161 @@ class Point(Geometry):
             TOL.format_number(self.z),
         )
 
-    def __len__(self):
+    def __len__(self) -> int:
         return 3
 
-    def __getitem__(self, key):
+    @overload
+    def __getitem__(self, key: int) -> float: ...
+
+    @overload
+    def __getitem__(self, key: slice) -> list[float]: ...
+
+    def __getitem__(self, key: Union[int, slice]) -> Union[float, list[float]]:
         if isinstance(key, slice):
             return [self[i] for i in range(*key.indices(len(self)))]
-        i = key % 3
-        if i == 0:
+        if key == 0 or key == -3:
             return self.x
-        if i == 1:
+        if key == 1 or key == -2:
             return self.y
-        if i == 2:
+        if key == 2 or key == -1:
             return self.z
-        raise KeyError
+        raise IndexError("Point index out of range.")
 
-    def __setitem__(self, key, value):
-        i = key % 3
-        if i == 0:
+    def __setitem__(self, key: int, value: SupportsFloat) -> None:
+        if key == 0 or key == -3:
             self.x = value
             return
-        if i == 1:
+        if key == 1 or key == -2:
             self.y = value
             return
-        if i == 2:
+        if key == 2 or key == -1:
             self.z = value
             return
-        raise KeyError
+        raise IndexError("Point assignment index out of range.")
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[float]:
         return iter([self.x, self.y, self.z])
 
-    def __eq__(self, other):
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, CoordinateProtocol) or len(other) != 3:
+            return False
         return TOL.is_allclose(self, other)
 
-    def __add__(self, other):
+    def __add__(self, other: VectorLike) -> "Point":
+        """Return the coordinate-wise sum of this point and another coordinate.
+
+        Examples
+        --------
+        >>> list(Point(1, 2, 3) + [4, 5, 6])
+        [5.0, 7.0, 9.0]
+
+        """
         return Point(self.x + other[0], self.y + other[1], self.z + other[2])
 
-    def __sub__(self, other):
+    def __sub__(self, other: PointLike) -> Vector:
+        """Return the displacement vector from another coordinate to this point.
+
+        Examples
+        --------
+        >>> list(Point(4, 5, 6) - [1, 2, 3])
+        [3.0, 3.0, 3.0]
+
+        """
         x = self.x - other[0]
         y = self.y - other[1]
         z = self.z - other[2]
         return Vector(x, y, z)
 
-    def __mul__(self, n):
+    def __mul__(self, n: float) -> "Point":
+        """Return a point with every coordinate multiplied by a scalar.
+
+        Examples
+        --------
+        >>> list(Point(1, 2, 3) * 2)
+        [2.0, 4.0, 6.0]
+
+        """
         return Point(n * self.x, n * self.y, n * self.z)
 
-    def __truediv__(self, n):
+    def __truediv__(self, n: float) -> "Point":
+        """Return a point with every coordinate divided by a scalar.
+
+        Examples
+        --------
+        >>> list(Point(2, 4, 6) / 2)
+        [1.0, 2.0, 3.0]
+
+        """
         return Point(self.x / n, self.y / n, self.z / n)
 
-    def __pow__(self, n):
+    def __pow__(self, n: float) -> "Point":
         return Point(self.x**n, self.y**n, self.z**n)
 
-    def __iadd__(self, other):
+    def __iadd__(self, other: VectorLike) -> Self:
+        """Add another coordinate to this point in place and return this point.
+
+        Examples
+        --------
+        >>> point = Point(1, 2, 3)
+        >>> point += [4, 5, 6]
+        >>> list(point)
+        [5.0, 7.0, 9.0]
+
+        """
         self.x += other[0]
         self.y += other[1]
         self.z += other[2]
         return self
 
-    def __isub__(self, other):
+    def __isub__(self, other: VectorLike) -> Self:
+        """Subtract another coordinate from this point in place and return this point.
+
+        Examples
+        --------
+        >>> point = Point(4, 5, 6)
+        >>> point -= [1, 2, 3]
+        >>> list(point)
+        [3.0, 3.0, 3.0]
+
+        """
         self.x -= other[0]
         self.y -= other[1]
         self.z -= other[2]
         return self
 
-    def __imul__(self, n):
+    def __imul__(self, n: float) -> Self:
+        """Multiply every coordinate by a scalar in place and return this point.
+
+        Examples
+        --------
+        >>> point = Point(1, 2, 3)
+        >>> point *= 2
+        >>> list(point)
+        [2.0, 4.0, 6.0]
+
+        """
         self.x *= n
         self.y *= n
         self.z *= n
         return self
 
-    def __itruediv__(self, n):
+    def __itruediv__(self, n: float) -> Self:
+        """Divide every coordinate by a scalar in place and return this point.
+
+        Examples
+        --------
+        >>> point = Point(2, 4, 6)
+        >>> point /= 2
+        >>> list(point)
+        [1.0, 2.0, 3.0]
+
+        """
         self.x /= n
         self.y /= n
         self.z /= n
         return self
 
-    def __ipow__(self, n):
+    def __ipow__(self, n: float) -> Self:
         self.x **= n
         self.y **= n
         self.z **= n
@@ -236,39 +343,39 @@ class Point(Geometry):
     # ==========================================================================
 
     @property
-    def x(self):
+    def x(self) -> float:
         return self._x
 
     @x.setter
-    def x(self, x):
+    def x(self, x: SupportsFloat) -> None:
         self._x = float(x)
 
     @property
-    def y(self):
+    def y(self) -> float:
         return self._y
 
     @y.setter
-    def y(self, y):
+    def y(self, y: SupportsFloat) -> None:
         self._y = float(y)
 
     @property
-    def z(self):
+    def z(self) -> float:
         return self._z
 
     @z.setter
-    def z(self, z):
+    def z(self, z: SupportsFloat) -> None:
         self._z = float(z)
 
     # ==========================================================================
     # Methods
     # ==========================================================================
 
-    def distance_to_point(self, point):
+    def distance_to_point(self, point: PointLike) -> float:
         """Compute the distance to another point.
 
         Parameters
         ----------
-        point : [float, float, float] | :class:`compas.geometry.Point`
+        point
             The other point.
 
         Returns
@@ -286,12 +393,12 @@ class Point(Geometry):
         """
         return distance_point_point(self, point)
 
-    def distance_to_line(self, line):
+    def distance_to_line(self, line: LineType) -> float:
         """Compute the distance to a line.
 
         Parameters
         ----------
-        line : [point, point] | :class:`compas.geometry.Line`
+        line
             The line.
 
         Returns
@@ -310,12 +417,12 @@ class Point(Geometry):
         """
         return distance_point_line(self, line)
 
-    def distance_to_plane(self, plane):
+    def distance_to_plane(self, plane: PlaneType) -> float:
         """Compute the distance to a plane.
 
         Parameters
         ----------
-        plane : [point, vector] | :class:`compas.geometry.Plane`
+        plane
             The plane.
 
         Returns
@@ -339,7 +446,7 @@ class Point(Geometry):
     # 2D predicates
     # ==========================================================================
 
-    def in_polygon(self, polygon):
+    def in_polygon(self, polygon: PolygonType) -> bool:
         """Determine if the point lies inside the given polygon.
 
         For this test, the point and polygon are assumed to lie in the XY plane.
@@ -351,7 +458,7 @@ class Point(Geometry):
 
         Parameters
         ----------
-        polygon : sequence[point] | :class:`compas.geometry.Polygon`
+        polygon
             The polygon.
 
         Returns
@@ -362,7 +469,7 @@ class Point(Geometry):
 
         See Also
         --------
-        :meth:`in_convex_polygon`
+        [`Point.in_convex_polygon`][compas.geometry.Point.in_convex_polygon]
 
         Examples
         --------
@@ -375,7 +482,7 @@ class Point(Geometry):
         """
         return is_point_in_polygon_xy(self, polygon)
 
-    def in_convex_polygon(self, polygon):
+    def in_convex_polygon(self, polygon: PolygonType) -> bool:
         """Determine if the point lies inside the given convex polygon.
 
         For this test, the point and polygon are assumed to lie in the XY plane.
@@ -388,7 +495,7 @@ class Point(Geometry):
 
         Parameters
         ----------
-        polygon : sequence[point] | :class:`compas.geometry.Polygon`
+        polygon
             The polygon.
 
         Returns
@@ -399,7 +506,7 @@ class Point(Geometry):
 
         See Also
         --------
-        :meth:`in_polygon`
+        [`Point.in_polygon`][compas.geometry.Point.in_polygon]
 
         Examples
         --------
@@ -416,16 +523,16 @@ class Point(Geometry):
     # 3D predicates
     # ==========================================================================
 
-    def on_line(self, line, tol=None):
+    def on_line(self, line: LineType, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Determine if the point lies on the given line.
 
         Parameters
         ----------
-        line : [point, point] | :class:`compas.geometry.Line`
+        line
             The line.
-        tol : float, optional
+        tol
             A tolerance value for the distance between the point and the line.
-            Default is :attr:`TOL.absolute`.
+            Default is `TOL.absolute`.
 
         Returns
         -------
@@ -444,16 +551,16 @@ class Point(Geometry):
         """
         return TOL.is_zero(self.distance_to_line(line), tol)
 
-    def on_segment(self, segment, tol=None):
+    def on_segment(self, segment: LineType, tol: Union[float, None] = None) -> bool:
         """Determine if the point lies on the given segment.
 
         Parameters
         ----------
-        segment : [point, point] | :class:`compas.geometry.Line`
+        segment
             The segment.
-        tol : float, optional
+        tol
             A tolerance value for the distance between the point and the segment.
-            Default is :attr:`TOL.absolute`.
+            Default is `TOL.absolute`.
 
         Returns
         -------
@@ -472,12 +579,12 @@ class Point(Geometry):
         """
         return is_point_on_segment(self, segment, tol=tol)
 
-    def on_polyline(self, polyline):
+    def on_polyline(self, polyline: PolylineType) -> bool:
         """Determine if the point lies on the given polyline.
 
         Parameters
         ----------
-        polyline : sequence[point] | :class:`compas.geometry.Polyline`
+        polyline
             The polyline.
 
         Returns
@@ -497,16 +604,16 @@ class Point(Geometry):
         """
         return is_point_on_polyline(self, polyline)
 
-    def on_plane(self, plane, tol=None):
+    def on_plane(self, plane: PlaneType, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Determine if the point lies on the given plane.
 
         Parameters
         ----------
-        plane : :class:`compas.geometry.Plane`
+        plane
             The plane.
-        tol : float, optional
+        tol
             A tolerance value for the distance between the point and the plane.
-            Default is :attr:`TOL.absolute`.
+            Default is `TOL.absolute`.
 
         Returns
         -------
@@ -526,16 +633,16 @@ class Point(Geometry):
         """
         return TOL.is_zero(self.distance_to_plane(plane), tol)
 
-    def on_circle(self, circle, tol=None):
+    def on_circle(self, circle: "Circle", tol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Determine if the point lies on the given circle.
 
         Parameters
         ----------
-        circle : :class:`compas.geometry.Circle`
+        circle
             The circle.
-        tol : float, optional
+        tol
             A tolerance value for the distance between the point and the circle.
-            Default is :attr:`TOL.absolute`.
+            Default is `TOL.absolute`.
 
         Returns
         -------
@@ -548,14 +655,14 @@ class Point(Geometry):
             return False
         return TOL.is_close(self.distance_to_point(circle.center), circle.radius, rtol=0, atol=tol)
 
-    def on_curve(self, curve, tol=None):
+    def on_curve(self, curve: "Curve", tol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Determine if the point lies on the given curve.
 
         Parameters
         ----------
-        curve : :class:`compas.geometry.Curve`
+        curve
             The curve.
-        tol : float, optional
+        tol
             A tolerance value for the distance between the point and the curve.
 
         Returns
@@ -567,12 +674,12 @@ class Point(Geometry):
         """
         return TOL.is_zero(self.distance_to_point(curve.closest_point(self)), tol)
 
-    def in_triangle(self, triangle):
+    def in_triangle(self, triangle: TriangleType) -> bool:
         """Determine if the point lies inside the given triangle.
 
         Parameters
         ----------
-        triangle : [point, point, point] | :class:`compas.geometry.Polygon`
+        triangle
             The triangle.
 
         Returns
@@ -592,12 +699,12 @@ class Point(Geometry):
         """
         return is_point_in_triangle(self, triangle)
 
-    def in_circle(self, circle):
+    def in_circle(self, circle: "Circle") -> Union[bool, np.bool_]:
         """Determine if the point lies inside the given circle.
 
         Parameters
         ----------
-        circle : :class:`compas.geometry.Circle`
+        circle
             The circle.
 
         Returns
@@ -619,7 +726,7 @@ class Point(Geometry):
         """
         return is_point_in_circle(self, (circle.plane, circle.radius))
 
-    def in_polyhedron(self, polyhedron):
+    def in_polyhedron(self, polyhedron: "Polyhedron") -> bool:
         """Determine if the point lies inside the given polyhedron.
 
         This method verifies that the point lies behind the planes of all the faces of the polyhedron.
@@ -628,7 +735,7 @@ class Point(Geometry):
 
         Parameters
         ----------
-        polyhedron : [vertices, faces] | :class:`compas.geometry.Polyhedron`
+        polyhedron
             The polyhedron.
 
         Returns
@@ -638,8 +745,7 @@ class Point(Geometry):
             False, otherwise.
 
         """
-        vertices, faces = polyhedron
-        polygons = [[vertices[index] for index in face] for face in faces]
+        polygons = [[polyhedron.vertices[index] for index in face] for face in polyhedron.faces]
         planes = [[centroid_points(polygon), normal_polygon(polygon)] for polygon in polygons]
         return all(is_point_behind_plane(self, plane) for plane in planes)
 
@@ -647,12 +753,12 @@ class Point(Geometry):
     # Transformations
     # ==========================================================================
 
-    def transform(self, T):
+    def transform(self, transformation: TransformationType) -> None:
         """Transform this point.
 
         Parameters
         ----------
-        T : :class:`compas.geometry.Transformation` | list[list[float]]
+        transformation
             The transformation matrix.
 
         Examples
@@ -665,7 +771,7 @@ class Point(Geometry):
         True
 
         """
-        point = transform_points([self], T)[0]
-        self.x = point[0]
-        self.y = point[1]
-        self.z = point[2]
+        transformed_point = transform_points([self], transformation)[0]
+        self.x = transformed_point[0]
+        self.y = transformed_point[1]
+        self.z = transformed_point[2]

@@ -1,271 +1,551 @@
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-
+from collections.abc import Callable
+from collections.abc import Iterator
+from collections.abc import Mapping
+from dataclasses import dataclass
 from functools import reduce
 from operator import mul
+from types import MappingProxyType
+from typing import Any
+from typing import ClassVar
+from typing import Generic
+from typing import Literal
+from typing import TypeVar
+from typing import Union
+from typing import cast
+from uuid import UUID
 
-import compas.colors  # noqa: F401
-import compas.data  # noqa: F401
-import compas.datastructures  # noqa: F401
-import compas.geometry  # noqa: F401
-import compas.scene  # noqa: F401
+from typing_extensions import Self
+from typing_extensions import TypeAlias
+
 from compas.colors import Color
 from compas.data import Data
-from compas.datastructures import TreeNode
 from compas.geometry import Frame
 from compas.geometry import Transformation
 
-from .context import clear
-from .context import get_sceneobject_cls
 from .descriptors.color import ColorAttribute
-from .descriptors.protocol import DescriptorProtocol
+from .exceptions import SceneItemNotBoundError
+from .exceptions import SceneStateError
+
+_MISSING = object()
 
 
-class SceneObject(TreeNode):
-    """Base class for all scene objects.
+OwnerT = TypeVar("OwnerT")
+
+SceneAttributeUpdate: TypeAlias = Callable[[OwnerT, object], None]
+_SceneAttributeUpdate: TypeAlias = Callable[[Any, object], None]
+
+
+@dataclass(frozen=True)
+class SceneStateField(Generic[OwnerT]):
+    """Declaration of one durable semantic scene-object field.
 
     Parameters
     ----------
-    item : Any
-        The item which should be visualized using the created SceneObject.
-    name : str, optional
-        The name of the scene object. Note that is is not the same as the name of underlying data item, since different scene objects can refer to the same data item.
-    color : :class:`compas.colors.Color`, optional
-        The color of the object.
-    opacity : float, optional
-        The opacity of the object.
-    show : bool, optional
-        Flag for showing or hiding the object. Default is ``True``.
-    transformation : :class:`compas.geometry.Transformation`, optional
-        The local transformation of the scene object in relation to its parent object.
-    context : str, optional
-        The context in which the scene object is created.
-    **kwargs : dict
-        Additional keyword arguments to create the scene object for the item.
-
-    Attributes
-    ----------
-    item : :class:`compas.data.Data`
-        The item which should be visualized using the created SceneObject.
-    name : str
-        The name of the scene object. Note that is is not the same as the name of underlying data item, since different scene objects can refer to the same data item.
-    node : :class:`compas.scene.SceneObjectNode`
-        The node in the scene tree which represents the scene object.
-    guids : list[object]
-        The GUIDs of the items drawn in the visualization context.
-    transformation : :class:`compas.geometry.Transformation`
-        The local transformation of the scene object in relation to its parent object.
-    worldtransformation : :class:`compas.geometry.Transformation`
-        The global transformation of the scene object in world coordinates, computed by multiplying all transformations from the scene object to the root of the scene tree.
-        (NOTE: Changed from 2.11.0, there will no longer be the option of additional transformation in relation to the object's frame)
-    frame : :class:`compas.geometry.Frame`
-        The frame of the local coordinate system of the scene object, derived from the `worldtransformation`.
-    color : :class:`compas.colors.Color`
-        The color of the object.
-    contrastcolor : :class:`compas.colors.Color`, readon-only
-        The contrastcolor wrt to the color.
-        This is a 50% darket or lighter version of the color, depending on whether the color is light or dark.
-    opacity : float
-        The opacity of the object.
-    show : bool
-        Flag for showing or hiding the object. Default is ``True``.
-    settings : dict
-        The settings including necessary attributes for reconstructing the scene object besides the Data item.
-    context : str
-        The context in which the scene object is created.
-    scene : :class:`compas.scene.Scene`
-        The scene to which the scene object belongs.
+    name
+        Stable serialized field name.
+    value_type
+        Runtime type or tuple of accepted runtime types.
+    attribute_name
+        Object attribute carrying the value. Defaults to `name`.
+    default
+        Value used when an optional serialized field is omitted.
+    required
+        Whether omission without a default is an error.
+    omit_default
+        Whether a value equal to `default` is omitted.
+    editable
+        Whether the ordinary object attribute may be edited by a consumer.
+    update
+        Optional synchronous data-only update callback. The callback must
+        leave the owner unchanged if it raises. The caller owns any rendering
+        or user-interface effects after a successful update.
 
     """
 
-    # add this to support the descriptor protocol vor Python versions below 3.6
-    __metaclass__ = DescriptorProtocol
-
-    color = ColorAttribute()
-
-    def __new__(cls, item=None, **kwargs):
-        sceneobject_cls = get_sceneobject_cls(item, **kwargs)
-        return super(SceneObject, cls).__new__(sceneobject_cls)
-
-    def __init__(
-        self,
-        item=None,  # type: compas.data.Data | None
-        name=None,  # type: str | None
-        color=None,  # type: compas.colors.Color | None
-        opacity=1.0,  # type: float
-        show=True,  # type: bool
-        transformation=None,  # type: compas.geometry.Transformation | None
-        context=None,  # type: str | None
-        **kwargs  # type: dict
-    ):  # fmt: skip
-        # type: (...) -> None
-        if item and not isinstance(item, Data):
-            raise ValueError("The item assigned to this scene object should be a data object: {}".format(type(item)))
-
-        name = name or getattr(item, "name", None)
-        super(SceneObject, self).__init__(name=name, **kwargs)
-        # the scene object needs to store the context
-        # because it has no access to the tree and/or the scene before it is added
-        # which means that adding child objects will be added in context "None"
-        self.context = context
-        self._item = item
-        self._guids = []
-        self._node = None
-        self._transformation = transformation
-        self._contrastcolor = None
-        self.color = color or self.color
-        self.opacity = opacity
-        self.show = show
+    name: str
+    value_type: Union[type[object], tuple[type[object], ...]] = object
+    attribute_name: Union[str, None] = None
+    default: object = _MISSING
+    required: bool = True
+    omit_default: bool = False
+    editable: bool = False
+    update: Union[SceneAttributeUpdate[OwnerT], None] = None
 
     @property
-    def __data__(self):
-        # type: () -> dict
+    def attribute(self) -> str:
+        """Return the ordinary object attribute carrying the value."""
+        return self.attribute_name or self.name
+
+
+class SceneObject(Data):
+    """Stable backend-neutral description of one visualized item.
+
+    Parameters
+    ----------
+    item
+        The independently serializable item represented by this object.
+    item_guid
+        The GUID of an unresolved represented item.
+    name
+        The scene-object name.
+    color
+        Base display color.
+    opacity
+        Display opacity between zero and one.
+    show
+        Whether the object is visible.
+    transformation
+        Local transformation relative to the parent scene object.
+    extensions
+        Unknown namespaced state preserved for forward round trips.
+
+    Notes
+    -----
+    Visualization backends provide context-keyed `draw` and `clear`
+    operations. They never replace this object's Python type.
+
+    """
+
+    color = ColorAttribute()
+    __editable_attributes__: ClassVar[Mapping[str, Union[_SceneAttributeUpdate, None]]] = {
+        "name": None,
+        "opacity": None,
+        "show": None,
+        "color": None,
+    }
+    __scene_state_namespace__: ClassVar[Union[str, None]] = None
+    __scene_state_fields__: ClassVar[tuple[SceneStateField[Any], ...]] = ()
+
+    @property
+    def __data__(self) -> dict[str, Any]:
+        """Return the backend-neutral durable representation."""
+        extensions = {namespace: dict(values) for namespace, values in self._extensions.items()}
+        for namespace, fields in self.scene_state_fields().items():
+            values: dict[str, object] = {}
+            for field in fields:
+                value = getattr(self, field.attribute)
+                if not isinstance(value, field.value_type):
+                    raise SceneStateError(f"Invalid scene-state field {namespace}.{field.name}: {type(value).__name__}.")
+                if field.omit_default and value == field.default:
+                    continue
+                values[field.name] = value
+            if values:
+                extensions.setdefault(namespace, {}).update(values)
+            elif namespace not in extensions:
+                extensions.pop(namespace, None)
         return {
-            "item": str(self.item.guid),
-            "settings": self.settings,
-            "children": [child.__data__ for child in self.children],
+            "item": str(self.item_guid) if self.item_guid is not None else None,
+            "transformation": self.transformation,
+            "color": self.color,
+            "opacity": self.opacity,
+            "show": self.show,
+            "extensions": extensions,
         }
 
     @classmethod
-    def __from_data__(cls, data):
-        # type: (dict) -> None
-        raise TypeError("Serialisation outside Scene not allowed.")
+    def __from_data__(cls, data: dict[str, Any]) -> Self:
+        """Construct a stable scene object from its closed schema."""
+        expected = {"item", "transformation", "color", "opacity", "show", "extensions"}
+        unknown = set(data) - expected
+        if unknown:
+            raise ValueError("Unknown scene-object fields: {}.".format(", ".join(sorted(unknown))))
+        missing = expected - set(data)
+        if missing:
+            raise ValueError("Missing scene-object fields: {}.".format(", ".join(sorted(missing))))
+        extensions = data["extensions"]
+        if not isinstance(extensions, dict):
+            raise TypeError("Scene-object extensions should be a mapping.")
+        kwargs: dict[str, Any] = {}
+        unknown_extensions: dict[str, dict[str, object]] = {}
+        for namespace, fields in cls.scene_state_fields().items():
+            values = extensions.get(namespace, {})
+            if not isinstance(values, dict):
+                raise TypeError(f"Scene-object extension '{namespace}' should be a mapping.")
+            field_names = {field.name for field in fields}
+            extra = set(values) - field_names
+            if extra:
+                unknown_extensions[namespace] = {name: values[name] for name in extra}
+            for field in fields:
+                if field.name in values:
+                    value = values[field.name]
+                    if not isinstance(value, field.value_type):
+                        raise SceneStateError(f"Invalid scene-state field {namespace}.{field.name}: {type(value).__name__}.")
+                    kwargs[field.attribute] = value
+                elif field.default is not _MISSING:
+                    kwargs[field.attribute] = field.default
+                elif field.required:
+                    raise SceneStateError(f"Missing scene-state field {namespace}.{field.name}.")
+        item_guid = UUID(data["item"]) if data["item"] is not None else None
+        for namespace, values in extensions.items():
+            if namespace not in cls.scene_state_fields():
+                unknown_extensions[namespace] = dict(values)
+        obj = cls(
+            item_guid=item_guid,
+            transformation=data["transformation"],
+            color=data["color"],
+            opacity=data["opacity"],
+            show=data["show"],
+            extensions=unknown_extensions,
+            **kwargs,
+        )
+        return obj
 
-    def __repr__(self):
-        # type: () -> str
-        return "<{}: {}>".format(self.__class__.__name__, self.name)
+    def __init__(
+        self,
+        item: Union[Data, None] = None,
+        *,
+        item_guid: Union[UUID, None] = None,
+        name: Union[str, None] = None,
+        color: Union[Color, None] = None,
+        opacity: float = 1.0,
+        show: bool = True,
+        transformation: Union[Transformation, None] = None,
+        extensions: Union[dict[str, dict[str, object]], None] = None,
+        **kwargs: object,
+    ) -> None:
+        if item is not None and not isinstance(item, Data):
+            raise TypeError("A scene-object item should be a Data object.")
+        if item is not None and item_guid is not None and item.guid != item_guid:
+            raise ValueError("The supplied item and item GUID do not match.")
+        if isinstance(opacity, bool) or not isinstance(opacity, (int, float)):
+            raise TypeError("Scene-object opacity should be a number.")
+        if not 0.0 <= opacity <= 1.0:
+            raise ValueError("Scene-object opacity should be between 0.0 and 1.0.")
+        if not isinstance(show, bool):
+            raise TypeError("Scene-object show should be a boolean.")
+        if transformation is not None and not isinstance(transformation, Transformation):
+            raise TypeError("Scene-object transformation should be a Transformation or None.")
+        if kwargs:
+            raise TypeError(f"Unexpected scene-object arguments: {', '.join(sorted(kwargs))}.")
+        super().__init__(name=name or getattr(item, "name", None))
+        self._item_guid = item.guid if item is not None else item_guid
+        self._item = item
+        self._scene: Any = None
+        self._transformation = transformation
+        self._transformation_revision = 0
+        self._contrastcolor: Union[Color, None] = None
+        self.color = color or Color.white()
+        self.opacity = float(opacity)
+        self.show = show
+        self._extensions = {namespace: dict(values) for namespace, values in (extensions or {}).items()}
 
     @property
-    def scene(self):
-        # type: () -> compas.scene.Scene | None
-        return self.tree
+    def item_guid(self) -> Union[UUID, None]:
+        """Return the GUID of the represented item."""
+        return self._item_guid
 
     @property
-    def item(self):
-        # type: () -> compas.data.Data
+    def item(self) -> Union[Data, None]:
+        """Return the represented item, or raise if its reference is unresolved."""
+        if self.item_guid is None:
+            return None
+        if self.scene is not None:
+            return self.scene.item(self.item_guid, object_guid=self.guid)
+        if self._item is None:
+            raise SceneItemNotBoundError(self.guid, self.item_guid)
         return self._item
 
     @property
-    def guids(self):
-        # type: () -> list[str]
-        return self._guids or []
+    def scene(self) -> Any:
+        """Return the scene containing this object, if attached."""
+        return self._scene
 
     @property
-    def frame(self):
-        # type: () -> compas.geometry.Frame | None
-        return Frame.from_transformation(self.worldtransformation)
-
-    @frame.setter
-    def frame(self, frame):
-        # type: (compas.geometry.Frame) -> None
-        self.worldtransformation = Transformation.from_frame(frame)
+    def node(self) -> Any:
+        """Return the hierarchy node, if attached."""
+        return self.scene.node(self.guid) if self.scene is not None else None
 
     @property
-    def transformation(self):
-        # type: () -> compas.geometry.Transformation | None
+    def parent(self) -> Union[Self, None]:
+        """Return the parent scene object, if any."""
+        node = self.node
+        if node is None or node.parent is None:
+            return None
+        return self.scene.object(node.parent.object_guid)
+
+    @property
+    def children(self) -> tuple["SceneObject", ...]:
+        """Return child scene objects in hierarchy order."""
+        node = self.node
+        if node is None:
+            return ()
+        return tuple(self.scene.object(child.object_guid) for child in node.children)
+
+    @property
+    def tree(self) -> Any:
+        """Return the owning scene hierarchy, if attached."""
+        return self.scene.tree if self.scene is not None else None
+
+    @property
+    def is_root(self) -> bool:
+        """Return whether this object is the hierarchy root."""
+        return bool(self.node and self.node.is_root)
+
+    @property
+    def is_leaf(self) -> bool:
+        """Return whether this object has no children."""
+        return not self.children
+
+    @property
+    def is_branch(self) -> bool:
+        """Return whether this object is neither root nor leaf."""
+        return not self.is_root and not self.is_leaf
+
+    @property
+    def ancestors(self) -> Iterator["SceneObject"]:
+        """Iterate over ancestor scene objects."""
+        if self.node is None:
+            return iter(())
+        return (self.scene.object(node.object_guid) for node in self.node.ancestors)
+
+    @property
+    def descendants(self) -> Iterator["SceneObject"]:
+        """Iterate over descendant scene objects."""
+        if self.node is None:
+            return iter(())
+        return (self.scene.object(node.object_guid) for node in self.node.descendants)
+
+    @property
+    def transformation(self) -> Union[Transformation, None]:
+        """Return the local transformation."""
         return self._transformation
 
     @transformation.setter
-    def transformation(self, transformation):
-        # type: (compas.geometry.Transformation) -> None
+    def transformation(self, transformation: Union[Transformation, None]) -> None:
+        if transformation is not None and not isinstance(transformation, Transformation):
+            raise TypeError("Scene-object transformation should be a Transformation or None.")
         self._transformation = transformation
+        if hasattr(self, "_transformation_revision"):
+            self._transformation_revision += 1
+            self.invalidate()
 
     @property
-    def worldtransformation(self):
-        # type: () -> compas.geometry.Transformation
+    def frame(self) -> Frame:
+        """Return the frame represented by the world transformation."""
+        return Frame.from_transformation(self.worldtransformation)
+
+    @frame.setter
+    def frame(self, frame: Frame) -> None:
+        self.worldtransformation = Transformation.from_frame(frame)
+
+    @property
+    def worldtransformation(self) -> Transformation:
+        """Return the transformation from local to world coordinates."""
         transformations = [self.transformation] if self.transformation else []
         parent = self.parent
         while parent and not parent.is_root:
             if parent.transformation:
                 transformations.append(parent.transformation)
             parent = parent.parent
-        if transformations:
-            worldtransformation = reduce(mul, transformations[::-1])
-        else:
-            worldtransformation = Transformation()
-
-        return worldtransformation
+        return reduce(mul, transformations[::-1]) if transformations else Transformation()
 
     @worldtransformation.setter
-    def worldtransformation(self, worldtransformation):
-        # type: (compas.geometry.Transformation) -> None
-        if isinstance(self.parent, SceneObject):
-            self.transformation = self.parent.worldtransformation.inverse() * worldtransformation
-        else:
-            self.transformation = worldtransformation
+    def worldtransformation(self, transformation: Transformation) -> None:
+        self.transformation = self.parent.worldtransformation.inverse() * transformation if self.parent else transformation
 
     @property
-    def contrastcolor(self):
-        # type: () -> compas.colors.Color | None
-        if not self._contrastcolor:
-            if self.color:
-                if self.color.is_light:
-                    self._contrastcolor = self.color.darkened(50)
-                else:
-                    self._contrastcolor = self.color.lightened(50)
+    def contrastcolor(self) -> Union[Color, None]:
+        """Return a cached color contrasting with the base color."""
+        if self._contrastcolor is None and self.color:
+            self._contrastcolor = self.color.darkened(50) if self.color.is_light else self.color.lightened(50)
         return self._contrastcolor
 
     @contrastcolor.setter
-    def contrastcolor(self, color):
-        # type: (compas.colors.Color) -> None
+    def contrastcolor(self, color: Color) -> None:
         self._contrastcolor = Color.coerce(color)
 
-    @property
-    def settings(self):
-        # type: () -> dict
-        settings = {
-            "name": self.name,
-            "color": self.color,
-            "opacity": self.opacity,
-            "show": self.show,
-        }
+    @classmethod
+    def editable_attributes(cls) -> Mapping[str, Union[SceneAttributeUpdate[Self], None]]:
+        """Return editable attributes composed across the MRO.
 
-        if self.frame:
-            settings["frame"] = self.frame
-        if self.transformation:
-            settings["transformation"] = self.transformation
-
-        return settings
-
-    def add(self, item, **kwargs):
-        # type: (compas.data.Data, dict) -> SceneObject
-        """Add a child item to the scene object.
-
-        Parameters
-        ----------
-        item : :class:`compas.data.Data`
-            The item to add.
-        **kwargs : dict
-            Additional keyword arguments to create the scene object for the item.
+        The result combines non-state declarations with editable durable
+        scene-state fields. A derived non-state declaration replaces an
+        inherited callback without changing attribute order. New attributes
+        append in declaration order.
 
         Returns
         -------
-        :class:`compas.scene.SceneObject`
-            The scene object associated with the added item.
+        Mapping[str, SceneAttributeUpdate[Self] | None]
+            Read-only ordered mapping from attribute names to optional
+            data-side update callbacks. A value of `None` selects ordinary
+            `setattr` mutation.
 
         Raises
         ------
+        TypeError
+            If a class declaration is not a mapping or a callback is not
+            callable.
+        SceneStateError
+            If a non-state declaration duplicates an editable scene-state
+            field.
         ValueError
-            If the scene object does not have an associated scene node.
+            If an attribute name is empty.
+
         """
-        if isinstance(item, SceneObject):
-            sceneobject = item
+        declarations: dict[str, Union[SceneAttributeUpdate[Self], None]] = {}
+        sources: dict[str, Literal["non-state", "state"]] = {}
+        state_fields = cls.scene_state_fields()
+        for owner in reversed(cls.mro()):
+            local = owner.__dict__.get("__editable_attributes__", {})
+            if not isinstance(local, Mapping):
+                raise TypeError(f"Editable attributes on {owner.__name__} should be a mapping.")
+            for name, update in local.items():
+                if not isinstance(name, str):
+                    raise TypeError(f"Editable attribute names on {owner.__name__} should be strings.")
+                if not name:
+                    raise ValueError(f"Editable attribute names on {owner.__name__} cannot be empty.")
+                if update is not None and not callable(update):
+                    raise TypeError(f"Editable attribute update for {owner.__name__}.{name} should be callable or None.")
+                if sources.get(name) == "state":
+                    raise SceneStateError(f"Editable attribute {owner.__name__}.{name} duplicates a scene-state field.")
+                declarations[name] = cast(Union[SceneAttributeUpdate[Self], None], update)
+                sources[name] = "non-state"
+
+            namespace = owner.__dict__.get("__scene_state_namespace__")
+            if namespace not in state_fields:
+                continue
+            for field in state_fields[namespace]:
+                if not field.editable:
+                    continue
+                name = field.attribute
+                if name in declarations:
+                    raise SceneStateError(f"Editable scene-state field {namespace}.{field.name} duplicates {name}.")
+                declarations[name] = cast(Union[SceneAttributeUpdate[Self], None], field.update)
+                sources[name] = "state"
+        return MappingProxyType(declarations)
+
+    def update_editable_attribute(self, name: str, value: object) -> None:
+        """Update one declared editable attribute.
+
+        Ordinary declarations use `setattr`. A declaration-specific update
+        callback replaces that assignment and must leave this object unchanged
+        if it raises. This method performs no rendering or user-interface
+        refresh.
+
+        Parameters
+        ----------
+        name
+            Name of a declared editable attribute.
+        value
+            New attribute value.
+
+        Raises
+        ------
+        KeyError
+            If `name` is not declared editable for this scene-object type.
+
+        """
+        try:
+            update = self.editable_attributes()[name]
+        except KeyError:
+            raise KeyError(f"Scene object attribute is not editable: {name}.") from None
+        if update is None:
+            setattr(self, name, value)
         else:
-            if "context" in kwargs:
-                if kwargs["context"] != self.context:
-                    raise Exception("Child context should be the same as parent context: {} != {}".format(kwargs["context"], self.context))
-                del kwargs["context"]  # otherwist the SceneObject receives "context" twice, which results in an error
-            sceneobject = SceneObject(item=item, context=self.context, **kwargs)  # type: ignore
+            update(self, value)
 
-        super(SceneObject, self).add(sceneobject)
-        return sceneobject
+    @classmethod
+    def scene_state_fields(cls) -> dict[str, tuple[SceneStateField[Any], ...]]:
+        """Return durable type-specific fields composed across the MRO.
 
-    def draw(self):
-        """The main drawing method."""
-        raise NotImplementedError
+        The result groups fields by their declaring class's scene-state
+        namespace. During serialization, field values are written to the
+        matching namespace in `SceneObject.__data__["extensions"]`. Common
+        scene state such as `color`, `opacity`, and `show` remains in the base
+        scene-object payload instead.
 
-    def clear(self):
-        """The main clearing method."""
-        clear(guids=self.guids)
-        self._guids = None
+        Returns
+        -------
+        dict[str, tuple[SceneStateField, ...]]
+            Field declarations keyed by stable extension namespace.
+
+        Raises
+        ------
+        SceneStateError
+            If namespaces, field declarations, defaults, or editability
+            metadata are inconsistent.
+
+        """
+        declarations: dict[str, tuple[SceneStateField[Any], ...]] = {}
+        attributes: set[str] = set()
+        for owner in reversed(cls.mro()):
+            fields = owner.__dict__.get("__scene_state_fields__", ())
+            if not fields:
+                continue
+            namespace = owner.__dict__.get("__scene_state_namespace__")
+            if not namespace:
+                raise SceneStateError(f"{owner.__name__} declares scene state without a namespace.")
+            if namespace in declarations:
+                raise SceneStateError(f"Duplicate scene-state namespace: {namespace}.")
+            names = [field.name for field in fields]
+            if len(names) != len(set(names)):
+                raise SceneStateError(f"Duplicate scene-state field in namespace {namespace}.")
+            for field in fields:
+                if not field.name or not field.attribute:
+                    raise SceneStateError(f"Scene-state field names in namespace {namespace} cannot be empty.")
+                try:
+                    isinstance(None, field.value_type)
+                except TypeError:
+                    raise SceneStateError(f"Invalid value type for scene-state field {namespace}.{field.name}.") from None
+                if field.default is not _MISSING and field.required:
+                    raise SceneStateError(f"Scene-state field {namespace}.{field.name} cannot have a default and be required.")
+                if field.default is not _MISSING and not isinstance(field.default, field.value_type):
+                    raise SceneStateError(f"Invalid default for scene-state field {namespace}.{field.name}.")
+                if field.omit_default and field.default is _MISSING:
+                    raise SceneStateError(f"Scene-state field {namespace}.{field.name} cannot omit an undeclared default.")
+                if not isinstance(field.editable, bool):
+                    raise SceneStateError(f"Invalid editable flag for scene-state field {namespace}.{field.name}.")
+                if field.update is not None and not callable(field.update):
+                    raise SceneStateError(f"Invalid update callback for scene-state field {namespace}.{field.name}.")
+                if field.update is not None and not field.editable:
+                    raise SceneStateError(f"Scene-state field {namespace}.{field.name} cannot define update unless editable.")
+                if field.attribute in attributes:
+                    raise SceneStateError(f"Duplicate scene-state adapter attribute: {field.attribute}.")
+                attributes.add(field.attribute)
+            declarations[namespace] = tuple(fields)
+        return declarations
+
+    def add(self, item: Data, **kwargs: Any) -> "SceneObject":
+        """Add a child item through the owning scene."""
+        if self.scene is None:
+            raise RuntimeError("A detached scene object cannot own children.")
+        return self.scene.add(item, parent=self, **kwargs)
+
+    def traverse(
+        self,
+        strategy: Literal["depthfirst", "breadthfirst"] = "depthfirst",
+        order: Literal["preorder", "postorder"] = "preorder",
+    ) -> Iterator["SceneObject"]:
+        """Iterate over this hierarchy subtree."""
+        if self.node is None:
+            yield self
+            return
+        for node in self.node.traverse(strategy=strategy, order=order):
+            yield self.scene.object(node.object_guid)
+
+    def draw(self, context: Union[str, None] = None, runtime: Union[object, None] = None) -> list[object]:
+        """Draw this object through a context-keyed operation."""
+        if self.scene is None:
+            raise RuntimeError("A detached scene object cannot be drawn.")
+        return self.scene.draw_object(self, context=context, runtime=runtime)
+
+    def clear(self, context: Union[str, None] = None, runtime: Union[object, None] = None) -> None:
+        """Clear this object's transient context resources."""
+        if self.scene is None:
+            raise RuntimeError("A detached scene object has no context resources.")
+        self.scene.clear_object(self, context=context, runtime=runtime)
+
+    def invalidate(self) -> None:
+        """Clear caches derived from the represented item or transformation."""
+        self._invalidate_transformation_cache()
+
+    def _invalidate_transformation_cache(self) -> None:
+        pass
+
+    def _worldtransformation_revision(self) -> tuple[int, ...]:
+        revisions = [self._transformation_revision]
+        parent = self.parent
+        while parent and not parent.is_root:
+            revisions.append(parent._transformation_revision)
+            parent = parent.parent
+        return tuple(reversed(revisions))

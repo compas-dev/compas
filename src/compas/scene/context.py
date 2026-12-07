@@ -1,154 +1,218 @@
-import inspect
-from collections import defaultdict
+from __future__ import annotations
 
-import compas
-from compas.plugins import PluginValidator
+import inspect
+from collections.abc import Callable
+from typing import TYPE_CHECKING
+from typing import Any
+from typing import Union
+
+from compas.data import Data
 from compas.plugins import pluggable
 
 from .exceptions import SceneObjectNotRegisteredError
+from .exceptions import SceneOperationNotRegisteredError
 
-ITEM_SCENEOBJECT = defaultdict(dict)
-
-
-@pluggable(category="drawing-utils")
-def clear(guids=None):
-    """Pluggable to clear the current context of the scene or a list of objects through guids.
-
-    Parameters
-    ----------
-    guids : list, optional
-        A list of guids to clear.
-
-    Returns
-    -------
-    None
-    """
-    raise NotImplementedError
+if TYPE_CHECKING:
+    from .sceneannotation import SceneAnnotation
+    from .sceneobject import SceneObject
 
 
-clear.__pluggable__ = True
-
-
-@pluggable(category="drawing-utils")
-def before_draw():
-    """Pluggable to perform operations before drawing the scene. This function is automatically called in the beginning of `compas.scene.Scene.draw()`.
-
-    Returns
-    -------
-    None
-
-    """
-    pass
-
-
-before_draw.__pluggable__ = True
-
-
-@pluggable(category="drawing-utils")
-def after_draw(drawn_objects):
-    """Pluggable to perform operations after drawing the scene. This function is automatically called at the end of `compas.scene.Scene.draw()`.
-    Parameters
-    ----------
-    drawn_objects : list
-        A list of objects that were drawn.
-
-    Returns
-    -------
-    None
-
-    """
-    pass
-
-
-after_draw.__pluggable__ = True
+SCENEOBJECT_TYPES: dict[type[Data], type["SceneObject"]] = {}
+SCENE_OPERATIONS: dict[str, dict[type[Union[SceneObject, SceneAnnotation]], dict[str, Callable[..., Any]]]] = {}
+SCENE_CONTEXT_DETECTORS: dict[str, Callable[[], bool]] = {}
+_SCENEOBJECTS_DISCOVERED = False
+_OPERATIONS_DISCOVERED = False
 
 
 @pluggable(category="factories", selector="collect_all")
-def register_scene_objects():
-    """Registers scene objects available in the current context."""
+def register_scene_objects() -> None:
+    """Register stable semantic scene-object types."""
     raise NotImplementedError
 
 
-register_scene_objects.__pluggable__ = True
+@pluggable(category="factories", selector="collect_all")
+def register_scene_operations() -> None:
+    """Register context-specific scene operations."""
+    raise NotImplementedError
 
 
-def register(item_type, sceneobject_type, context=None):
-    """Register a scene object type to a data type.
+def register_sceneobject_type(item_type: type[Data], sceneobject_type: type["SceneObject"]) -> None:
+    """Register the stable scene-object type for a data type.
 
     Parameters
     ----------
-    item_type : :class:`~compas.data.Data`
-        The type of data item.
-    sceneobject_type : :class:`~compas.scene.SceneObject`
-        The type of the corresponding/compatible scene object.
-    context : Literal['Viewer', 'Rhino', 'Grasshopper', 'Blender'], optional
-        The visualization context in which the pair should be registered.
+    item_type
+        The represented data type.
+    sceneobject_type
+        Its stable semantic scene-object type.
+
+    Raises
+    ------
+    ValueError
+        If another scene-object type is already registered for `item_type`.
+
+    """
+    existing = SCENEOBJECT_TYPES.get(item_type)
+    if existing is not None and existing is not sceneobject_type:
+        raise ValueError(f"A scene-object type is already registered for {item_type.__name__}.")
+    SCENEOBJECT_TYPES[item_type] = sceneobject_type
+
+
+def get_sceneobject_cls(item: Data) -> type["SceneObject"]:
+    """Return the stable semantic scene-object type for an item.
+
+    Parameters
+    ----------
+    item
+        The represented data item.
 
     Returns
     -------
-    None
+    type[SceneObject]
+
+    Raises
+    ------
+    SceneObjectNotRegisteredError
+        If no compatible stable type is registered.
 
     """
-    ITEM_SCENEOBJECT[context][item_type] = sceneobject_type
+    _ensure_sceneobjects_discovered()
+    for item_type in inspect.getmro(type(item)):
+        sceneobject_type = SCENEOBJECT_TYPES.get(item_type)
+        if sceneobject_type is not None:
+            return sceneobject_type
+    raise SceneObjectNotRegisteredError(f"No stable scene-object type is registered for {type(item).__name__}.")
 
 
-def detect_current_context():
-    """Chooses an appropriate context depending on available contexts and open instances. with the following priority:
-    1. Viewer
-    2. Plotter
-    3. Rhino / GH - checked explicitly since SceneObjects for both get registered when code is run from either.
-    4. Other
+def register_scene_operation(
+    context: str,
+    sceneobject_type: type[Union[SceneObject, SceneAnnotation]],
+    operation: str,
+    implementation: Callable[..., Any],
+) -> None:
+    """Register one context-specific scene operation.
+
+    Parameters
+    ----------
+    context
+        Stable visualization-context name.
+    sceneobject_type
+        Stable scene-object or annotation-entry type accepted by the
+        implementation.
+    operation
+        Operation name. Initially only `draw` and `clear` are supported.
+    implementation
+        Operation function.
+
+    Raises
+    ------
+    ValueError
+        If the key is invalid or already has another implementation.
+
+    """
+    if not context:
+        raise ValueError("A scene-operation context should be a non-empty string.")
+    if operation not in {"draw", "clear"}:
+        raise ValueError("A scene operation should be 'draw' or 'clear'.")
+    operations = SCENE_OPERATIONS.setdefault(context, {}).setdefault(sceneobject_type, {})
+    existing = operations.get(operation)
+    if existing is not None and existing is not implementation:
+        raise ValueError(f"Scene operation already registered: {context}/{sceneobject_type.__name__}/{operation}.")
+    operations[operation] = implementation
+
+
+def get_scene_operation(context: str, sceneobject_type: type[Union[SceneObject, SceneAnnotation]], operation: str) -> Callable[..., Any]:
+    """Resolve a scene operation using stable-type MRO fallback.
+
+    Parameters
+    ----------
+    context
+        Visualization-context name.
+    sceneobject_type
+        Concrete stable scene-object or annotation-entry type.
+    operation
+        Operation name.
 
     Returns
     -------
-    str
-        Name of an available context, used as key in :attr:`SceneObject.ITEM_SCENEOBJECT`
+    Callable[..., Any]
+
+    Raises
+    ------
+    SceneOperationNotRegisteredError
+        If the context has no compatible implementation.
 
     """
-
-    if compas.is_grasshopper():
-        return "Grasshopper"
-    if compas.is_rhino():
-        return "Rhino"
-    if compas.is_blender():
-        return "Blender"
-    # other_contexts = [v for v in ITEM_SCENEOBJECT.keys()]
-    # if other_contexts:
-    #     return other_contexts[0]
-
-    return None
+    _ensure_operations_discovered()
+    registry = SCENE_OPERATIONS.get(context, {})
+    for candidate in inspect.getmro(sceneobject_type):
+        implementation = registry.get(candidate, {}).get(operation)
+        if implementation is not None:
+            return implementation
+    raise SceneOperationNotRegisteredError(context, sceneobject_type, operation)
 
 
-def _get_sceneobject_cls(data, **kwargs):
-    # in any case user gets to override the choice
-    context_name = kwargs.get("context") or detect_current_context()
+def register_scene_context_detector(context: str, detector: Callable[[], bool]) -> None:
+    """Register how to tell whether a visualization context is the running one.
 
-    dtype = type(data)
-    cls = None
+    Detection only matters when several contexts register operations in one
+    process. For example, Rhino and Grasshopper share a Python runtime, so
+    their detectors decide which one a script is running in.
 
-    if "sceneobject_type" in kwargs:
-        cls = kwargs["sceneobject_type"]
-    else:
-        context = ITEM_SCENEOBJECT[context_name]
+    Parameters
+    ----------
+    context
+        Stable visualization-context name.
+    detector
+        Function without arguments returning whether `context` is the running
+        context. It is called each time a context is detected.
 
-        for type_ in inspect.getmro(dtype):
-            cls = context.get(type_, None)
-            if cls is not None:
-                break
+    Raises
+    ------
+    ValueError
+        If the context name is empty or already has another detector.
 
-    if cls is None:
-        raise SceneObjectNotRegisteredError("No scene object is registered for this data type: {} in this context: {}".format(dtype, context_name))
+    """
+    if not context:
+        raise ValueError("A scene-context name should be a non-empty string.")
+    existing = SCENE_CONTEXT_DETECTORS.get(context)
+    if existing is not None and existing is not detector:
+        raise ValueError(f"A scene-context detector is already registered for {context}.")
+    SCENE_CONTEXT_DETECTORS[context] = detector
 
-    return cls
+
+def detect_current_context() -> Union[str, None]:
+    """Return the running visualization context, if unambiguous.
+
+    A single context with registered operations is returned directly. With
+    several, the one whose detector reports it as running is returned.
+
+    Returns
+    -------
+    Union[str, None]
+        The context name, or `None` if no context, or more than one, applies.
+
+    See Also
+    --------
+    [`register_scene_context_detector`][compas.scene.register_scene_context_detector]
+
+    """
+    _ensure_operations_discovered()
+    contexts = [context for context, registry in SCENE_OPERATIONS.items() if registry]
+    if len(contexts) > 1:
+        contexts = [context for context in contexts if context in SCENE_CONTEXT_DETECTORS and SCENE_CONTEXT_DETECTORS[context]()]
+    return contexts[0] if len(contexts) == 1 else None
 
 
-def get_sceneobject_cls(item, **kwargs):
-    if not ITEM_SCENEOBJECT:
+def _ensure_sceneobjects_discovered() -> None:
+    global _SCENEOBJECTS_DISCOVERED
+    if not _SCENEOBJECTS_DISCOVERED:
         register_scene_objects()
+        _SCENEOBJECTS_DISCOVERED = True
 
-    if item is None:
-        raise ValueError("Cannot create a scene object for None. Please ensure you pass a instance of a supported class.")
 
-    cls = _get_sceneobject_cls(item, **kwargs)
-    PluginValidator.ensure_implementations(cls)
-    return cls
+def _ensure_operations_discovered() -> None:
+    global _OPERATIONS_DISCOVERED
+    if not _OPERATIONS_DISCOVERED:
+        register_scene_operations()
+        _OPERATIONS_DISCOVERED = True

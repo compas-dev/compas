@@ -1,7 +1,3 @@
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-
 import itertools
 import math
 
@@ -17,9 +13,11 @@ def matrix_to_col_major_order(matrix):
 
 
 def get_morph_function(weights):
-    """Returns a function which computes for a fixed list w of scalar weights the linear combination
+    """Return a function that computes, for fixed weights, the linear combination
                                   vertex + sum_i(w[i] * targets[i])
-    where vertex and targets[i] are vectors."""
+    where vertex and targets[i] are vectors.
+
+    """
 
     def apply_weight(weight, target_coordinate):
         return weight * target_coordinate
@@ -35,9 +33,10 @@ def get_morph_function(weights):
 
 def get_weighted_mesh_vertices(mesh, weights):
     """A mesh may be deformed by several morph targets, with the displacement defined by each target
-    being modified by a certain ``weight``.  A common use case for such targets and weights would
+    being modified by a certain `weight`.  A common use case for such targets and weights would
     be interpolating between two geometries in an animation.  This returns the vertices of the augmented
     mesh.
+
     """
     vertices = []
     for primitive_data in mesh.primitive_data_list:

@@ -1,350 +1,180 @@
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
+from numbers import Integral
+from typing import TYPE_CHECKING
+from typing import Union
 
-import compas  # noqa: F401
+from typing_extensions import Self
+
 from compas.geometry import Frame
 from compas.geometry import Geometry
-from compas.geometry import Line
-from compas.geometry import Point
-from compas.geometry import Polygon
-from compas.geometry import Rotation
 from compas.geometry import Transformation
-from compas.itertools import pairwise
+from compas.geometry import transform_points
+from compas.geometry._typing import QuadDiagonal
+from compas.typing import PointLike
+from compas.typing import PointsLike
 
-if not compas.IPY:
-    from typing import TYPE_CHECKING
-
-    if TYPE_CHECKING:
-        import compas.datastructures  # noqa: F401
-        import compas.geometry  # noqa: F401
+if TYPE_CHECKING:
+    from compas.geometry import Brep
+    from compas.geometry import PolygonalSurface
+    from compas.geometry import Tessellation
 
 
 class Shape(Geometry):
     """Base class for geometric shapes.
 
-    Shapes are parametrically defined with repsect to a local coordinate system.
-    The local coordinate system of a shape is defined by a frame.
-    The default frame is the word coordinate system, i.e. the origin and the axes of the world XY plane.
+    Shapes are parametrically defined with respect to a local coordinate frame.
+    The default frame is the world XY frame.
 
     Shapes are finite, closed objects, with a boundary that separates the interior from the exterior.
     They have a well-defined surface area and volume.
 
-    An explicit representation of a shape is obtained by discretising its boundary into a set of vertices and faces with a chosen resolution (:meth:`to_vertices_and_faces`).
-    The vertices and faces can be used to construct a :class:`compas.geometry.Polyhedron` object (:meth:`to_polyhedron`).
-    A shape can also be converted to a :class:`compas.geometry.Brep` object (:meth:`to_brep`).
+    Conversion to a polygonal surface samples the parametric boundary into an independent
+    `PolygonalSurface` while preserving its natural polygonal topology.
+    Tessellation creates an ephemeral indexed triangular representation.
+    Each concrete producer exposes resolution parameters appropriate to its
+    own parameterization. Supported backends can convert a shape to a `Brep`.
 
-    Breps and polyhedrons support boolean operations.
+    Breps support exact boolean operations.
 
     Parameters
     ----------
-    frame : :class:`compas.geometry.Frame`, optional
-        The local coordinate system of the shape.
-        Default is ``None``, in which case the world coordinate system is used.
-
-    Attributes
-    ----------
-    area : float, read-only
-        The surface area of the shape.
-    frame : :class:`compas.geometry.Frame`
-        The local coordinate system of the shape.
-    transformation : :class:`compas.geometry.Transformation`, read-only
-        The transformation of the shape to global coordinates.
-    volume : float, read-only
-        The volume of the shape.
+    frame
+        The local coordinate frame. If `None`, the world XY frame is used.
+    name
+        The name of the shape.
 
     """
 
-    def __init__(self, frame=None, name=None):  # type: (Frame | None, str | None) -> None
-        super(Shape, self).__init__(name=name)
-        self._frame = None
-        self._transformation = None
+    def __init__(self, frame: Union[Frame, None] = None, name: Union[str, None] = None) -> None:
+        super().__init__(name=name)
+        self._frame: Union[Frame, None] = None
         self.frame = frame
-        self._resolution_u = 16
-        self._resolution_v = 16
-        self._vertices = None
-        self._edges = None
-        self._faces = None
-        self._triangles = None
-
-    # =============================================================================
-    # Data
-    # =============================================================================
 
     # =============================================================================
     # Properties
     # =============================================================================
 
     @property
-    def frame(self):  # type: () -> Frame
-        if not self._frame:
+    def frame(self) -> Frame:
+        """The local coordinate frame of the shape.
+
+        Notes
+        -----
+        Assigning a `Frame` creates an independent copy. Assigning `None`
+        resets the frame to world XY on the next access. Assigning any other
+        value, including frame-like coordinate sequences, raises `TypeError`.
+
+        """
+        if self._frame is None:
             self._frame = Frame.worldXY()
         return self._frame
 
     @frame.setter
-    def frame(self, frame):  # type: (Frame | None) -> None
-        if not frame:
+    def frame(self, frame: Union[Frame, None]) -> None:
+        if frame is None:
             self._frame = None
+        elif isinstance(frame, Frame):
+            self._frame = frame.copy(cls=Frame)
         else:
-            self._frame = Frame(frame[0], frame[1], frame[2])
-        self._transformation = None
+            raise TypeError(f"The frame of a shape should be a Frame or None, not {type(frame).__name__}.")
 
     @property
-    def transformation(self):  # type: () -> Transformation
-        if not self._transformation:
-            self._transformation = Transformation.from_frame_to_frame(Frame.worldXY(), self.frame)
-        return self._transformation
-
-    @property
-    def area(self):  # type: () -> float
-        raise NotImplementedError
-
-    @property
-    def volume(self):  # type: () -> float
-        raise NotImplementedError
-
-    @property
-    def resolution_u(self):  # type: () -> int
-        return self._resolution_u
-
-    @resolution_u.setter
-    def resolution_u(self, u):  # type: (int) -> None
-        if u < 3:
-            raise ValueError("The value for u should be u > 3.")
-        self._resolution_u = u
-        self._vertices = None
-        self._edges = None
-        self._faces = None
-        self._triangles = None
-
-    @property
-    def resolution_v(self):  # type: () -> int
-        return self._resolution_v
-
-    @resolution_v.setter
-    def resolution_v(self, v):  # type: (int) -> None
-        if v < 3:
-            raise ValueError("The value for v should be v > 3.")
-        self._resolution_v = v
-        self._vertices = None
-        self._edges = None
-        self._faces = None
-        self._triangles = None
-
-    @property
-    def vertices(self):  # type: () -> list[list[float]]
-        self._vertices = self.compute_vertices()
-        return self._vertices
-
-    @property
-    def edges(self):  # type: () -> list[tuple[int, int]]
-        if not self._edges:
-            self._edges = self.compute_edges()
-        return self._edges
-
-    @property
-    def faces(self):  # type: () -> list[list[int]]
-        if not self._faces:
-            self._faces = self.compute_faces()
-        return self._faces
-
-    @property
-    def triangles(self):  # type: () -> list[tuple[int, int, int]]
-        if not self._triangles:
-            self._triangles = self.compute_triangles()
-        return self._triangles
-
-    @property
-    def points(self):  # type: () -> list[Point]
-        vertices = self.compute_vertices()
-        return [Point(x, y, z) for x, y, z in vertices]
-
-    @property
-    def lines(self):  # type: () -> list[Line]
-        vertices = self.compute_vertices()
-        return [Line(vertices[u], vertices[v]) for u, v in self.edges]
-
-    @property
-    def polygons(self):  # type: () -> list[Polygon]
-        vertices = self.compute_vertices()
-        return [Polygon([vertices[v] for v in face]) for face in self.faces]
-
-    # =============================================================================
-    # Constructors
-    # =============================================================================
+    def transformation(self) -> Transformation:
+        """The transformation from world XY to the shape frame."""
+        return Transformation.from_frame(self.frame)
 
     # =============================================================================
     # Discretisation
     # =============================================================================
 
-    def compute_vertices(self):
+    def _compute_vertices(self, resolution: tuple[int, ...]) -> tuple[PointLike, ...]:
+        """Compute fresh vertex coordinates in world coordinates."""
+        local_vertices = self._compute_local_vertices(resolution)
+        return tuple(tuple(vertex) for vertex in transform_points(local_vertices, self.transformation))
+
+    def _compute_local_vertices(self, resolution: tuple[int, ...]) -> list[PointLike]:
+        """Compute fresh vertex coordinates in the local shape frame."""
         raise NotImplementedError
 
-    def compute_faces(self):
+    def _compute_faces(self, resolution: tuple[int, ...]) -> list[list[int]]:
+        """Compute fresh face cycles for the requested strategy."""
         raise NotImplementedError
-
-    def compute_edges(self):  # type: () -> list[tuple[int, int]]
-        """Compute the edges of the discrete representation of the shape.
-
-        Returns
-        -------
-        list[tuple[int, int]]
-
-        """
-        edges = []
-        seen = set()
-        for face in self.faces:
-            for u, v in pairwise(face + face[:1]):
-                if (u, v) not in seen:
-                    seen.add((u, v))
-                    seen.add((v, u))
-                    edges.append((u, v))
-
-        return edges
-
-    def compute_triangles(self):  # type: () -> list[tuple[int, int, int]]
-        """Compute the triangles of the discrete representation of the shape.
-
-        Returns
-        -------
-        list[tuple[int, int, int]]
-
-        """
-        triangles = []
-        for face in self.faces:
-            if len(face) == 4:
-                a, b, c, d = face
-                triangles.append((a, b, c))
-                triangles.append((a, c, d))
-            else:
-                triangles.append(face)
-        return triangles
 
     # =============================================================================
     # Conversions
     # =============================================================================
 
-    def to_vertices_and_faces(self, triangulated=False, u=None, v=None):
-        # type: (bool, int | None, int | None) -> tuple[list[list[float]], list[list[int]] | list[tuple[int, int, int]]]
-        """Convert the shape to a list of vertices and faces.
+    def to_polygonal_surface(self) -> "PolygonalSurface":
+        """Convert the shape to its default polygonal boundary.
 
-        Parameters
-        ----------
-        triangulated : bool, optional
-            If True, triangulate the faces.
-        u : int, optional
-            Number of faces in the "u" direction.
-            If no value is provided, the value of `self.resolution_u` will be used.
-        v : int, optional
-            Number of faces in the "v" direction.
-            If no value is provided, the value of `self.resolution_v` will be used.
+        Concrete shapes override this method with their producer-specific
+        resolution keywords while preserving the no-argument default call.
 
         Returns
         -------
-        list of list of float
-            The vertices of the shape.
-        list of list of int
-            The faces of the shape.
+        PolygonalSurface
+            The independent polygonal boundary.
 
         """
-        if u:
-            self.resolution_u = u
-        if v:
-            self.resolution_v = v
-        vertices = self.vertices
-        if triangulated:
-            faces = self.triangles
-        else:
-            faces = self.faces
-        return vertices, faces
+        raise NotImplementedError
 
-    def to_polyhedron(self, triangulated=False, u=None, v=None):
-        # type: (bool, int | None, int | None) -> compas.geometry.Polyhedron
-        """Convert the shape to a polyhedron.
+    def to_tessellation(self, *, quad_diagonal: Union[QuadDiagonal, None] = None) -> "Tessellation":
+        """Convert the shape to its default indexed-triangle representation.
+
+        Concrete shapes override this method with their producer-specific
+        resolution keywords while preserving the no-argument default call.
 
         Parameters
         ----------
-        triangulated : bool, optional
-            If True, triangulate the faces.
-        u : int, optional
-            Number of faces in the "u" direction.
-            If no value is provided, the value of `self.resolution_u` will be used.
-        v : int, optional
-            Number of faces in the "v" direction.
-            If no value is provided, the value of `self.resolution_v` will be used.
+        quad_diagonal
+            The quad split by local face indices (`"02"` or `"13"`).
+            Use `"shortest"` or `None` for the shortest valid diagonal.
 
         Returns
         -------
-        :class:`compas.geometry.Polyhedron`
-            The polyhedron representation of the shape.
-
-        Notes
-        -----
-        Parameters ``u`` and ``v`` define the resolution of the discretisation of curved geometry.
-        If the geometry is not curved in a particular direction, the corresponding parameter will be ignored.
-        For example, a cylinder has a resolution in the "u" direction, but not in the "v" direction.
-        A sphere has a resolution in both the "u" and the "v" direction.
-        A box has no resolution in either direction.
+        Tessellation
+            The indexed triangle representation.
 
         """
-        from compas.geometry import Polyhedron
+        raise NotImplementedError
 
-        vertices, faces = self.to_vertices_and_faces(u=u, v=v, triangulated=triangulated)
+    @staticmethod
+    def _validate_resolution(value: int, name: str, minimum: int) -> int:
+        if not isinstance(value, Integral) or isinstance(value, bool):
+            raise TypeError(f"{name} should be an integer.")
+        value = int(value)
+        if value < minimum:
+            raise ValueError(f"{name} should be at least {minimum}.")
+        return value
 
-        return Polyhedron(vertices, faces)
+    def _to_polygonal_surface(self, resolution: tuple[int, ...]) -> "PolygonalSurface":
+        """Build an independent polygonal boundary at the given resolution."""
+        from compas.geometry import PolygonalSurface
 
-    def to_mesh(self, triangulated=False, u=None, v=None):
-        # type: (bool, int | None, int | None) -> compas.datastructures.Mesh
-        """Returns a mesh representation of the box.
+        return PolygonalSurface(
+            list(self._compute_vertices(resolution)),
+            [list(face) for face in self._compute_faces(resolution)],
+        )
 
-        Parameters
-        ----------
-        triangulated: bool, optional
-            If True, triangulate the faces.
-        u : int, optional
-            Number of faces in the "u" direction.
-            If no value is provided, the value of `self.resolution_u` will be used.
-        v : int, optional
-            Number of faces in the "v" direction.
-            If no value is provided, the value of `self.resolution_v` will be used.
+    def _to_tessellation(self, resolution: tuple[int, ...]) -> "Tessellation":
+        """Triangulate the polygonal surface built at the given resolution."""
+        return self._to_polygonal_surface(resolution).triangulated()
 
-        Returns
-        -------
-        :class:`compas.datastructures.Mesh`
-
-        Notes
-        -----
-        Parameters ``u`` and ``v`` define the resolution of the discretisation of curved geometry.
-        If the geometry is not curved in a particular direction, the corresponding parameter will be ignored.
-        For example, a cylinder has a resolution in the "u" direction, but not in the "v" direction.
-        A sphere has a resolution in both the "u" and the "v" direction.
-        A box has no resolution in either direction.
-
-        """
-        from compas.datastructures import Mesh
-
-        vertices, faces = self.to_vertices_and_faces(u=u, v=v, triangulated=triangulated)
-
-        mesh = Mesh.from_vertices_and_faces(vertices, faces)
-
-        return mesh
-
-    def to_brep(self):
+    def to_brep(self) -> "Brep":
         """Convert the shape to a Brep.
 
         Returns
         -------
-        :class:`compas.geometry.Brep`
+        Brep
             The Brep representation of the shape.
 
         """
         raise NotImplementedError
 
     # =============================================================================
-    # Transformation
+    # Transformations
     # =============================================================================
 
-    def transform(self, transformation):
+    def transform(self, transformation: Transformation) -> None:
         """Transform the shape.
 
         Transformations of a shape are performed by applying the transformation to the frame of the shape.
@@ -354,12 +184,8 @@ class Shape(Geometry):
 
         Parameters
         ----------
-        transformation : :class:`Transformation`
+        transformation
             The transformation used to transform the shape.
-
-        Returns
-        -------
-        None
 
         See Also
         --------
@@ -370,52 +196,7 @@ class Shape(Geometry):
         """
         self.frame.transform(transformation)
 
-    def translate(self, vector):
-        """Translate the shape.
-
-        Parameters
-        ----------
-        vector : :class:`Vector`
-            The translation vector.
-
-        Returns
-        -------
-        None
-
-        See Also
-        --------
-        rotate
-        scale
-        transform
-
-        """
-        self.frame.point += vector
-
-    def rotate(self, angle, axis=None, point=None):
-        """Rotate the shape.
-
-        Parameters
-        ----------
-        vector : :class:`Vector`
-            The translation vector.
-
-        Returns
-        -------
-        None
-
-        See Also
-        --------
-        translate
-        scale
-        transform
-
-        """
-        axis = axis or [0, 0, 1]
-        point = point or [0, 0, 0]
-        matrix = Rotation.from_axis_and_angle(axis=axis, angle=angle, point=point)
-        self.transform(matrix)
-
-    def scale(self, scale):
+    def scale(self, x: float, y: Union[float, None] = None, z: Union[float, None] = None) -> None:
         """Scale the shape.
 
         Scale transformations are applied to the parameters of a shape rahter than to its frame.
@@ -423,12 +204,12 @@ class Shape(Geometry):
 
         Parameters
         ----------
-        scale : float
-            The scaling factor.
-
-        Returns
-        -------
-        None
+        x
+            The uniform scaling factor.
+        y
+            Reserved for compatibility with the geometry interface.
+        z
+            Reserved for compatibility with the geometry interface.
 
         See Also
         --------
@@ -440,17 +221,21 @@ class Shape(Geometry):
         """
         raise NotImplementedError
 
-    def scaled(self, factor):
-        """Returns a scaled copy of the shape.
+    def scaled(self, x: float, y: Union[float, None] = None, z: Union[float, None] = None) -> Self:
+        """Return a scaled copy of the shape.
 
         Parameters
         ----------
-        factor : float
-            The scaling factor.
+        x
+            The uniform scaling factor.
+        y
+            Reserved for compatibility with the geometry interface.
+        z
+            Reserved for compatibility with the geometry interface.
 
         Returns
         -------
-        :class:`compas.geometry.Shape`
+        Self
             The scaled shape.
 
         See Also
@@ -459,19 +244,30 @@ class Shape(Geometry):
 
         """
         shape = self.copy()
-        shape.scale(factor)
+        if y is None and z is None:
+            shape.scale(x)
+        else:
+            shape.scale(x, y, z)
         return shape
 
     # =============================================================================
     # Methods
     # =============================================================================
 
-    def contains_point(self, point):
+    def area(self) -> float:
+        """Compute the surface area of the shape."""
+        raise NotImplementedError
+
+    def volume(self) -> float:
+        """Compute the volume enclosed by the shape."""
+        raise NotImplementedError
+
+    def contains_point(self, point: PointLike) -> bool:
         """Verify if a point is inside the shape.
 
         Parameters
         ----------
-        point : :class:`compas.geometry.Point`
+        point
             The point to test.
 
         Returns
@@ -483,17 +279,17 @@ class Shape(Geometry):
         """
         raise NotImplementedError
 
-    def contains_points(self, points):
+    def contains_points(self, points: PointsLike) -> list[bool]:
         """Verify if a list of points are inside the shape.
 
         Parameters
         ----------
-        points : list of :class:`compas.geometry.Point`
+        points
             The points to test.
 
         Returns
         -------
-        list of bool
+        list[bool]
             True if the point is inside the shape.
             False otherwise.
 

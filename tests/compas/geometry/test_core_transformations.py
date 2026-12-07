@@ -1,7 +1,6 @@
 import pytest
 
-# from compas.geometry import homogenize
-# from compas.geometry import dehomogenize
+from compas.geometry import local_axes
 from compas.geometry import Rotation
 from compas.geometry import Translation
 from compas.tolerance import TOL
@@ -29,6 +28,8 @@ from compas.geometry import transform_points
 from compas.geometry import transform_vectors
 from compas.geometry import translate_points
 from compas.geometry import translate_points_xy
+from compas.geometry._core.transformations import dehomogenize
+from compas.geometry._core.transformations import homogenize
 
 
 @pytest.fixture
@@ -58,16 +59,20 @@ def test_transform_vectors(R):
         assert TOL.is_allclose(a, b)
 
 
-# def test_homogenize():
-#     assert homogenize([[1, 2, 3]], 0.5) == [[0.5, 1.0, 1.5, 0.5]]
+def test_homogenize():
+    assert homogenize([[1, 2, 3]], 0.5) == [[0.5, 1.0, 1.5, 0.5]]
 
 
-# def test_dehomogenize():
-#     assert dehomogenize([[0.5, 1.0, 1.5, 0.5]]) == [[1, 2, 3]]
+def test_dehomogenize():
+    assert dehomogenize([[0.5, 1.0, 1.5, 0.5]]) == [[1.0, 2.0, 3.0]]
 
 
-# def test_local_axes():
-#     pass
+def test_local_axes_accepts_raw_coordinate_sequences():
+    xaxis, yaxis, zaxis = local_axes([0, 0, 0], [1, 0, 0], [0, 1, 0])
+
+    assert xaxis == [1.0, 0.0, 0.0]
+    assert yaxis == [0.0, 1.0, 0.0]
+    assert zaxis == [0.0, 0.0, 1.0]
 
 
 def test_translate_points():
@@ -138,6 +143,11 @@ def test_project_point_plane():
     )
 
 
+def test_project_point_plane_rejects_zero_normal():
+    with pytest.raises(ValueError, match="plane normal"):
+        project_point_plane([1, 2, 3], ([0, 0, 0], [0, 0, 0]))
+
+
 def test_project_points_plane():
     assert TOL.is_allclose(
         project_points_plane([[0, 2.5, 2]], ([3, 4, 5], [6, 7, 8.8])),
@@ -197,8 +207,8 @@ def test_orient_points():
     ab = points[0], points[1]
     cd = points[2], points[3]
 
-    point = intersection_segment_segment_xy(ab, cd)
+    point = intersection_segment_segment_xy(ab, cd)[0]
 
-    points = orient_points([point], tarplane, refplane)
+    points = orient_points([(point.x, point.y, point.z)], tarplane, refplane)
 
     assert TOL.is_allclose(points[0], [0.57735, 0.57735, 0.57735])

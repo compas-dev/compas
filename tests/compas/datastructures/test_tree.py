@@ -1,6 +1,4 @@
 import pytest
-import compas
-import json
 
 from compas.datastructures import Tree, TreeNode
 from compas.data import json_dumps, json_loads
@@ -129,6 +127,22 @@ def test_tree_traversal(simple_tree):
     assert nodes == ["root", "branch1", "branch2", "leaf1_1", "leaf1_2", "leaf2_1", "leaf2_2"]
 
 
+def test_tree_invalid_traversal(simple_tree):
+    with pytest.raises(ValueError):
+        list(simple_tree.traverse(strategy="unknown"))
+
+    with pytest.raises(ValueError):
+        list(simple_tree.traverse(order="unknown"))
+
+
+def test_treenode_ancestors_and_descendants(simple_tree):
+    branch1 = simple_tree.get_node_by_name("branch1")
+    leaf1_1 = simple_tree.get_node_by_name("leaf1_1")
+
+    assert [node.name for node in leaf1_1.ancestors] == ["branch1", "root"]
+    assert [node.name for node in branch1.descendants] == ["leaf1_1", "leaf1_2"]
+
+
 # =============================================================================
 # Tree Manipulation
 # =============================================================================
@@ -140,6 +154,44 @@ def test_tree_add_node(simple_tree):
 
     assert len(list(branch2.children)) == 3
     assert len(list(simple_tree.nodes)) == 8
+
+
+def test_treenode_add_returns_added_node():
+    parent = TreeNode(name="parent")
+    child = TreeNode(name="child")
+
+    assert parent.add(child) is child
+
+
+def test_treenode_children_are_immutable(simple_tree):
+    root = simple_tree.root
+
+    assert isinstance(root.children, tuple)
+    with pytest.raises(AttributeError):
+        root.children.append(TreeNode())
+
+
+def test_treenode_rejects_cycles(simple_tree):
+    root = simple_tree.root
+    leaf = simple_tree.get_node_by_name("leaf1_1")
+
+    with pytest.raises(ValueError):
+        leaf.add(root)
+
+
+def test_treenode_rejects_implicit_reparenting(simple_tree):
+    branch2 = simple_tree.get_node_by_name("branch2")
+    leaf = simple_tree.get_node_by_name("leaf1_1")
+
+    with pytest.raises(ValueError):
+        branch2.add(leaf)
+
+
+def test_tree_rejects_root_owned_by_another_tree(simple_tree):
+    other = Tree()
+
+    with pytest.raises(ValueError):
+        other.add(simple_tree.root)
 
 
 def test_tree_remove_node(simple_tree):
@@ -173,9 +225,48 @@ def test_tree_serialization(simple_tree):
     test_tree_add_node(deserialized)
     test_tree_remove_node(json_loads(serialized))
 
-    if not compas.IPY:
-        data = json.loads(serialized)["data"]
-        assert Tree.validate_data(data)
+
+def test_empty_tree_from_data():
+    tree = Tree.__from_data__(Tree().__data__)
+
+    assert tree.root is None
+    assert list(tree.nodes) == []
+
+
+def test_tree_deserialisation_preserves_configured_node_subclass():
+    class CustomNode(TreeNode["CustomNode"]):
+        pass
+
+    class CustomTree(Tree[CustomNode]):
+        node_type = CustomNode
+
+    tree = CustomTree()
+    root = CustomNode(name="root")
+    tree.add(root)
+    tree.add(CustomNode(name="child"), parent=root)
+
+    reconstructed = CustomTree.__from_data__(tree.__data__)
+
+    assert isinstance(reconstructed.root, CustomNode)
+    assert all(isinstance(node, CustomNode) for node in reconstructed.nodes)
+
+
+def test_get_nodes_by_name(simple_tree):
+    branch1 = simple_tree.get_node_by_name("branch1")
+    branch1.add(TreeNode(name="duplicate"))
+    branch1.add(TreeNode(name="duplicate"))
+
+    assert len(simple_tree.get_nodes_by_name("duplicate")) == 2
+    assert simple_tree.get_node_by_name("missing") is None
+
+
+def test_hierarchy_max_depth(simple_tree):
+    hierarchy = simple_tree.get_hierarchy_string(max_depth=1)
+
+    assert "root" in hierarchy
+    assert "branch1" in hierarchy
+    assert "branch2" in hierarchy
+    assert "leaf1_1" not in hierarchy
 
 
 # =============================================================================

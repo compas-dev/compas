@@ -1,64 +1,26 @@
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
+from collections.abc import Mapping
+from typing import Any
+from typing import Union
+from typing import cast
 
-import compas.colors  # noqa: F401
-import compas.datastructures  # noqa: F401
-import compas.geometry  # noqa: F401
+from compas.colors import Color
+from compas.colors.color import ColorInput
+from compas.datastructures import VolMesh
 from compas.geometry import transform_points
+from compas.typing import RealInput
 
 from .descriptors.colordict import ColorDictAttribute
 from .sceneobject import SceneObject
+from .sceneobject import SceneStateField
 
 
 class VolMeshObject(SceneObject):
     """Scene object for drawing volmesh data structures.
 
-    Parameters
-    ----------
-    volmesh : :class:`compas.datastructures.VolMesh`
-        A COMPAS volmesh.
-
-    Attributes
-    ----------
-    volmesh : :class:`compas.datastructures.VolMesh`
-        The COMPAS volmesh associated with the scene object.
-    vertex_xyz : dict[int, list[float]]
-        The view coordinates of the vertices.
-        By default, the actual vertex coordinates are used.
-    vertexcolor : :class:`compas.colors.ColorDict`
-        Mapping between vertices and colors.
-        Missing vertices get the default vertex color: :attr:`default_vertexcolor`.
-    edgecolor : :class:`compas.colors.ColorDict`
-        Mapping between edges and colors.
-        Missing edges get the default edge color: :attr:`default_edgecolor`.
-    facecolor : :class:`compas.colors.ColorDict`
-        Mapping between faces and colors.
-        Missing faces get the default face color: :attr:`default_facecolor`.
-    cellcolor : :class:`compas.colors.ColorDict`
-        Mapping between cells and colors.
-        Missing cells get the default cell color: :attr:`default_facecolor`.
-    vertexsize : float
-        The size of the vertices. Default is ``1.0``.
-    edgewidth : float
-        The width of the edges. Default is ``1.0``.
-    show_vertices : Union[bool, sequence[float]]
-        Flag for showing or hiding the vertices, or a list of keys for the vertices to show.
-        Default is ``False``.
-    show_edges : Union[bool, sequence[tuple[int, int]]]
-        Flag for showing or hiding the edges, or a list of keys for the edges to show.
-        Default is ``True``.
-    show_faces : Union[bool, sequence[int]]
-        Flag for showing or hiding the faces, or a list of keys for the faces to show.
-        Default is ``False``.
-    show_cells : bool
-        Flag for showing or hiding the cells, or a list of keys for the cells to show.
-        Default is ``True``.
-
     See Also
     --------
-    :class:`compas.scene.GraphObject`
-    :class:`compas.scene.MeshObject`
+    [`GraphObject`][compas.scene.GraphObject]
+    [`MeshObject`][compas.scene.MeshObject]
 
     """
 
@@ -66,24 +28,41 @@ class VolMeshObject(SceneObject):
     edgecolor = ColorDictAttribute()
     facecolor = ColorDictAttribute()
     cellcolor = ColorDictAttribute()
+    __scene_state_namespace__ = "compas.scene.VolMeshObject"
+    __scene_state_fields__ = (
+        SceneStateField("show_vertices", (bool, list), default=False, required=False),
+        SceneStateField("show_edges", (bool, list), default=False, required=False),
+        SceneStateField("show_faces", (bool, list), default=True, required=False),
+        SceneStateField("show_cells", (bool, list), default=True, required=False),
+        SceneStateField("vertexcolor", required=False),
+        SceneStateField("edgecolor", required=False),
+        SceneStateField("facecolor", required=False),
+        SceneStateField("cellcolor", required=False),
+        SceneStateField("vertexsize", (int, float), default=1.0, required=False),
+        SceneStateField("edgewidth", (int, float), default=1.0, required=False),
+    )
+
+    # ==========================================================================
+    # Dunder methods
+    # ==========================================================================
 
     def __init__(
         self,
-        show_vertices=False,  # type: bool | list
-        show_edges=True,  # type: bool | list
-        show_faces=False,  # type: bool | list
-        show_cells=True,  # type: bool | list
-        vertexcolor=None,  # type: compas.colors.Color | dict | None
-        edgecolor=None,  # type: compas.colors.Color | dict | None
-        facecolor=None,  # type: compas.colors.Color | dict | None
-        cellcolor=None,  # type: compas.colors.Color | dict | None
-        vertexsize=1.0,  # type: float
-        edgewidth=1.0,  # type: float
-        **kwargs  # type: dict
-    ):  # fmt: skip
-        # type: (...) -> None
-        super(VolMeshObject, self).__init__(**kwargs)  # type: ignore
-        self._vertex_xyz = None
+        show_vertices: Union[bool, list[int]] = False,
+        show_edges: Union[bool, list[tuple[int, int]]] = True,
+        show_faces: Union[bool, list[int]] = False,
+        show_cells: Union[bool, list[int]] = True,
+        vertexcolor: Union[Mapping[Any, ColorInput], Color, None] = None,
+        edgecolor: Union[Mapping[Any, ColorInput], Color, None] = None,
+        facecolor: Union[Mapping[Any, ColorInput], Color, None] = None,
+        cellcolor: Union[Mapping[Any, ColorInput], Color, None] = None,
+        vertexsize: float = 1.0,
+        edgewidth: float = 1.0,
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(**kwargs)
+        self._vertex_xyz: Union[dict[int, list[RealInput]], None] = None
+        self._vertex_xyz_revision: Union[tuple[int, ...], None] = None
         self.show_vertices = show_vertices
         self.show_edges = show_edges
         self.show_faces = show_faces
@@ -95,159 +74,59 @@ class VolMeshObject(SceneObject):
         self.vertexsize = vertexsize
         self.edgewidth = edgewidth
 
-    @property
-    def settings(self):
-        # type: () -> dict
-        settings = super(VolMeshObject, self).settings
-        settings["show_vertices"] = self.show_vertices
-        settings["show_edges"] = self.show_edges
-        settings["show_faces"] = self.show_faces
-        settings["show_cells"] = self.show_cells
-        settings["vertexcolor"] = self.vertexcolor
-        settings["edgecolor"] = self.edgecolor
-        settings["facecolor"] = self.facecolor
-        settings["cellcolor"] = self.cellcolor
-        return settings
+    # ==========================================================================
+    # Properties
+    # ==========================================================================
 
     @property
-    def volmesh(self):
-        # type: () -> compas.datastructures.VolMesh
-        return self.item  # type: ignore
+    def volmesh(self) -> VolMesh:
+        """The volmesh represented by this scene object.
+
+        Setting the volmesh clears the local transformation and cached vertex
+        coordinates.
+
+        """
+        return cast(VolMesh, self.item)
 
     @volmesh.setter
-    def volmesh(self, volmesh):
-        # type: (compas.datastructures.VolMesh) -> None
-        self._item = volmesh
-        self._transformation = None
+    def volmesh(self, volmesh: VolMesh) -> None:
+        if self.scene is None:
+            self._item_guid = volmesh.guid
+            self._item = volmesh
+        else:
+            self.scene.replace_item(self, volmesh)
+        self.transformation = None
         self._vertex_xyz = None
+        self._vertex_xyz_revision = None
 
     @property
-    def transformation(self):
-        # type: () -> compas.geometry.Transformation | None
-        return self._transformation
+    def vertex_xyz(self) -> dict[int, list[RealInput]]:
+        """The vertex coordinates in the scene object's world coordinate system.
 
-    @transformation.setter
-    def transformation(self, transformation):
-        # type: (compas.geometry.Transformation) -> None
-        self._vertex_xyz = None
-        self._transformation = transformation
+        Notes
+        -----
+        Coordinates computed from the volmesh are cached until the local or an
+        ancestor transformation changes. Explicitly assigned coordinates are
+        used as-is until the local transformation or volmesh changes.
 
-    @property
-    def vertex_xyz(self):
-        # type: () -> dict[int, list[float]]
-        if self._vertex_xyz is None:
-            points = self.volmesh.vertices_attributes("xyz")  # type: ignore
+        """
+        revision = self._worldtransformation_revision()
+        if self._vertex_xyz is None or (self._vertex_xyz_revision is not None and self._vertex_xyz_revision != revision):
+            points = self.volmesh.vertices_attributes("xyz")
             points = transform_points(points, self.worldtransformation)
-            self._vertex_xyz = dict(zip(self.volmesh.vertices(), points))  # type: ignore
-        return self._vertex_xyz  # type: ignore
+            self._vertex_xyz = dict(zip(self.volmesh.vertices(), points))
+            self._vertex_xyz_revision = revision
+        return self._vertex_xyz
 
     @vertex_xyz.setter
-    def vertex_xyz(self, vertex_xyz):
-        # type: (dict[int, list[float]]) -> None
+    def vertex_xyz(self, vertex_xyz: dict[int, list[RealInput]]) -> None:
         self._vertex_xyz = vertex_xyz
+        self._vertex_xyz_revision = None
 
-    def draw_vertices(self):
-        """Draw the vertices of the mesh.
+    # ==========================================================================
+    # Private helpers
+    # ==========================================================================
 
-        The vertices are drawn based on the values of
-
-        * `self.show_vertices`
-        * `self.vertexcolor`
-        * `self.vertexsize`
-
-        Returns
-        -------
-        list
-            The identifiers of the objects representing the vertices in the visualization context.
-
-        """
-        raise NotImplementedError
-
-    def draw_edges(self):
-        """Draw the edges of the mesh.
-
-        The edges are drawn based on the values of
-
-        * `self.show_edges`
-        * `self.edgecolor`
-        * `self.edgewidth`
-
-        Returns
-        -------
-        list
-            The identifiers of the objects representing the edges in the visualization context.
-
-        """
-        raise NotImplementedError
-
-    def draw_faces(self):
-        """Draw the faces of the mesh.
-
-        The faces are drawn based on the values of
-
-        * `self.show_faces`
-        * `self.facecolor`
-
-        Returns
-        -------
-        list
-            The identifiers of the objects representing the faces in the visualization context.
-
-        """
-        raise NotImplementedError
-
-    def draw_cells(self):
-        """Draw the cells of the mesh.
-
-        The cells are drawn based on the values of
-
-        * `self.show_cells`
-        * `self.cellcolor`
-
-        Returns
-        -------
-        list
-            The identifiers of the objects representing the cells in the visualization context.
-
-        """
-        raise NotImplementedError
-
-    def clear_vertices(self):
-        """Clear the vertices of the mesh.
-
-        Returns
-        -------
-        None
-
-        """
-        raise NotImplementedError
-
-    def clear_edges(self):
-        """Clear the edges of the mesh.
-
-        Returns
-        -------
-        None
-
-        """
-        raise NotImplementedError
-
-    def clear_faces(self):
-        """Clear the faces of the mesh.
-
-        Returns
-        -------
-        None
-
-        """
-        raise NotImplementedError
-
-    def clear_cells(self):
-        """Clear the cells of the mesh.
-
-        Returns
-        -------
-        None
-
-        """
-        raise NotImplementedError
+    def _invalidate_transformation_cache(self) -> None:
+        self._vertex_xyz = None
+        self._vertex_xyz_revision = None

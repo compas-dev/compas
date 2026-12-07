@@ -1,40 +1,53 @@
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-
+from collections.abc import Sequence
 from math import sqrt
+from typing import TYPE_CHECKING
+from typing import Any
+from typing import Literal
+from typing import Union
+from typing import overload
 
-from compas.geometry import Frame
-from compas.geometry import Point
-from compas.plugins import PluginNotInstalledError
-from compas.plugins import pluggable
+from compas.typing import FilePath
+from compas.typing import PointLike
 
+from .._typing import TransformationType
 from .curve import Curve
+from .nurbs_operations import curve_closest_point
+from .nurbs_operations import curve_continuity
+from .nurbs_operations import curve_curvature_at
+from .nurbs_operations import curve_degree
+from .nurbs_operations import curve_divide_by_count
+from .nurbs_operations import curve_divide_by_length
+from .nurbs_operations import curve_domain
+from .nurbs_operations import curve_is_closed
+from .nurbs_operations import curve_is_periodic
+from .nurbs_operations import curve_is_rational
+from .nurbs_operations import curve_knots
+from .nurbs_operations import curve_length
+from .nurbs_operations import curve_multiplicities
+from .nurbs_operations import curve_normal_at
+from .nurbs_operations import curve_point_at
+from .nurbs_operations import curve_points
+from .nurbs_operations import curve_reverse
+from .nurbs_operations import curve_tangent_at
+from .nurbs_operations import curve_to_obj
+from .nurbs_operations import curve_to_step
+from .nurbs_operations import curve_transform
+from .nurbs_operations import curve_weights
+from .nurbs_operations import from_arc
+from .nurbs_operations import from_interpolation
+from .nurbs_operations import from_native
+from .nurbs_operations import from_parameters
+from .nurbs_operations import from_points
+from .nurbs_operations import from_step
 
-
-@pluggable(category="factories")
-def nurbscurve_from_interpolation(cls, *args, **kwargs):
-    raise PluginNotInstalledError
-
-
-@pluggable(category="factories")
-def nurbscurve_from_native(cls, *args, **kwargs):
-    raise PluginNotInstalledError
-
-
-@pluggable(category="factories")
-def nurbscurve_from_parameters(cls, *args, **kwargs):
-    raise PluginNotInstalledError
-
-
-@pluggable(category="factories")
-def nurbscurve_from_points(cls, *args, **kwargs):
-    raise PluginNotInstalledError
-
-
-@pluggable(category="factories")
-def nurbscurve_from_step(cls, *args, **kwargs):
-    raise PluginNotInstalledError
+if TYPE_CHECKING:
+    from compas.geometry import Arc
+    from compas.geometry import Circle
+    from compas.geometry import Ellipse
+    from compas.geometry import Line
+    from compas.geometry import Point
+    from compas.geometry import Polyline
+    from compas.geometry import Vector
 
 
 class NurbsCurve(Curve):
@@ -42,50 +55,23 @@ class NurbsCurve(Curve):
 
     Parameters
     ----------
-    name : str, optional
+    name
         The name of the curve.
 
-    Attributes
-    ----------
-    points : list[:class:`compas.geometry.Point`], read-only
-        The control points.
-    weights : list[float], read-only
-        The weights of the control points.
-    knots : list[float], read-only
-        The knots, without multiplicity.
-    knotsequence : list[float], read-only
-        The complete knot vector.
-    multiplicity : list[int], read-only
-        The multiplicities of the knots.
-    continuity : int, read-only
-        The degree of continuity of the curve.
-    degree : int, read-only
-        The degree of the curve.
-    order : int, read-only
-        The order of the curve (degree + 1).
+    Notes
+    -----
+    `NurbsCurve` is the stable public wrapper. Backend plugins implement its
+    construction, queries, evaluation, mutation, and I/O operations without
+    replacing the public class.
 
     """
 
-    DATASCHEMA = {
-        "type": "object",
-        "properties": {
-            "points": {"type": "array", "minItems": 2, "items": Point.DATASCHEMA},
-            "weights": {"type": "array", "items": {"type": "number"}},
-            "knots": {"type": "array", "items": {"type": "number"}},
-            "multiplicities": {"type": "array", "items": {"type": "integer"}},
-            "degree": {"type": "integer", "exclusiveMinimum": 0},
-            "is_periodic": {"type": "boolean"},
-        },
-        "additionalProperties": False,
-        "minProperties": 6,
-    }
-
     @property
-    def __dtype__(self):
+    def __dtype__(self) -> str:
         return "compas.geometry/NurbsCurve"
 
     @property
-    def __data__(self):
+    def __data__(self) -> dict[str, Any]:
         return {
             "points": [point.__data__ for point in self.points],
             "weights": self.weights,
@@ -96,8 +82,8 @@ class NurbsCurve(Curve):
         }
 
     @classmethod
-    def __from_data__(cls, data):
-        return cls.from_parameters(
+    def __from_data__(cls, data: dict[str, Any]) -> "NurbsCurve":
+        return NurbsCurve.from_parameters(
             data["points"],  # conversion is not needed because point data can be provided in raw form as well
             data["weights"],
             data["knots"],
@@ -106,13 +92,12 @@ class NurbsCurve(Curve):
             data["is_periodic"],
         )
 
-    def __new__(cls, *args, **kwargs):
-        if cls is NurbsCurve:
-            raise TypeError("Making an instance of `NurbsCurve` using `NurbsCurve()` is not allowed. Please use one of the factory methods instead (`NurbsCurve.from_...`)")
-        return object.__new__(cls)
+    def __init__(self, native_curve: Any = None, name: Union[str, None] = None) -> None:
+        super().__init__(name=name)
+        self._native_curve = native_curve
 
-    def __repr__(self):
-        return "{0}(points={1!r}, weigths={2}, knots={3}, multiplicities={4}, degree={5}, is_periodic={6})".format(
+    def __repr__(self) -> str:
+        return "{0}(points={1!r}, weights={2}, knots={3}, multiplicities={4}, degree={5}, is_periodic={6})".format(
             type(self).__name__,
             self.points,
             self.weights,
@@ -127,74 +112,122 @@ class NurbsCurve(Curve):
     # ==============================================================================
 
     @property
-    def points(self):
-        raise NotImplementedError
+    def native_curve(self) -> Any:
+        """The backend-specific NURBS curve object."""
+        return self._native_curve
 
     @property
-    def weights(self):
-        raise NotImplementedError
+    def points(self) -> list["Point"]:
+        """The control points."""
+        return curve_points(self)
 
     @property
-    def knots(self):
-        raise NotImplementedError
+    def weights(self) -> list[float]:
+        """The control-point weights."""
+        return curve_weights(self)
 
     @property
-    def multiplicities(self):
-        raise NotImplementedError
+    def knots(self) -> list[float]:
+        """The unique knots, without multiplicity."""
+        return curve_knots(self)
 
     @property
-    def knotvector(self):
-        raise NotImplementedError
+    def multiplicities(self) -> list[int]:
+        """The multiplicity of each unique knot."""
+        return curve_multiplicities(self)
 
     @property
-    def continuity(self):
-        raise NotImplementedError
+    def knotvector(self) -> list[float]:
+        """The complete knot vector, including repeated knots."""
+        return [knot for knot, multiplicity in zip(self.knots, self.multiplicities) for _ in range(multiplicity)]
 
     @property
-    def degree(self):
-        raise NotImplementedError
+    def continuity(self) -> int:
+        """The continuity degree reported by the backend."""
+        return curve_continuity(self)
 
     @property
-    def order(self):
+    def degree(self) -> int:
+        """The polynomial degree."""
+        return curve_degree(self)
+
+    @property
+    def order(self) -> int:
+        """The polynomial order, equal to `degree + 1`."""
         return self.degree + 1
 
     @property
-    def is_rational(self):
-        raise NotImplementedError
+    def is_rational(self) -> bool:
+        """Whether any control-point weight differs from one."""
+        return curve_is_rational(self)
+
+    @property
+    def domain(self) -> tuple[float, float]:
+        """The parameter domain of the curve."""
+        return curve_domain(self)
+
+    @property
+    def length(self) -> float:
+        """The length of the curve."""
+        return curve_length(self)
+
+    @property
+    def is_closed(self) -> bool:
+        """Whether the curve is closed."""
+        return curve_is_closed(self)
+
+    @property
+    def is_periodic(self) -> bool:
+        """Whether the curve is periodic."""
+        return curve_is_periodic(self)
 
     # ==============================================================================
     # Constructors
     # ==============================================================================
 
     @classmethod
-    def from_arc(cls, arc):
+    def from_arc(cls, arc: "Arc") -> "NurbsCurve":
         """Construct a NURBS curve from an arc.
 
         Parameters
         ----------
-        arc : :class:`compas.geometry.Arc`
+        arc
+            The arc to convert.
 
         Returns
         -------
-        :class:`compas.geometry.NurbsCurve`
+        NurbsCurve
+            The constructed NURBS curve.
+
+        Examples
+        --------
+        >>> from compas.geometry import Arc
+        >>> curve = NurbsCurve.from_arc(Arc(1.0, 0.0, 1.0))  # doctest: +SKIP
 
         """
-        raise NotImplementedError
+        return from_arc(arc)
 
     @classmethod
-    def from_circle(cls, circle):
+    def from_circle(cls, circle: "Circle") -> "NurbsCurve":
         """Construct a NURBS curve from a circle.
 
         Parameters
         ----------
-        circle : :class:`compas.geometry.Circle`
+        circle
+            The circle to convert.
 
         Returns
         -------
-        :class:`compas.geometry.NurbsCurve`
+        NurbsCurve
+            The constructed NURBS curve.
+
+        Examples
+        --------
+        >>> from compas.geometry import Circle
+        >>> curve = NurbsCurve.from_circle(Circle(1.0))  # doctest: +SKIP
 
         """
-        frame = Frame.from_plane(circle.plane)
+        frame = circle.frame
         w = 0.5 * sqrt(2)
         dx = frame.xaxis * circle.radius
         dy = frame.yaxis * circle.radius
@@ -212,23 +245,29 @@ class NurbsCurve(Curve):
         knots = [0, 1 / 4, 1 / 2, 3 / 4, 1]
         mults = [3, 2, 2, 2, 3]
         weights = [1, w, 1, w, 1, w, 1, w, 1]
-        return cls.from_parameters(points=points, weights=weights, knots=knots, multiplicities=mults, degree=2)
+        return NurbsCurve.from_parameters(points=points, weights=weights, knots=knots, multiplicities=mults, degree=2)
 
     @classmethod
-    def from_ellipse(cls, ellipse):
+    def from_ellipse(cls, ellipse: "Ellipse") -> "NurbsCurve":
         """Construct a NURBS curve from an ellipse.
 
         Parameters
         ----------
-        ellipse : :class:`compas.geometry.Ellipse`
+        ellipse
+            The ellipse to convert.
 
         Returns
         -------
-        :class:`compas.geometry.NurbsCurve`
+        NurbsCurve
+            The constructed NURBS curve.
+
+        Examples
+        --------
+        >>> from compas.geometry import Ellipse
+        >>> curve = NurbsCurve.from_ellipse(Ellipse(2.0, 1.0))  # doctest: +SKIP
 
         """
-        frame = Frame.from_plane(ellipse.plane)
-        frame = Frame.worldXY()
+        frame = ellipse.frame
         w = 0.5 * sqrt(2)
         dx = frame.xaxis * ellipse.major
         dy = frame.yaxis * ellipse.minor
@@ -246,40 +285,53 @@ class NurbsCurve(Curve):
         knots = [0, 1 / 4, 1 / 2, 3 / 4, 1]
         mults = [3, 2, 2, 2, 3]
         weights = [1, w, 1, w, 1, w, 1, w, 1]
-        return cls.from_parameters(points=points, weights=weights, knots=knots, multiplicities=mults, degree=2)
+        return NurbsCurve.from_parameters(points=points, weights=weights, knots=knots, multiplicities=mults, degree=2)
 
     @classmethod
-    def from_interpolation(cls, points, precision=1e-3):
+    def from_interpolation(cls, points: Sequence[PointLike], precision: float = 1e-3) -> "NurbsCurve":
         """Construct a NURBS curve by interpolating a set of points.
 
         Parameters
         ----------
-        points : list[[float, float, float] | :class:`compas.geometry.Point`]
+        points
             A list of interpolation points.
-        precision : int, optional
+        precision
             The desired precision of the interpolation.
 
         Returns
         -------
-        :class:`compas.geometry.NurbsCurve`
+        NurbsCurve
+            The interpolated NURBS curve.
+
+        Examples
+        --------
+        >>> points = [[0, 0, 0], [1, 1, 0], [2, 0, 0]]
+        >>> curve = NurbsCurve.from_interpolation(points)  # doctest: +SKIP
 
         """
-        return nurbscurve_from_interpolation(cls, points, precision=1e-3)
+        return from_interpolation(points, precision=precision)
 
     @classmethod
-    def from_line(cls, line):
+    def from_line(cls, line: "Line") -> "NurbsCurve":
         """Construct a NURBS curve from a line.
 
         Parameters
         ----------
-        line : :class:`compas.geometry.Line`
+        line
+            The line to convert.
 
         Returns
         -------
-        :class:`compas.geometry.NurbsCurve`
+        NurbsCurve
+            The constructed NURBS curve.
+
+        Examples
+        --------
+        >>> from compas.geometry import Line
+        >>> curve = NurbsCurve.from_line(Line([0, 0, 0], [1, 0, 0]))  # doctest: +SKIP
 
         """
-        return cls.from_parameters(
+        return NurbsCurve.from_parameters(
             points=[line.start, line.end],
             weights=[1.0, 1.0],
             knots=[0.0, 1.0],
@@ -288,7 +340,7 @@ class NurbsCurve(Curve):
         )
 
     @classmethod
-    def from_native(cls, curve):
+    def from_native(cls, curve: object) -> "NurbsCurve":
         """Construct a NURBS curve from a CAD-native curve geometry.
 
         Parameters
@@ -298,88 +350,230 @@ class NurbsCurve(Curve):
 
         Returns
         -------
-        :class:`compas.geometry.NurbsCurve`
+        NurbsCurve
             A COMPAS NURBS curve.
 
+        Examples
+        --------
+        >>> curve = NurbsCurve.from_native(native_curve)  # doctest: +SKIP
+
         """
-        return nurbscurve_from_native(cls, curve)
+        return from_native(curve)
 
     @classmethod
-    def from_parameters(cls, points, weights, knots, multiplicities, degree, is_periodic=False):
+    def from_parameters(
+        cls,
+        points: Sequence[PointLike],
+        weights: Sequence[float],
+        knots: Sequence[float],
+        multiplicities: Sequence[int],
+        degree: int,
+        is_periodic: bool = False,
+    ) -> "NurbsCurve":
         """Construct a NURBS curve from explicit curve parameters.
 
         Parameters
         ----------
-        points : list[[float, float, float] | :class:`compas.geometry.Point`]
+        points
             The control points.
-        weights : list[float]
+        weights
             The weights of the control points.
-        knots : list[float]
+        knots
             The curve knots, without multiplicity.
-        multiplicities : list[int]
+        multiplicities
             Multiplicity of the knots.
-        degree : int
+        degree
             Degree of the curve.
-        is_periodic : bool, optional
+        is_periodic
             Flag indicating that the curve is periodic.
 
         Returns
         -------
-        :class:`compas.geometry.NurbsCurve`
+        NurbsCurve
+            The constructed NURBS curve.
+
+        Examples
+        --------
+        >>> curve = NurbsCurve.from_parameters(  # doctest: +SKIP
+        ...     points=[[0, 0, 0], [1, 0, 0]],
+        ...     weights=[1.0, 1.0],
+        ...     knots=[0.0, 1.0],
+        ...     multiplicities=[2, 2],
+        ...     degree=1,
+        ... )
 
         """
-        return nurbscurve_from_parameters(cls, points, weights, knots, multiplicities, degree, is_periodic=False)
+        return from_parameters(points, weights, knots, multiplicities, degree, is_periodic=is_periodic)
 
     @classmethod
-    def from_points(cls, points, degree=3):
+    def from_points(cls, points: Sequence[PointLike], degree: int = 3, is_periodic: bool = False) -> "NurbsCurve":
         """Construct a NURBS curve from control points.
 
         Parameters
         ----------
-        points : list[[float, float, float] | :class:`compas.geometry.Point`]
+        points
             The control points.
-        degree : int, optional
+        degree
             The degree of the curve.
+        is_periodic
+            Whether the curve is periodic.
 
         Returns
         -------
-        :class:`compas.geometry.NurbsCurve`
+        NurbsCurve
+            The constructed NURBS curve.
+
+        Examples
+        --------
+        >>> curve = NurbsCurve.from_points([[0, 0, 0], [1, 0, 0]], degree=1)  # doctest: +SKIP
 
         """
-        return nurbscurve_from_points(cls, points, degree=degree)
+        return from_points(points, degree=degree, is_periodic=is_periodic)
 
     @classmethod
-    def from_step(cls, filepath):
+    def from_step(cls, filepath: FilePath) -> "NurbsCurve":
         """Load a NURBS curve from an STP file.
 
         Parameters
         ----------
-        filepath : str
+        filepath
             The path to the file.
 
         Returns
         -------
-        :class:`compas.geometry.NurbsCurve`
+        NurbsCurve
+            The loaded NURBS curve.
+
+        Examples
+        --------
+        >>> curve = NurbsCurve.from_step("curve.step")  # doctest: +SKIP
+
         """
-        return nurbscurve_from_step(cls, filepath)
+        return from_step(filepath)
 
     # ==============================================================================
     # Conversions
     # ==============================================================================
 
+    def to_polyline(self, n: int = 128, domain: Union[tuple[float, float], None] = None) -> "Polyline":
+        """Convert a NURBS curve to a polyline over its declared domain or a subinterval.
+
+        A full selection of a periodic curve spans one period and repeats
+        the first point's coordinates at the end. A full nonperiodic selection
+        keeps its evaluated endpoints. A complete loop requires at least
+        three segments.
+
+        See Also
+        --------
+        [`Curve.to_polyline`][compas.geometry.Curve.to_polyline]
+
+        """
+        return self._to_polyline(n, domain, full_domain_closed=None)
+
+    def to_step(self, filepath: FilePath, schema: str = "AP203") -> None:
+        """Write the curve to a STEP file.
+
+        Parameters
+        ----------
+        filepath
+            The output path.
+        schema
+            The STEP schema.
+
+        """
+        curve_to_step(self, filepath, schema=schema)
+
+    def to_obj(self, filepath: FilePath) -> None:
+        """Write the curve to an OBJ file.
+
+        Parameters
+        ----------
+        filepath
+            The output path.
+
+        """
+        curve_to_obj(self, filepath)
+
     # ==============================================================================
     # Methods
     # ==============================================================================
 
-    def copy(self):
+    def transform(self, transformation: TransformationType) -> None:
+        """Transform the curve geometry.
+
+        Parameters
+        ----------
+        transformation
+            The transformation.
+
+        """
+        curve_transform(self, transformation)
+
+    def point_at(self, t: float, world: bool = True) -> "Point":
+        """Compute the point at a curve parameter."""
+        return curve_point_at(self, t, world=world)
+
+    def normal_at(self, t: float, world: bool = True) -> "Union[Vector, None]":
+        """Compute the normal at a curve parameter."""
+        return curve_normal_at(self, t, world=world)
+
+    def tangent_at(self, t: float, world: bool = True) -> "Vector":
+        """Compute the tangent at a curve parameter."""
+        return curve_tangent_at(self, t, world=world)
+
+    def curvature_at(self, t: float) -> "Vector":
+        """Compute the curvature vector at a curve parameter."""
+        return curve_curvature_at(self, t)
+
+    def reverse(self) -> None:
+        """Reverse the curve parametrization."""
+        curve_reverse(self)
+
+    @overload
+    def closest_point(self, point: PointLike, return_parameter: Literal[False] = False) -> "Point": ...
+
+    @overload
+    def closest_point(self, point: PointLike, return_parameter: Literal[True]) -> tuple["Point", float]: ...
+
+    def closest_point(self, point: PointLike, return_parameter: bool = False) -> "Union[Point, tuple[Point, float]]":
+        """Compute the closest point on the curve."""
+        return curve_closest_point(self, point, return_parameter=return_parameter)
+
+    @overload
+    def divide_by_count(self, count: int, return_points: Literal[False] = False) -> list[float]: ...
+
+    @overload
+    def divide_by_count(self, count: int, return_points: Literal[True]) -> tuple[list[float], list["Point"]]: ...
+
+    def divide_by_count(self, count: int, return_points: bool = False) -> "Union[list[float], tuple[list[float], list[Point]]]":
+        """Divide the curve into a number of equal-length segments."""
+        return curve_divide_by_count(self, count, return_points=return_points)
+
+    @overload
+    def divide_by_length(self, length: float, return_points: Literal[False] = False) -> list[float]: ...
+
+    @overload
+    def divide_by_length(self, length: float, return_points: Literal[True]) -> tuple[list[float], list["Point"]]: ...
+
+    def divide_by_length(self, length: float, return_points: bool = False) -> "Union[list[float], tuple[list[float], list[Point]]]":
+        """Divide the curve into segments of a target length."""
+        return curve_divide_by_length(self, length, return_points=return_points)
+
+    def copy(self, copy_guid: bool = False) -> "NurbsCurve":  # type: ignore[override]
         """Make an independent copy of the current curve.
+
+        Parameters
+        ----------
+        copy_guid
+            If `True`, preserve the globally unique identifier.
 
         Returns
         -------
-        :class:`compas.geometry.NurbsCurve`
+        NurbsCurve
+            The independent copy.
 
         """
-        return NurbsCurve.from_parameters(
+        curve = NurbsCurve.from_parameters(
             self.points,
             self.weights,
             self.knots,
@@ -387,18 +581,6 @@ class NurbsCurve(Curve):
             self.degree,
             self.is_periodic,
         )
-
-    def insert_knot(self):
-        pass
-
-    def refine_knot(self):
-        pass
-
-    def remove_knot(self):
-        pass
-
-    def elevate_degree(self):
-        pass
-
-    def reduce_degree(self):
-        pass
+        if copy_guid:
+            curve._guid = self.guid
+        return curve

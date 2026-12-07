@@ -1,99 +1,87 @@
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-
-try:
-    from typing import TypeVar  # noqa: F401
-
-    D = TypeVar("D", bound="Data")
-except ImportError:
-    pass
-
 import hashlib
 from copy import deepcopy
+from typing import Any
+from typing import TextIO
+from typing import Union
 from uuid import UUID
 from uuid import uuid4
 
+from typing_extensions import Self
+from typing_extensions import TypeAlias
+
 import compas
+from compas.typing import FilePath
 
-# ==============================================================================
-# If you ever feel tempted to use ABCMeta in your code: don't, just DON'T.
-# Assigning __metaclass__ = ABCMeta to a class causes a severe memory leak/performance
-# degradation on IronPython 2.7.
-
-# See these issues for more details:
-# - https://github.com/compas-dev/compas/issues/562
-# - https://github.com/compas-dev/compas/issues/649
-
-# ==============================================================================
+JSONFile: TypeAlias = Union[FilePath, TextIO]
 
 
-class Data(object):
+class Data:
     """Abstract base class for all COMPAS data objects.
 
     Parameters
     ----------
-    name : str, optional
+    name
         The name of the object.
-
-    Attributes
-    ----------
-    guid : str, read-only
-        The globally unique identifier of the object.
-        The guid is generated with ``uuid.uuid4()``.
-    name : str
-        The name of the object.
-        This name is not necessarily unique and can be set by the user.
-        The default value is the object's class name: ``self.__class__.__name__``.
 
     See Also
     --------
-    :class:`compas.data.DataEncoder`
-    :class:`compas.data.DataDecoder`
+    [`DataEncoder`][compas.data.DataEncoder]
+    [`DataDecoder`][compas.data.DataDecoder]
 
     Notes
     -----
     Objects created from classes that implement this data class
     can be serialized to JSON and unserialized without loss of information using:
 
-    * :func:`compas.data.json_dump`
-    * :func:`compas.data.json_dumps`
-    * :func:`compas.data.json_load`
-    * :func:`compas.data.json_loads`
+    * `compas.data.json_dump`
+    * `compas.data.json_dumps`
+    * `compas.data.json_load`
+    * `compas.data.json_loads`
 
     """
 
-    DATASCHEMA = {}
-
-    def __init__(self, name=None):
-        self._guid = None
-        self._name = None
-        if name:
-            self.name = name
+    # =============================================================================
+    # Data and serialization
+    # =============================================================================
 
     @property
-    def __dtype__(self):
-        return self.__clstype__()
+    def __dtype__(self) -> str:
+        """Return the data type identifier used by COMPAS JSON serialization.
 
-    @classmethod
-    def __clstype__(cls):
-        return "{}/{}".format(".".join(cls.__module__.split(".")[:2]), cls.__name__)
+        Returns
+        -------
+        str
+
+        """
+        return f"{'.'.join(type(self).__module__.split('.')[:2])}/{type(self).__name__}"
 
     @property
-    def __data__(self):
+    def __data__(self) -> dict[str, Any]:
+        """Return the data representation used by COMPAS JSON serialization.
+
+        Returns
+        -------
+        dict[str, Any]
+
+        Raises
+        ------
+        NotImplementedError
+            If the subclass does not implement this property.
+
+        """
         raise NotImplementedError
 
-    def __jsondump__(self, minimal=False):
-        """Return the required information for serialization with the COMPAS JSON serializer.
+    def __jsondump__(self, minimal: bool = False) -> dict[str, Any]:
+        """Return the object state used by COMPAS JSON serialization.
 
         Parameters
         ----------
-        minimal : bool, optional
+        minimal
             If True, exclude the GUID from the dump dict.
 
         Returns
         -------
-        dict
+        dict[str, Any]
 
         """
         state = {
@@ -108,21 +96,21 @@ class Data(object):
         return state
 
     @classmethod
-    def __jsonload__(cls, data, guid=None, name=None):
-        """Construct an object of this type from the provided data to support COMPAS JSON serialization.
+    def __jsonload__(cls, data: dict[str, Any], guid: Union[str, None] = None, name: Union[str, None] = None) -> Self:
+        """Construct an object from COMPAS JSON serialization data.
 
         Parameters
         ----------
-        data : dict
+        data
             The raw Python data representing the object.
-        guid : str, optional
+        guid
             The GUID of the object.
-        name : str, optional
+        name
             The name of the object.
 
         Returns
         -------
-        object
+        Self
 
         """
         obj = cls.__from_data__(data)
@@ -132,140 +120,184 @@ class Data(object):
             obj.name = name
         return obj
 
-    def __getstate__(self):
-        state = self.__jsondump__()
-        state["__dict__"] = self.__dict__
+    def __getstate__(self) -> dict[str, Any]:
+        """Return the state used by pickle.
+
+        Returns
+        -------
+        dict
+            A shallow copy of the object's instance dictionary with an assigned
+            GUID.
+
+        """
+        state = self.__dict__.copy()
+        state["_guid"] = self.guid
         return state
 
-    def __setstate__(self, state):
-        self.__dict__.update(state["__dict__"])
-        if "guid" in state:
-            self._guid = UUID(state["guid"])
-        if "name" in state:
-            self.name = state["name"]
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        """Set the object state from pickle data.
+
+        Parameters
+        ----------
+        state
+            The pickled state.
+
+        """
+        self.__dict__.update(state)
 
     @classmethod
-    def __from_data__(cls, data):  # type: (dict) -> Data
+    def __from_data__(cls, data: dict[str, Any]) -> Self:
         """Construct an object of this type from the provided data.
 
         Parameters
         ----------
-        data : dict
+        data
             The data dictionary.
 
         Returns
         -------
-        :class:`compas.data.Data`
+        Self
             An instance of this object type if the data contained in the dict has the correct schema.
 
         """
         return cls(**data)
 
-    def ToString(self):
-        """Converts the instance to a string.
+    # =============================================================================
+    # Dunder methods
+    # =============================================================================
 
-        This method exists for .NET compatibility. When using IronPython,
-        the implicit string conversion that usually takes place in CPython
-        will not kick-in, and in its place, IronPython will default to
-        printing self.GetType().FullName or similar. Overriding the `ToString`
-        method of .NET object class fixes that and makes Rhino/Grasshopper
-        display proper string representations when the objects are printed or
-        connected to a panel or other type of string output.
+    def __init__(self, name: Union[str, None] = None) -> None:
+        self._guid: Union[UUID, None] = None
+        self._name: Union[str, None] = None
+        if name is not None:
+            self.name = name
 
-        """
-        return str(self)
+    # =============================================================================
+    # Properties
+    # =============================================================================
 
     @property
-    def guid(self):
-        if not self._guid:
+    def guid(self) -> UUID:
+        """Return the globally unique identifier of the object.
+
+        Returns
+        -------
+        UUID
+
+        """
+        if self._guid is None:
             self._guid = uuid4()
         return self._guid
 
     @property
-    def name(self):
-        return self._name or self.__class__.__name__
+    def name(self) -> str:
+        """Return the assigned name or the class name if no name is assigned.
+
+        Returns
+        -------
+        str
+
+        """
+        return self._name if self._name is not None else type(self).__name__
 
     @name.setter
-    def name(self, name):
+    def name(self, name: str) -> None:
         self._name = name
 
+    # =============================================================================
+    # Constructors
+    # =============================================================================
+
     @classmethod
-    def from_json(cls, filepath):  # type: (...) -> Data
+    def from_json(cls, filepath: JSONFile) -> Self:
         """Construct an object of this type from a JSON file.
 
         Parameters
         ----------
-        filepath : str
-            The path to the JSON file.
+        filepath
+            The path to the JSON file, URL string, or readable file-like object.
 
         Returns
         -------
-        :class:`compas.data.Data`
+        Self
             An instance of this object type if the data contained in the file has the correct schema.
 
         Raises
         ------
         TypeError
-            If the data in the file is not a :class:`compas.data.Data`.
+            If the data in the file is not a Data object.
 
         """
         data = compas.json_load(filepath)
         if not isinstance(data, cls):
-            raise TypeError("The data in the file is not a {}.".format(cls))
+            raise TypeError(f"The data in the file is not a {cls}.")
         return data
 
-    def to_json(self, filepath, pretty=False, compact=False, minimal=False):
-        """Convert an object to its native data representation and save it to a JSON file.
-
-        Parameters
-        ----------
-        filepath : str
-            The path to the JSON file.
-        pretty : bool, optional
-            If True, format the output with newlines and indentation.
-        compact : bool, optional
-            If True, format the output without any whitespace.
-        minimal : bool, optional
-            If True, exclude the GUID from the JSON output.
-
-        """
-        compas.json_dump(self, filepath, pretty=pretty, compact=compact, minimal=minimal)
-
     @classmethod
-    def from_jsonstring(cls, string):  # type: (...) -> Data
+    def from_jsonstring(cls, string: str) -> Self:
         """Construct an object of this type from a JSON string.
 
         Parameters
         ----------
-        string : str
+        string
             The JSON string.
 
         Returns
         -------
-        :class:`compas.data.Data`
+        Self
             An instance of this object type if the data contained in the string has the correct schema.
 
         Raises
         ------
         TypeError
-            If the data in the string is not a :class:`compas.data.Data`.
+            If the data in the string is not a Data object.
+
+        Examples
+        --------
+        >>> from compas.geometry import Point
+        >>> point = Point.from_jsonstring(Point(1, 2, 3).to_jsonstring())
+        >>> point.x
+        1.0
+        >>> isinstance(point, Point)
+        True
 
         """
         data = compas.json_loads(string)
         if not isinstance(data, cls):
-            raise TypeError("The data in the string is not a {}.".format(cls))
+            raise TypeError(f"The data in the string is not a {cls}.")
         return data
 
-    def to_jsonstring(self, pretty=False, compact=False, minimal=False):
+    # =============================================================================
+    # Conversions
+    # =============================================================================
+
+    def to_json(self, filepath: JSONFile, pretty: bool = False, compact: bool = False, minimal: bool = False) -> None:
+        """Convert an object to its native data representation and save it to a JSON file.
+
+        Parameters
+        ----------
+        filepath
+            The path to the JSON file or writable file-like object.
+        pretty
+            If True, format the output with newlines and indentation.
+        compact
+            If True, format the output without any whitespace.
+        minimal
+            If True, exclude the GUID from the JSON output.
+
+        """
+        compas.json_dump(self, filepath, pretty=pretty, compact=compact, minimal=minimal)
+
+    def to_jsonstring(self, pretty: bool = False, compact: bool = False, minimal: bool = False) -> str:
         """Convert an object to its native data representation and save it to a JSON string.
 
         Parameters
         ----------
-        pretty : bool, optional
+        pretty
             If True, format the output with newlines and indentation.
-        compact : bool, optional
+        compact
             If True, format the output without any whitespace.
-        minimal : bool, optional
+        minimal
             If True, exclude the GUID from the JSON output.
 
         Returns
@@ -273,41 +305,67 @@ class Data(object):
         str
             The JSON string.
 
+        Examples
+        --------
+        >>> class Example(Data):
+        ...     @property
+        ...     def __data__(self):
+        ...         return {}
+        >>> '"dtype": "compas.data/Example"' in Example().to_jsonstring()
+        True
+
         """
         return compas.json_dumps(self, pretty=pretty, compact=compact, minimal=minimal)
 
-    def copy(self, cls=None, copy_guid=False):  # type: (...) -> D
+    # =============================================================================
+    # Methods
+    # =============================================================================
+
+    def copy(self, cls: Union[type[Self], None] = None, copy_guid: bool = False) -> Self:
         """Make an independent copy of the data object.
 
         Parameters
         ----------
-        cls : Type[:class:`compas.data.Data`], optional
+        cls
             The type of data object to return.
             Defaults to the type of the current data object.
-        copy_guid : bool, optional
+        copy_guid
             If True, the copy will have the same guid as the original.
 
         Returns
         -------
-        :class:`compas.data.Data`
+        Self
             An independent copy of this object.
 
+        Examples
+        --------
+        >>> class Example(Data):
+        ...     @property
+        ...     def __data__(self):
+        ...         return {}
+        >>> a = Example(name="A")
+        >>> b = a.copy()
+        >>> a is b
+        False
+        >>> b.name
+        'A'
+
         """
-        if not cls:
+        if cls is None:
             cls = type(self)
         obj = cls.__from_data__(deepcopy(self.__data__))
         if self._name is not None:
             obj._name = self.name
         if copy_guid:
             obj._guid = self.guid
-        return obj  # type: ignore
+        return obj
 
-    def sha256(self, as_string=False):
+    def sha256(self, as_string: bool = False) -> Union[str, bytes]:
         """Compute a hash of the data for comparison during version control using the sha256 algorithm.
 
         Parameters
         ----------
-        as_string : bool, optional
+        as_string
             If True, return the digest in hexadecimal format rather than as bytes.
 
         Returns
@@ -316,16 +374,15 @@ class Data(object):
 
         Examples
         --------
-        >>> from compas.datastructures import Mesh
-        >>> mesh = Mesh.from_obj(compas.get("faces.obj"))
-        >>> v1 = mesh.sha256()
-        >>> v2 = mesh.sha256()
-        >>> mesh.vertex_attribute(mesh.vertex_sample(1)[0], "z", 1)
-        >>> v3 = mesh.sha256()
-        >>> v1 == v2
+        >>> class Example(Data):
+        ...     @property
+        ...     def __data__(self):
+        ...         return {}
+        >>> a = Example()
+        >>> a.sha256() == a.sha256()
         True
-        >>> v2 == v3
-        False
+        >>> isinstance(a.sha256(as_string=True), str)
+        True
 
         """
         h = hashlib.sha256()
@@ -333,25 +390,3 @@ class Data(object):
         if as_string:
             return h.hexdigest()
         return h.digest()
-
-    @classmethod
-    def validate_data(cls, data):
-        """Validate the data against the object's data schema.
-
-        The data is the raw data that can be used to construct an object of this type with the classmethod ``__from_data__``.
-
-        Parameters
-        ----------
-        data : Any
-            The data for validation.
-
-        Returns
-        -------
-        Any
-
-        """
-        from jsonschema import Draft202012Validator
-
-        validator = Draft202012Validator(cls.DATASCHEMA)  # type: ignore
-        validator.validate(data)
-        return data
