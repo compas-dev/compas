@@ -4278,8 +4278,9 @@ class Mesh(Datastructure):
     # Mesh geometry
     # --------------------------------------------------------------------------
 
+    @property
     def area(self) -> float:
-        """Calculate the total mesh area.
+        """The total mesh area.
 
         Returns
         -------
@@ -4289,47 +4290,97 @@ class Mesh(Datastructure):
         """
         return sum(self.face_area(fkey) for fkey in self.faces())
 
-    def volume(self, copy: bool = True, unify_cycles: bool = True) -> Union[RealInput, None]:
-        """Calculate the volume of the mesh.
+    @property
+    def volume(self) -> Union[RealInput, None]:
+        """The volume enclosed by the mesh, or `None` for an open mesh.
+
+        Reading the volume unifies face orientation on a copy. Use
+        [`compute_volume`][compas.datastructures.Mesh.compute_volume] to
+        control copying and orientation.
+
+        """
+        return self.compute_volume()
+
+    @property
+    def centroid(self) -> list[RealInput]:
+        """The mesh centroid.
+
+        Returns
+        -------
+        list[float]
+            The coordinates of the mesh centroid.
+
+        """
+        return scale_vector(
+            sum_vectors([scale_vector(self.face_centroid(fkey), self.face_area(fkey)) for fkey in self.faces()]),
+            1.0 / self.area,
+        )
+
+    @property
+    def normal(self) -> list[RealInput]:
+        """The average mesh normal.
+
+        Returns
+        -------
+        list[float]
+            The coordinates of the mesh normal.
+
+        """
+        return scale_vector(
+            sum_vectors([scale_vector(self.face_normal(fkey), self.face_area(fkey)) for fkey in self.faces()]),
+            1.0 / self.area,
+        )
+
+    @property
+    def aabb(self) -> Box:
+        """Calculate the axis aligned bounding box of the mesh.
+
+        Returns
+        -------
+        Box
+
+        """
+        xyz = self.vertices_attributes("xyz")
+        return Box.from_bounding_box(bounding_box(xyz))
+
+    @property
+    def obb(self) -> Box:
+        """Calculate the oriented bounding box of the mesh.
+
+        Returns
+        -------
+        Box
+
+        """
+        xyz = self.vertices_attributes("xyz")
+        return Box.from_bounding_box(oriented_bounding_box(xyz))
+
+    def compute_volume(self, copy: bool = True, unify_cycles: bool = True) -> Union[RealInput, None]:
+        """Compute the enclosed volume with configurable face orientation.
 
         Parameters
         ----------
         copy
-            If True, a copy of the mesh is made before computation to avoid modifying the original.
-            Default is True.
+            Work on a copy of the mesh.
         unify_cycles
-            If True, face cycles are unified to ensure consistent orientation.
-            Default is True.
+            Unify the face cycles before triangulation. With `copy=False`,
+            this can change the face winding of the original mesh.
 
         Returns
         -------
         float | None
-            The volume of the mesh if the mesh is closed, None otherwise.
+            The enclosed volume if the mesh is closed, or `None` if it is open.
 
         Notes
         -----
-        The volume is computed using the signed volume of tetrahedra formed by each
-        triangulated face and the origin. This method works for both convex and
-        non-convex meshes, as long as they are closed and properly oriented.
-
-        The volume is only meaningful for closed meshes. For open meshes, this method
-        returns None.
-
-        When faces are non-convex, the triangulation might not be correct, since it uses
-        the centroid of the face. For accurate results with non-convex faces, consider
-        using a mesh with triangulated faces.
-
-        By default, the mesh is copied internally and face cycles are unified to ensure
-        correct orientation before computing the volume. These operations can be disabled
-        by setting ``copy=False`` and ``unify_cycles=False`` for performance in cases where
-        the mesh is already correctly oriented or when the original mesh can be modified.
+        The calculation sums the signed volumes of the tetrahedra formed by
+        each triangulated face and the origin.
 
         Examples
         --------
         >>> from compas.datastructures import Mesh
-        >>> mesh = Mesh.from_polyhedron(6)  # Create a cube
-        >>> volume = mesh.volume()
-        >>> volume is not None
+        >>> mesh = Mesh.from_polyhedron(6)
+        >>> mesh.volume == mesh.compute_volume()
         True
 
         """
@@ -4357,58 +4408,6 @@ class Mesh(Datastructure):
             volume += vol
 
         return abs(volume)
-
-    def centroid(self) -> list[RealInput]:
-        """Calculate the mesh centroid.
-
-        Returns
-        -------
-        list[float]
-            The coordinates of the mesh centroid.
-
-        """
-        return scale_vector(
-            sum_vectors([scale_vector(self.face_centroid(fkey), self.face_area(fkey)) for fkey in self.faces()]),
-            1.0 / self.area(),
-        )
-
-    def normal(self) -> list[RealInput]:
-        """Calculate the average mesh normal.
-
-        Returns
-        -------
-        list[float]
-            The coordinates of the mesh normal.
-
-        """
-        return scale_vector(
-            sum_vectors([scale_vector(self.face_normal(fkey), self.face_area(fkey)) for fkey in self.faces()]),
-            1.0 / self.area(),
-        )
-
-    @property
-    def aabb(self) -> Box:
-        """Calculate the axis aligned bounding box of the mesh.
-
-        Returns
-        -------
-        Box
-
-        """
-        xyz = self.vertices_attributes("xyz")
-        return Box.from_bounding_box(bounding_box(xyz))
-
-    @property
-    def obb(self) -> Box:
-        """Calculate the oriented bounding box of the mesh.
-
-        Returns
-        -------
-        Box
-
-        """
-        xyz = self.vertices_attributes("xyz")
-        return Box.from_bounding_box(oriented_bounding_box(xyz))
 
     # --------------------------------------------------------------------------
     # Vertex geometry

@@ -101,17 +101,18 @@ classes, stay in `compas.geometry`.
 
 ## Geometry
 
-### Measurements are methods
+### Geometric measurement properties
 
-Computed quantities are methods. Structural attributes, and lengths, remain
-properties.
+Read whole-object measurements as properties, for example `polygon.area`,
+`mesh.centroid`, `sphere.volume`, and `curve.length`. Queries that take a
+key or parameter, such as `mesh.face_area(key)` and `surface.normal_at(u, v)`,
+use method calls.
 
 | COMPAS 2 | COMPAS 3 |
 |---|---|
-| `polygon.area`, `polygon.centroid`, `polygon.normal` | `polygon.area()`, `polygon.centroid()`, `polygon.normal()` |
-| `circle.area` | `circle.area()` |
-| `box.area`, `box.volume`, and the same on other shapes and `Polyhedron` | `box.area()`, `box.volume()` |
-| `pointcloud.centroid` | `pointcloud.centroid()` |
+| `mesh.area()`, `mesh.centroid()`, `mesh.normal()`, `mesh.volume()` | `mesh.area`, `mesh.centroid`, `mesh.normal`, `mesh.volume` |
+| `mesh.volume(copy=False, unify_cycles=False)` | `mesh.compute_volume(copy=False, unify_cycles=False)` |
+| `volmesh.centroid()`, `cell_network.centroid()` | `volmesh.centroid`, `cell_network.centroid` |
 | `polyhedron.is_closed()` | `polyhedron.is_closed` |
 | `curve.length()` | `curve.length` |
 | `mesh.aabb()`, `mesh.obb()`, and the same on `Graph` and `VolMesh` | `mesh.aabb`, `mesh.obb` |

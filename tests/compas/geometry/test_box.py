@@ -20,11 +20,11 @@ def test_box_constructor(default_box):
 
 
 def test_box_volume(default_box):
-    assert default_box.volume() == 6.0
+    assert default_box.volume == 6.0
 
 
 def test_box_area(default_box):
-    assert default_box.area() == 22.0
+    assert default_box.area == 22.0
 
 
 def test_box_dimensions(default_box):

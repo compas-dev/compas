@@ -46,7 +46,7 @@ class PlanarRegion(Geometry):
     >>> outer = [[0, 0, 0], [4, 0, 0], [4, 4, 0], [0, 4, 0]]
     >>> hole = [[1, 1, 0], [1, 3, 0], [3, 3, 0], [3, 1, 0]]
     >>> region = PlanarRegion(outer, holes=[hole])
-    >>> region.area()
+    >>> region.area
     12.0
     >>> region.triangulated().number_of_triangles
     8
@@ -120,6 +120,11 @@ class PlanarRegion(Geometry):
         """Independent coordinates of all flattened boundary vertices."""
         return [[float(value) for value in point] for boundary in self.boundaries for point in boundary.points]
 
+    @property
+    def area(self) -> float:
+        """The exterior area minus the areas of the holes."""
+        return self.outer.area - sum(hole.area for hole in self.holes)
+
     # =============================================================================
     # Conversions
     # =============================================================================
@@ -159,12 +164,8 @@ class PlanarRegion(Geometry):
         return self.triangulated().to_mesh()
 
     # =============================================================================
-    # Methods
+    # Bounding boxes
     # =============================================================================
-
-    def area(self) -> float:
-        """Compute the exterior area minus the areas of the holes."""
-        return self.outer.area() - sum(hole.area() for hole in self.holes)
 
     @property
     def aabb(self) -> "Box":

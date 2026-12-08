@@ -58,9 +58,9 @@ class Box(Shape):
     1.0
     >>> box.zsize
     1.0
-    >>> box.volume()
+    >>> box.volume
     1.0
-    >>> box.area()
+    >>> box.area
     6.0
 
     >>> box = Box(1, 2, 3)
@@ -70,9 +70,9 @@ class Box(Shape):
     2.0
     >>> box.zsize
     3.0
-    >>> box.volume()
+    >>> box.volume
     6.0
-    >>> box.area()
+    >>> box.area
     22.0
 
     """
@@ -206,12 +206,14 @@ class Box(Shape):
         """The exact minimum-volume oriented bounding box."""
         return Box(self.xsize, self.ysize, self.zsize, frame=self.frame.copy())
 
+    @property
     def area(self) -> float:
-        """Compute the surface area of the box."""
+        """The surface area of the box."""
         return 2 * self.xsize * self.ysize + 2 * self.ysize * self.zsize + 2 * self.zsize * self.xsize
 
+    @property
     def volume(self) -> float:
-        """Compute the volume of the box."""
+        """The volume of the box."""
         return self.xsize * self.ysize * self.zsize
 
     @property

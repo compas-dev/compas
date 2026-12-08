@@ -39,6 +39,14 @@ def test_pointcloud_data():
     assert pointcloud.__data__ == other.__data__
 
 
+def test_centroid_uses_current_point_coordinates():
+    pointcloud = Pointcloud([[0, 0, 0], [2, 4, 6]])
+    assert pointcloud.centroid == [1, 2, 3]
+
+    pointcloud.points[1].x = 4
+    assert pointcloud.centroid == [2, 2, 3]
+
+
 def test_pointcloud__eq__():
     a = Pointcloud.from_bounds(10, 10, 10, 10)
     points = a.points[:]

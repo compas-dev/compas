@@ -105,8 +105,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Added explicit scene-object cache invalidation for mutations of underlying data.
 * Removed the obsolete IronPython-era vendored mapping ABCs in favor of `collections.abc`.
 * Standardized geometry and datastructure bounding volumes as fresh-computation `aabb` and `obb` properties returning `Box`, and removed the redundant `compute_aabb()` and `compute_obb()` API.
-* Standardized computed `area()`, `volume()`, and `centroid()` quantities as methods across geometry, datastructures, and Brep interfaces.
-* Changed computed polygon normals to `Polygon.normal()`, matching other computed measurement methods while retaining state-like `Frame.normal` and `Plane.normal` properties.
+* Standardized whole-object measurements such as `area`, `volume`, `centroid`, `normal`, and `length` as properties across geometry and datastructures.
+* Moved the configurable mesh volume calculation to `Mesh.compute_volume()`. The `Mesh.volume` property uses the default calculation on a copy.
 * Removed the redundant `Polygon.bounding_box` alias in favor of the canonical `Polygon.aabb` property.
 * Consolidated bounding-box algorithms in `bbox.py`, replaced `_numpy` public names with canonical unsuffixed functions, made numerical imports lazy, and modernized their annotations and documentation.
 * Consolidated best-fit algorithms in `bestfit.py`, removed `_numpy` public names, made numerical imports lazy, switched the canonical plane fit to PCA, and standardized fitted radii as scalar floats.

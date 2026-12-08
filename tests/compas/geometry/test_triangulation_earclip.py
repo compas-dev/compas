@@ -10,9 +10,9 @@ def assert_valid_triangulation(polygon, triangles):
     assert len(triangles) == len(polygon) - 2
     assert all(len(triangle) == 3 for triangle in triangles)
     assert all(0 <= index < len(polygon) for triangle in triangles for index in triangle)
-    assert all(polygon.normal().dot(normal_triangle([polygon[index] for index in triangle])) > 0 for triangle in triangles)
+    assert all(polygon.normal.dot(normal_triangle([polygon[index] for index in triangle])) > 0 for triangle in triangles)
     surface = PolygonalSurface(polygon.points, triangles)
-    assert surface.area() == pytest.approx(polygon.area())
+    assert surface.area == pytest.approx(polygon.area)
 
 
 def test_earclip_polygon_triangle():

@@ -58,7 +58,7 @@ def test_polygonal_surface_validates_vertices_and_faces():
 
 
 def test_polygonal_surface_geometry(quad):
-    assert quad.area() == pytest.approx(1.0)
+    assert quad.area == pytest.approx(1.0)
     assert len(quad.edges) == 4
     assert len(quad.points) == 4
     assert len(quad.lines) == 4
@@ -135,7 +135,7 @@ def test_polygonal_surface_triangulates_concave_faces():
 
     assert len(tessellation.triangles) == 4
     assert all(len(triangle) == 3 for triangle in tessellation.triangles)
-    assert triangulated.area() == pytest.approx(surface.area())
+    assert triangulated.area == pytest.approx(surface.area)
 
 
 def test_polygonal_surface_diagonal_split(quad):

@@ -121,6 +121,11 @@ class Pointcloud(Geometry):
             self._tree = KDTree(self.points)
         return self._tree
 
+    @property
+    def centroid(self) -> list[RealInput]:
+        """The arithmetic mean of the point coordinates as a new list."""
+        return centroid_points(self.points)
+
     # ==========================================================================
     # Constructors
     # ==========================================================================
@@ -244,17 +249,6 @@ class Pointcloud(Geometry):
     # ==========================================================================
     # Methods
     # ==========================================================================
-
-    def centroid(self) -> list[RealInput]:
-        """Compute the centroid of the point cloud.
-
-        Returns
-        -------
-        list[float]
-            The centroid coordinates.
-
-        """
-        return centroid_points(self.points)
 
     @property
     def aabb(self) -> "Box":

@@ -126,12 +126,14 @@ class SphericalSurface(Surface):
             raise ValueError("The radius of a sphere should be larger than or equal to zero.")
         self._radius = float(radius)
 
+    @property
     def area(self) -> float:
-        """Compute the surface area of the sphere."""
+        """The surface area of the sphere."""
         return 4 * pi * self.radius**2
 
+    @property
     def volume(self) -> float:
-        """Compute the volume enclosed by the sphere."""
+        """The volume enclosed by the sphere."""
         return 4.0 / 3.0 * pi * self.radius**3
 
     @property

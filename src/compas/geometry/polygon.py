@@ -73,10 +73,10 @@ class Polygon(Geometry):
     Examples
     --------
     >>> polygon = Polygon([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]])
-    >>> point = polygon.centroid()
+    >>> point = polygon.centroid
     >>> print(point)
     Point(x=0.500, y=0.500, z=0.000)
-    >>> polygon.area()
+    >>> polygon.area
     1.0
 
     """
@@ -183,6 +183,22 @@ class Polygon(Geometry):
         return sum(line.length for line in self.lines)
 
     @property
+    def area(self) -> float:
+        """The polygon surface area."""
+        return area_polygon(self.points)
+
+    @property
+    def centroid(self) -> Point:
+        """The centroid of the polygon surface."""
+        point = centroid_polygon(self.points)
+        return Point(point[0], point[1], point[2])
+
+    @property
+    def normal(self) -> "Vector":
+        """The polygon normal aligned with the point winding."""
+        return self.plane.normal
+
+    @property
     def plane(self) -> Plane:
         """The best-fit plane aligned with the point winding."""
         # by just taking the bestfit plane,
@@ -193,7 +209,7 @@ class Polygon(Geometry):
         # to be entirely correct, the check should be done with one of the polygon ears after earclipping
         # however, this is costly
         # and even then it is only correct if we assume th polygon is plat enough to have a consistent direction
-        normal = normal_triangle([self.centroid()] + self.points[:2])
+        normal = normal_triangle([self.centroid] + self.points[:2])
         plane = Plane.from_points(self.points)
         if plane.normal.dot(normal) < 0:
             plane.normal.flip()
@@ -282,9 +298,9 @@ class Polygon(Geometry):
         True
         >>> len({round(line.length, 6) for line in pentagon.lines}) == 1
         True
-        >>> dot_vectors(pentagon.normal(), [0.0, 0.0, 1.0]) == 1
+        >>> dot_vectors(pentagon.normal, [0.0, 0.0, 1.0]) == 1
         True
-        >>> centertofirst = subtract_vectors(pentagon.points[0], pentagon.centroid())
+        >>> centertofirst = subtract_vectors(pentagon.points[0], pentagon.centroid)
         >>> dot_vectors(centertofirst, [0.0, 1.0, 0.0]) == 1
         True
 
@@ -428,19 +444,6 @@ class Polygon(Geometry):
         from compas.geometry import oriented_bounding_box
 
         return Box.from_bounding_box(oriented_bounding_box(self.points))
-
-    def area(self) -> float:
-        """Compute the polygon surface area."""
-        return area_polygon(self.points)
-
-    def centroid(self) -> Point:
-        """Compute the centroid of the polygon surface."""
-        point = centroid_polygon(self.points)
-        return Point(point[0], point[1], point[2])
-
-    def normal(self) -> "Vector":
-        """Compute the polygon normal aligned with the point winding."""
-        return self.plane.normal
 
     def boolean_union(self, other: "Polygon") -> list["PlanarRegion"]:
         """Compute the boolean union of this polygon and another polygon.

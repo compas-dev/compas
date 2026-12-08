@@ -93,7 +93,7 @@ def box():
 def _hexagon():
     polygon = Polygon.from_sides_and_radius_xy(6, 1)
     vertices = polygon.points
-    vertices.append(polygon.centroid())
+    vertices.append(polygon.centroid)
     faces = [[0, 1, 6], [1, 2, 6], [2, 3, 6], [3, 4, 6], [4, 5, 6], [5, 0, 6]]
     return Mesh.from_vertices_and_faces(vertices, faces)
 
@@ -106,7 +106,7 @@ def hexagon():
 def _hexagongrid():
     polygon = Polygon.from_sides_and_radius_xy(6, 1)
     vertices = polygon.points
-    vertices.append(polygon.centroid())
+    vertices.append(polygon.centroid)
     x, y, z = zip(*vertices)
     xmin = min(x)
     xmax = max(x)
@@ -136,7 +136,7 @@ def hexagongrid():
 def _biohazard():
     polygon = Polygon.from_sides_and_radius_xy(6, 1)
     vertices = polygon.points
-    vertices.append(polygon.centroid())
+    vertices.append(polygon.centroid)
     faces = [[0, 1, 6], [2, 3, 6], [4, 5, 6]]
     return Mesh.from_vertices_and_faces(vertices, faces)
 
@@ -1215,36 +1215,36 @@ def test_is_face_on_boundary():
 
 def test_area():
     mesh = Mesh.from_obj(compas.get("faces.obj"))
-    assert mesh.area() == 100
+    assert mesh.area == 100
 
     mesh = Mesh.from_stl(compas.get("cube_binary.stl"))
-    assert mesh.area() == 6
+    assert mesh.area == 6
 
     mesh = Mesh.from_obj(compas.get("quadmesh.obj"))
-    assert TOL.is_close(mesh.area(), 22.802429316496635)
+    assert TOL.is_close(mesh.area, 22.802429316496635)
 
 
 def test_centroid():
     mesh = Mesh.from_obj(compas.get("faces.obj"))
-    assert mesh.centroid() == [5.0, 5.0, 0.0]
+    assert mesh.centroid == [5.0, 5.0, 0.0]
 
     mesh = Mesh.from_stl(compas.get("cube_binary.stl"))
-    assert mesh.centroid() == [0.0, 0.0, 0.5]
+    assert mesh.centroid == [0.0, 0.0, 0.5]
 
     mesh = Mesh.from_obj(compas.get("quadmesh.obj"))
-    assert TOL.is_allclose(mesh.centroid(), [2.508081952064351, 2.554046390557884, 1.2687133268242006])
+    assert TOL.is_allclose(mesh.centroid, [2.508081952064351, 2.554046390557884, 1.2687133268242006])
 
 
 def test_normal():
     mesh = Mesh.from_obj(compas.get("faces.obj"))
-    assert mesh.normal() == [0.0, 0.0, 1.0]
+    assert mesh.normal == [0.0, 0.0, 1.0]
 
     mesh = Mesh.from_stl(compas.get("cube_binary.stl"))
-    assert mesh.normal() == [0.0, 0.0, 0.0]
+    assert mesh.normal == [0.0, 0.0, 0.0]
 
     mesh = Mesh.from_obj(compas.get("quadmesh.obj"))
     assert TOL.is_allclose(
-        mesh.normal(),
+        mesh.normal,
         [
             -2.380849234996509e-06,
             4.1056122145028854e-05,
@@ -1259,28 +1259,28 @@ def test_volume():
     # Test with a box (3x4x5)
     box = Box.from_width_height_depth(3, 4, 5)
     mesh = box.to_polygonal_surface().to_mesh()
-    volume = mesh.volume()
+    volume = mesh.volume
     expected_volume = 3 * 4 * 5  # 60
     assert TOL.is_close(volume, expected_volume)
 
     # Test with a smaller box (2x2x2)
     box2 = Box.from_width_height_depth(2, 2, 2)
     mesh2 = box2.to_polygonal_surface().to_mesh()
-    volume2 = mesh2.volume()
+    volume2 = mesh2.volume
     expected_volume2 = 2 * 2 * 2  # 8
     assert TOL.is_close(volume2, expected_volume2)
 
     # Test with a tetrahedron from polyhedron
     # Regular tetrahedron with edge length ~1.633 has volume = edge^3 / (6*sqrt(2))
     tet = Mesh.from_polyhedron(4)
-    volume = tet.volume()
+    volume = tet.volume
     # Expected volume for the platonic tetrahedron from polyhedron(4)
     expected_tet_volume = 0.5132002392796675
     assert TOL.is_close(volume, expected_tet_volume)
 
     # Test with a sphere approximation
     sphere_mesh = Sphere(radius=1.0).to_polygonal_surface(nu=32, nv=32).to_mesh()
-    volume = sphere_mesh.volume()
+    volume = sphere_mesh.volume
     assert volume is not None
     expected_sphere_volume = (4.0 / 3.0) * math.pi
     # Allow for ~1% error due to discretization
@@ -1288,7 +1288,7 @@ def test_volume():
 
     # Test with an open mesh (should return None)
     mesh = Mesh.from_obj(compas.get("faces.obj"))
-    volume = mesh.volume()
+    volume = mesh.volume
     assert volume is None
 
     # Test optional parameters
@@ -1296,7 +1296,7 @@ def test_volume():
     mesh3 = box3.to_polygonal_surface().to_mesh()
 
     # Test with copy=False and unify_cycles=False (should still work for well-oriented mesh)
-    volume3 = mesh3.volume(copy=False, unify_cycles=False)
+    volume3 = mesh3.compute_volume(copy=False, unify_cycles=False)
     expected_volume3 = 2 * 3 * 4  # 24
     assert TOL.is_close(volume3, expected_volume3)
 

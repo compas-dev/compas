@@ -134,6 +134,7 @@ class CylindricalSurface(Surface):
             raise ValueError("The radius of a cylinder should be larger than zero.")
         self._radius = float(radius)
 
+    @property
     def area(self) -> float:
         """The lateral area over the surface V domain.
 
@@ -146,12 +147,11 @@ class CylindricalSurface(Surface):
         height = abs(vmax - vmin)
         return 2.0 * pi * self.radius * height
 
+    @property
     def volume(self) -> float:
         """The volume of the capped cylinder over the surface V domain.
 
-        Although the surface itself has no caps, this method reports the
-        volume of the corresponding solid cylinder bounded at the ends of the
-        V domain.
+        The end planes of the V domain bound the corresponding solid cylinder.
 
         """
         vmin, vmax = self.domain_v

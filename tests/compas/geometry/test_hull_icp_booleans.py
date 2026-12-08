@@ -52,7 +52,7 @@ def test_polygon_boolean_default_uses_shapely():
     regions = boolean_intersection_polygon_polygon(a, b)
 
     assert len(regions) == 1
-    assert regions[0].area() == pytest.approx(1.0)
+    assert regions[0].area == pytest.approx(1.0)
 
 
 def test_polygon_boolean_preserves_holes():
@@ -63,7 +63,7 @@ def test_polygon_boolean_preserves_holes():
 
     assert len(regions) == 1
     assert len(regions[0].holes) == 1
-    assert regions[0].area() == pytest.approx(12.0)
+    assert regions[0].area == pytest.approx(12.0)
 
 
 def test_polygon_boolean_preserves_disconnected_components():
@@ -75,7 +75,7 @@ def test_polygon_boolean_preserves_disconnected_components():
 
     assert len(union) == 2
     assert len(symmetric_difference) == 2
-    assert sum(region.area() for region in union) == pytest.approx(2.0)
+    assert sum(region.area for region in union) == pytest.approx(2.0)
 
 
 def test_polygon_boolean_empty_result():
