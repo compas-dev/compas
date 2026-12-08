@@ -24,6 +24,7 @@ from compas.scene import SceneAnnotation
 from compas.scene import SceneItemNotBoundError
 from compas.scene import SceneObject
 from compas.scene import SceneStateField
+from compas.scene import BoxObject
 from compas.scene import ShapeObject
 from compas.scene import SurfaceObject
 from compas.scene import TextAnnotation
@@ -359,6 +360,29 @@ def test_mesh_color_overrides_roundtrip_without_explicit_color_keys(attribute, k
     assert colors[key] == Color.red()
 
 
+@pytest.mark.parametrize("bind", [Scene.bind, lambda scene, item: scene.bind_many([item]), lambda scene, item: scene.attach_item_store({item.guid: item})])
+def test_legacy_box_occurrences_restore_with_vertex_settings(bind):
+    from compas.geometry import Box
+    from compas.geometry import Translation
+
+    scene = Scene()
+    box = Box(1, 2, 3)
+    group = scene.add_group("Assembly")
+    placement = Translation.from_vector([4, 5, 6])
+    first = scene.add_object(ShapeObject(item=box, name="Left", show_fill=False, edge_color=Color.green(), edge_width=3, transformation=placement), parent=group)
+    second = scene.add_object(ShapeObject(item=box, name="Right", show_edges=False))
+    restored = Scene.from_jsonstring(scene.to_jsonstring())
+    bind(restored, box)
+    left, right = restored.object(first.guid), restored.object(second.guid)
+    assert isinstance(left, BoxObject) and isinstance(right, BoxObject)
+    assert left.box is right.box is box
+    assert left.name == "Left" and left.parent.guid == group.guid and left.transformation == placement
+    assert not left.show_fill and left.edge_color == Color.green() and left.edge_width == 3
+    assert not right.show_edges and not left.show_vertices and not right.show_vertices
+    assert "show_vertices" in left.editable_attributes()
+    assert "u_resolution" not in left.editable_attributes() and "v_resolution" not in left.editable_attributes()
+
+
 def test_geometry_specific_sceneobject_state_roundtrips():
     from compas.geometry import Box
     from compas.geometry import Frame
@@ -368,7 +392,7 @@ def test_geometry_specific_sceneobject_state_roundtrips():
     from compas.geometry import Vector
 
     scene = Scene()
-    shapeobject = scene.add(Box(), u_resolution=8, v_resolution=12, show_edges=False)
+    shapeobject = scene.add(Box(), show_edges=False, show_vertices=True, vertex_size=9, vertex_color=Color.red())
     surfaceobject = scene.add(PlanarSurface(), u_resolution=5, v_resolution=7, show_boundary=False, show_isocurves=True, isocurve_color=Color.green())
     frameobject = scene.add(Frame.worldXY(), axis_length=2.0, axis_width=3, show_origin=True)
     planeobject = scene.add(Plane.worldXY(), base_size=3.0, boundary_width=2, normal_width=4)
@@ -381,9 +405,9 @@ def test_geometry_specific_sceneobject_state_roundtrips():
     restored_frame = restored.object(frameobject.guid)
     restored_plane = restored.object(planeobject.guid)
     restored_vector = restored.object(vectorobject.guid)
-    assert isinstance(restored_shape, ShapeObject)
-    assert (restored_shape.u_resolution, restored_shape.v_resolution) == (8, 12)
+    assert isinstance(restored_shape, BoxObject)
     assert restored_shape.show_fill and not restored_shape.show_edges
+    assert restored_shape.show_vertices and restored_shape.vertex_size == 9 and restored_shape.vertex_color == Color.red()
     assert isinstance(restored_surface, SurfaceObject)
     assert (restored_surface.u_resolution, restored_surface.v_resolution) == (5, 7)
     assert not restored_surface.show_boundary and restored_surface.show_isocurves

@@ -31,6 +31,7 @@ Multiple scene objects can be created for the same COMPAS data object, each with
 Core provides stable semantic scene-object types for data whose visualisation
 needs additional backend-neutral settings:
 
+- `BoxObject` adds optional corner markers with `show_vertices`, `vertex_size`, and `vertex_color` alongside the box fill and edge controls.
 - `BrepObject` keeps the original BRep bound to the scene. It displays trimmed faces by default and stores independent opt-in edge and vertex display settings. These channels refer to the BRep's topology.
 - `ShapeObject` and `SurfaceObject` store the `u_resolution` and `v_resolution` discretization
   counts used to display analytic shapes and parametric surfaces. These counts

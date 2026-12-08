@@ -37,6 +37,7 @@ from compas.geometry import Torus
 from compas.geometry import Translation
 from compas.geometry import Vector
 from compas.scene import ArcObject
+from compas.scene import BoxObject
 from compas.scene import BrepObject
 from compas.scene import CircleObject
 from compas.scene import CurveObject
@@ -96,8 +97,8 @@ def test_scene_add_returns_a_stable_semantic_type():
 
     sceneobject = scene.add(box)
 
-    assert type(sceneobject) is ShapeObject
-    assert get_sceneobject_cls(box) is ShapeObject
+    assert type(sceneobject) is BoxObject
+    assert get_sceneobject_cls(box) is BoxObject
     assert sceneobject.item is box
 
 
@@ -116,7 +117,7 @@ def test_scene_add_returns_a_stable_semantic_type():
         (Polygon([[0, 0, 0], [1, 0, 0], [0, 1, 0]]), PolygonObject),
         (Box(1).to_polygonal_surface(), PolygonalSurfaceObject),
         (Polyline([[0, 0, 0], [1, 0, 0]]), PolylineObject),
-        (Box(), ShapeObject),
+        (Box(), BoxObject),
         (Brep(), BrepObject),
         (PlanarSurface(), SurfaceObject),
         (Frame.worldXY(), FrameObject),
@@ -519,7 +520,7 @@ def test_missing_scene_operation_names_context_type_and_operation(operation_regi
     scene = Scene(context="Missing")
     sceneobject = scene.add(Box())
 
-    with pytest.raises(SceneOperationNotRegisteredError, match="draw.*ShapeObject.*Missing"):
+    with pytest.raises(SceneOperationNotRegisteredError, match="draw.*BoxObject.*Missing"):
         sceneobject.draw()
 
 

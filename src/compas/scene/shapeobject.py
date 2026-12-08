@@ -19,6 +19,13 @@ from .descriptors.color import ColorAttribute
 from .geometryobject import GeometryObject
 from .sceneobject import SceneStateField
 
+_SHAPE_DISPLAY_FIELDS = (
+    SceneStateField("show_fill", bool, default=True, required=False, editable=True),
+    SceneStateField("show_edges", bool, default=True, required=False, editable=True),
+    SceneStateField("edge_color", (Color, type(None)), default=None, required=False, editable=True),
+    SceneStateField("edge_width", (int, float), default=1.0, required=False, editable=True),
+)
+
 
 def _validate_resolution(value: object, name: str, minimum: int) -> int:
     """Validate the discretization interval count.
@@ -132,10 +139,7 @@ class ShapeObject(GeometryObject):
 
     __scene_state_namespace__ = "compas.scene.ShapeObject"
     __scene_state_fields__ = (
-        SceneStateField("show_fill", bool, default=True, required=False, editable=True),
-        SceneStateField("show_edges", bool, default=True, required=False, editable=True),
-        SceneStateField("edge_color", (Color, type(None)), default=None, required=False, editable=True),
-        SceneStateField("edge_width", (int, float), default=1.0, required=False, editable=True),
+        *_SHAPE_DISPLAY_FIELDS,
         SceneStateField("u_resolution", int, default=16, required=False, editable=True, update=_update_u_resolution),
         SceneStateField("v_resolution", int, default=16, required=False, editable=True, update=_update_v_resolution),
     )

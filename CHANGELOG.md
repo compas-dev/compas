@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* Added stable `BoxObject` scene settings with optional corner markers, size, and color.
+
 * Added stable Scene bindings and display settings for `PlanarRegion`, `Polyhedron`, and `Pointcloud`.
 
 * Allow a Core scene to use an externally owned item store shared by reference.

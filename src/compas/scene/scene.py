@@ -18,6 +18,7 @@ import compas.geometry  # noqa: F401
 from compas.colors import Color
 from compas.data import Data
 from compas.datastructures import Tree
+from compas.geometry import Box
 
 from ._migration import _LEGACY_VERSIONS
 from ._migration import _SCENE_SCHEMA_VERSION
@@ -27,6 +28,7 @@ from ._scenenode import SceneNode
 from .annotations import ArrowAnnotation
 from .annotations import DistanceDimension
 from .annotations import TextAnnotation
+from .boxobject import BoxObject
 from .context import detect_current_context
 from .context import get_scene_operation
 from .context import get_sceneobject_cls
@@ -36,6 +38,7 @@ from .sceneannotation import DimensionStyle
 from .sceneannotation import DistanceDimensionLayout
 from .sceneannotation import SceneAnnotation
 from .sceneobject import SceneObject
+from .shapeobject import ShapeObject
 
 if TYPE_CHECKING:
     from compas.files import GLTFDocument
@@ -228,6 +231,7 @@ class Scene(Data):
         self._items: dict[UUID, Data] = {}
         self._owns_items = True
         self._objects: dict[UUID, SceneObject] = _objects or {}
+        self._legacy_shape_guids = {guid for guid, obj in self._objects.items() if type(obj) is ShapeObject}
         self._annotations: list[SceneAnnotation] = list(_annotations or [])
         self._annotation_index: dict[UUID, SceneAnnotation] = {}
         self._nodes: dict[UUID, SceneNode] = {}
@@ -333,6 +337,7 @@ class Scene(Data):
 
         Existing items are reused by identity and merged into the supplied dictionary.
         Existing references may resolve to items already present in that dictionary.
+        This specialises saved box occurrences that used the generic shape type.
         The scene shares the dictionary and leaves item removal to its owner.
 
         Parameters
@@ -381,6 +386,7 @@ class Scene(Data):
                 self._validate_annotation_binding(entry, item)
             item_store.update(self._items)
             self._items = item_store
+            self._restore_box_occurrences(item_store)
             for entry, item in entries:
                 self._normalize_annotation_presentation(entry, item)
         self._owns_items = False
@@ -391,7 +397,8 @@ class Scene(Data):
 
         Spatial objects and annotation entries resolve items through the same
         GUID-indexed runtime store. Annotation entries additionally verify that
-        the item is supported and that any durable style matches its type.
+        the item is supported and that any durable style matches its type. Binding
+        a saved generic box occurrence specialises it while retaining its GUID.
 
         Parameters
         ----------
@@ -421,6 +428,7 @@ class Scene(Data):
         for entry in entries:
             self._validate_annotation_binding(entry, item)
         self._items[item.guid] = item
+        self._restore_box_occurrences({item.guid: item})
         for entry in entries:
             self._normalize_annotation_presentation(entry, item)
 
@@ -428,8 +436,7 @@ class Scene(Data):
         """Bind multiple independently loaded items atomically.
 
         Validation covers both spatial-object and annotation-entry references.
-        No binding or default-style normalization is applied unless every item
-        is valid.
+        Bindings and presentation updates are applied after all items are validated.
 
         Parameters
         ----------
@@ -464,8 +471,44 @@ class Scene(Data):
                     annotation_items.append((entry, item))
             staged[item.guid] = item
         self._items.update(staged)
+        self._restore_box_occurrences(staged)
         for entry, item in annotation_items:
             self._normalize_annotation_presentation(entry, item)
+
+    def _restore_box_occurrences(self, items: Mapping[UUID, Data]) -> None:
+        """Specialise legacy box occurrences when their saved references are bound.
+
+        Parameters
+        ----------
+        items
+            Data items made available by this binding operation.
+
+        Examples
+        --------
+        >>> scene = Scene()
+        >>> box = Box()
+        >>> previous = scene.add_object(ShapeObject(item=box))
+        >>> restored = Scene.from_jsonstring(scene.to_jsonstring())
+        >>> restored.bind(box)
+        >>> isinstance(restored.object(previous.guid), BoxObject)
+        True
+
+        """
+        for guid in tuple(self._legacy_shape_guids):
+            previous = self._objects.get(guid)
+            if not isinstance(previous, ShapeObject):
+                self._legacy_shape_guids.remove(guid)
+                continue
+            item = items.get(previous.item_guid) if previous.item_guid is not None else None
+            if item is None:
+                continue
+            if isinstance(item, Box):
+                occurrence = BoxObject._from_shape(previous)
+                occurrence._scene = self
+                self._objects[guid] = occurrence
+                previous._scene = None
+                previous._item = item
+            self._legacy_shape_guids.remove(guid)
 
     def item(self, guid: UUID, *, object_guid: Union[UUID, None] = None) -> Data:
         """Return a bound item or raise a precise unresolved-reference error."""

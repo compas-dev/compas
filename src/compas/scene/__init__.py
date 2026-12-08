@@ -18,6 +18,7 @@ from .sceneobject import SceneStateField
 from .meshobject import MeshObject
 from .graphobject import GraphObject
 from .geometryobject import GeometryObject
+from .boxobject import BoxObject
 from .brepobject import BrepObject
 from .shapeobject import ShapeObject
 from .surfaceobject import SurfaceObject
@@ -63,6 +64,7 @@ from ._migration import migrate_scene
 
 from compas.plugins import plugin
 from compas.geometry import Geometry
+from compas.geometry import Box
 from compas.geometry import Brep
 from compas.geometry import Shape
 from compas.geometry import Surface
@@ -96,6 +98,7 @@ def register_scene_objects_base() -> None:
     register_sceneobject_type(Geometry, GeometryObject)
     register_sceneobject_type(Brep, BrepObject)
     register_sceneobject_type(Shape, ShapeObject)
+    register_sceneobject_type(Box, BoxObject)
     register_sceneobject_type(Surface, SurfaceObject)
     register_sceneobject_type(Frame, FrameObject)
     register_sceneobject_type(Plane, PlaneObject)
@@ -133,6 +136,7 @@ __all__ = [
     "MeshObject",
     "GraphObject",
     "GeometryObject",
+    "BoxObject",
     "BrepObject",
     "ShapeObject",
     "SurfaceObject",
