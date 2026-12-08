@@ -1,59 +1,35 @@
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-
-try:
-    from typing import Type  # noqa: F401
-except ImportError:
-    pass
-
 import json
-import platform
+from functools import cache
+from importlib import import_module
+from typing import Any
+from typing import Union
 
-from .data import Data  # noqa: F401
+import numpy as np
+
+from .data import Data
 from .exceptions import DecoderError
 
-IDictionary = None
-numpy_support = False
-dotnet_support = False
 
-# We don't do this from `compas.IPY` to avoid circular imports
-if "ironpython" == platform.python_implementation().lower():
-    dotnet_support = True
-
-    try:
-        import System  # type: ignore
-        from System.Collections.Generic import IDictionary  # type: ignore
-    except:  # noqa: E722
-        pass
-
-try:
-    import numpy as np
-
-    try:
-        np_float = np.float_
-    except AttributeError:
-        np_float = np.float64
-
-    numpy_support = True
-except (ImportError, SyntaxError):
-    numpy_support = False
+@cache
+def _cls_from_dtype(dtype: str) -> type[Data]:
+    module_name, class_name = dtype.split("/", maxsplit=1)
+    return getattr(import_module(module_name), class_name)
 
 
-def cls_from_dtype(dtype, inheritance=None):  # type: (...) -> Type[Data]
+def cls_from_dtype(dtype: str, inheritance: Union[list[str], None] = None) -> type[Data]:
     """Get the class object corresponding to a COMPAS data type specification.
 
     Parameters
     ----------
-    dtype : str
+    dtype
         The data type of the COMPAS object in the following format:
         '{}/{}'.format(o.__class__.__module__, o.__class__.__name__).
-    inheritance : list[str], optional
+    inheritance
         The inheritance chain of this class, a list of superclasses that can be used if given dtype is not found.
 
     Returns
     -------
-    :class:`compas.data.Data`
+    Data
 
     Raises
     ------
@@ -66,22 +42,14 @@ def cls_from_dtype(dtype, inheritance=None):  # type: (...) -> Type[Data]
 
     """
 
-    if inheritance is None:
-        full_inheritance = [dtype]
-    else:
-        full_inheritance = [dtype] + inheritance
-
-    for dtype in full_inheritance:
-        mod_name, attr_name = dtype.split("/")
+    candidates = [dtype, *(inheritance or [])]
+    for candidate in candidates:
         try:
-            module = __import__(mod_name, fromlist=[attr_name])
-            return getattr(module, attr_name)
-        except ImportError:
-            continue
-        except AttributeError:
+            return _cls_from_dtype(candidate)
+        except (ImportError, AttributeError, ValueError):
             continue
 
-    raise ValueError("No class found in inheritance chain: {}".format(full_inheritance))
+    raise ValueError(f"No class found for COMPAS dtype candidates: {candidates!r}")
 
 
 class DataEncoder(json.JSONEncoder):
@@ -91,7 +59,7 @@ class DataEncoder(json.JSONEncoder):
 
     * Numpy objects to their Python equivalents;
     * iterables to lists; and
-    * :class:`compas.data.Data` objects,
+    * `compas.data.Data` objects,
       such as geometric primitives and shapes, data structures, robots, ...,
       to a dict with the following structure: ``{'dtype': o.__dtype__, 'data': o.__data__}``
 
@@ -120,72 +88,54 @@ class DataEncoder(json.JSONEncoder):
 
     """
 
-    minimal = False
+    def __init__(self, *args: Any, minimal: bool = False, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.minimal = minimal
 
-    def default(self, o):
+    def default(self, o: Any) -> Any:
         """Return an object in serialized form.
 
         Parameters
         ----------
-        o : object
+        o
             The object to serialize.
 
         Returns
         -------
-        str
+        object
             The serialized object.
 
         """
         from compas.datastructures.attributes import AttributeView
 
         if hasattr(o, "__jsondump__"):
-            return o.__jsondump__(minimal=DataEncoder.minimal)
+            return o.__jsondump__(minimal=self.minimal)
 
         if hasattr(o, "__next__"):
             return list(o)
 
-        if numpy_support:
-            if isinstance(o, np.ndarray):
-                return o.tolist()
-            if isinstance(
-                o,
-                (
-                    np.int_,
-                    np.intc,
-                    np.intp,
-                    np.int8,
-                    np.int16,
-                    np.int32,
-                    np.int64,
-                    np.uint8,
-                    np.uint16,
-                    np.uint32,
-                    np.uint64,
-                ),  # type: ignore
-            ):
-                return int(o)
-            if isinstance(o, (np_float, np.float16, np.float32, np.float64)):  # type: ignore
-                return float(o)
-            if isinstance(o, np.bool_):
-                return bool(o)
-            if isinstance(o, np.void):
-                return None
-
-        if dotnet_support:
-            if isinstance(o, (System.Decimal, System.Double, System.Single)):
-                return float(o)
+        if isinstance(o, np.ndarray):
+            return o.tolist()
+        if isinstance(o, np.integer):
+            return int(o)
+        if isinstance(o, np.floating):
+            return float(o)
+        if isinstance(o, np.bool_):
+            return bool(o)
+        if isinstance(o, np.void):
+            return None
 
         if isinstance(o, AttributeView):
             return dict(o)
 
-        return super(DataEncoder, self).default(o)
+        return super().default(o)
 
 
 class DataDecoder(json.JSONDecoder):
     """Data decoder for custom JSON serialization with support for COMPAS data structures and geometric primitives.
 
     The decoder hooks into the JSON deserialisation process
-    to reconstruct :class:`compas.data.Data` objects,
+    to reconstruct `compas.data.Data` objects,
     such as geometric primitives and shapes, data structures, robots, ...,
     from the serialized data when possible.
 
@@ -216,15 +166,16 @@ class DataDecoder(json.JSONDecoder):
 
     """
 
-    def __init__(self, *args, **kwargs):
-        super(DataDecoder, self).__init__(object_hook=self.object_hook, *args, **kwargs)
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(object_hook=self.object_hook, *args, **kwargs)
 
-    def object_hook(self, o):
+    def object_hook(self, o: dict[Any, Any]) -> Any:
         """Reconstruct a deserialized object.
 
         Parameters
         ----------
-        o : object
+        o
+            The decoded JSON object.
 
         Returns
         -------
@@ -237,28 +188,12 @@ class DataDecoder(json.JSONDecoder):
 
         try:
             cls = cls_from_dtype(o["dtype"], o.get("inheritance", None))
-
-        except ValueError:
-            raise DecoderError(
-                "The data type of the object should be in the following format: '{}/{}'".format(
-                    o.__class__.__module__,
-                    o.__class__.__name__,
-                )
-            )
-
-        except ImportError:
-            raise DecoderError("The module of the data type can't be found: {}.".format(o["dtype"]))
-
-        except AttributeError:
-            raise DecoderError("The data type can't be found in the specified module: {}.".format(o["dtype"]))
+        except ValueError as error:
+            raise DecoderError(str(error)) from error
 
         data = o["data"]
         guid = o.get("guid")
         name = o.get("name")
-
-        # Kick-off __from_data__ from a rebuilt Python dictionary instead of the C# data type
-        if IDictionary and isinstance(o, IDictionary[str, object]):
-            data = {key: data[key] for key in data.Keys}
 
         obj = cls.__jsonload__(data, guid=guid, name=name)
 

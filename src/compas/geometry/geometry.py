@@ -1,135 +1,126 @@
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
+from typing import TYPE_CHECKING
+from typing import Union
 
-try:
-    from typing import TypeVar  # noqa: F401
-except ImportError:
-    pass
-else:
-    G = TypeVar("G", bound="Geometry")
+from typing_extensions import Self
 
 from compas.data import Data
+from compas.typing import PointLike
+from compas.typing import VectorLike
+
+if TYPE_CHECKING:
+    from compas.geometry import Box
+    from compas.geometry import Transformation
 
 
 class Geometry(Data):
     """Base class for all geometric objects."""
 
-    def __init__(self, name=None):
-        super(Geometry, self).__init__(name=name)
-        self._aabb = None
-        self._obb = None
+    # ==========================================================================
+    # Dunder methods
+    # ==========================================================================
 
-    def __eq__(self, other):
+    def __init__(self, name: Union[str, None] = None) -> None:
+        super().__init__(name=name)
+
+    def __eq__(self, other: object) -> bool:
         raise NotImplementedError
 
-    def __ne__(self, other):
-        # this is not obvious to ironpython
+    def __ne__(self, other: object) -> bool:
         return not self.__eq__(other)
 
-    @property
-    def aabb(self):
-        if self._aabb is None:
-            self._aabb = self.compute_aabb()
-        return self._aabb
+    # ==========================================================================
+    # Methods
+    # ==========================================================================
 
     @property
-    def obb(self):
-        if self._obb is None:
-            self._obb = self.compute_obb()
-        return self._obb
-
-    def compute_aabb(self):
-        """Compute the axis-aligned bounding box of the geometry.
+    def aabb(self) -> "Box":
+        """The axis-aligned bounding box of the geometry.
 
         Returns
         -------
-        :class:`compas.geometry.Box`
+        Box
 
         """
         raise NotImplementedError
 
-    def compute_obb(self):
-        """Compute the oriented bounding box of the geometry.
+    @property
+    def obb(self) -> "Box":
+        """The oriented bounding box of the geometry.
 
         Returns
         -------
-        :class:`compas.geometry.Box`
+        Box
 
         """
         raise NotImplementedError
 
-    def transform(self, transformation):
+    # ==========================================================================
+    # Transformations
+    # ==========================================================================
+
+    def transform(self, transformation: "Transformation") -> None:
         """Transform the geometry.
 
         Parameters
         ----------
-        transformation : :class:`compas.geometry.Transformation`
+        transformation
             The transformation used to transform the geometry.
-
-        Returns
-        -------
-        None
 
         See Also
         --------
-        transformed
-        translate
-        rotate
-        scale
+        [`Geometry.transformed`][compas.geometry.Geometry.transformed]
+        [`Geometry.translate`][compas.geometry.Geometry.translate]
+        [`Geometry.rotate`][compas.geometry.Geometry.rotate]
+        [`Geometry.scale`][compas.geometry.Geometry.scale]
 
         """
         raise NotImplementedError
 
-    def transformed(self, transformation):  # type: (...) -> G
+    def transformed(self, transformation: "Transformation") -> Self:
         """Returns a transformed copy of this geometry.
 
         Parameters
         ----------
-        transformation : :class:`compas.geometry.Transformation`
+        transformation
             The transformation used to transform the geometry.
 
         Returns
         -------
-        :class:`Geometry`
+        Self
             The transformed geometry.
 
         See Also
         --------
-        transform
-        translated
-        rotated
-        scaled
+        [`Geometry.transform`][compas.geometry.Geometry.transform]
+        [`Geometry.translated`][compas.geometry.Geometry.translated]
+        [`Geometry.rotated`][compas.geometry.Geometry.rotated]
+        [`Geometry.scaled`][compas.geometry.Geometry.scaled]
 
         """
-        geometry = self.copy()  # type: Geometry
+        geometry = self.copy()
         geometry.transform(transformation)
-        return geometry  # type: ignore
+        return geometry
 
-    def scale(self, x, y=None, z=None):
+    def scale(self, x: float, y: Union[float, None] = None, z: Union[float, None] = None) -> None:
         """Scale the geometry.
 
         Parameters
         ----------
-        x : float
+        x
             The scaling factor in the x-direction.
-        y : float, optional
+        y
             The scaling factor in the y-direction.
-            Defaults to ``x``.
-        z : float, optional
+            Defaults to `x`.
+        z
             The scaling factor in the z-direction.
-            Defaults to ``x``.
-
-        Returns
-        -------
-        None
+            Defaults to `x`.
 
         See Also
         --------
-        scaled
-        translate
-        rotate
-        transform
+        [`Geometry.scaled`][compas.geometry.Geometry.scaled]
+        [`Geometry.translate`][compas.geometry.Geometry.translate]
+        [`Geometry.rotate`][compas.geometry.Geometry.rotate]
+        [`Geometry.transform`][compas.geometry.Geometry.transform]
 
         """
         from compas.geometry import Scale
@@ -142,110 +133,102 @@ class Geometry(Data):
 
         self.transform(Scale.from_factors([x, y, z]))
 
-    def scaled(self, x, y=None, z=None):  # type: (...) -> G
+    def scaled(self, x: float, y: Union[float, None] = None, z: Union[float, None] = None) -> Self:
         """Returns a scaled copy of this geometry.
 
         Parameters
         ----------
-        x : float
+        x
             The scaling factor in the x-direction.
-        y : float, optional
+        y
             The scaling factor in the y-direction.
-            Defaults to ``x``.
-        z : float, optional
+            Defaults to `x`.
+        z
             The scaling factor in the z-direction.
-            Defaults to ``x``.
+            Defaults to `x`.
 
         Returns
         -------
-        :class:`Geometry`
+        Self
             The scaled geometry.
 
         See Also
         --------
-        scale
-        translated
-        rotated
-        transformed
+        [`Geometry.scale`][compas.geometry.Geometry.scale]
+        [`Geometry.translated`][compas.geometry.Geometry.translated]
+        [`Geometry.rotated`][compas.geometry.Geometry.rotated]
+        [`Geometry.transformed`][compas.geometry.Geometry.transformed]
 
         """
-        geometry = self.copy()  # type: Geometry
+        geometry = self.copy()
         geometry.scale(x=x, y=y, z=z)
-        return geometry  # type: ignore
+        return geometry
 
-    def translate(self, vector):
+    def translate(self, vector: VectorLike) -> None:
         """Translate the geometry.
 
         Parameters
         ----------
-        vector : :class:`compas.geometry.Vector`
+        vector
             The vector used to translate the geometry.
-
-        Returns
-        -------
-        None
 
         See Also
         --------
-        translated
-        rotate
-        scale
-        transform
+        [`Geometry.translated`][compas.geometry.Geometry.translated]
+        [`Geometry.rotate`][compas.geometry.Geometry.rotate]
+        [`Geometry.scale`][compas.geometry.Geometry.scale]
+        [`Geometry.transform`][compas.geometry.Geometry.transform]
 
         """
         from compas.geometry import Translation
 
         self.transform(Translation.from_vector(vector))
 
-    def translated(self, vector):  # type: (...) -> G
+    def translated(self, vector: VectorLike) -> Self:
         """Returns a translated copy of this geometry.
 
         Parameters
         ----------
-        vector : :class:`compas.geometry.Vector`
+        vector
             The vector used to translate the geometry.
 
         Returns
         -------
-        :class:`Geometry`
+        Self
             The translated geometry.
 
         See Also
         --------
-        translate
-        rotated
-        scaled
-        transformed
+        [`Geometry.translate`][compas.geometry.Geometry.translate]
+        [`Geometry.rotated`][compas.geometry.Geometry.rotated]
+        [`Geometry.scaled`][compas.geometry.Geometry.scaled]
+        [`Geometry.transformed`][compas.geometry.Geometry.transformed]
 
         """
-        geometry = self.copy()  # type: Geometry
+        geometry = self.copy()
         geometry.translate(vector)
-        return geometry  # type: ignore
+        return geometry
 
-    def rotate(self, angle, axis=None, point=None):
+    def rotate(self, angle: float, axis: Union[VectorLike, None] = None, point: Union[PointLike, None] = None) -> None:
         """Rotate the geometry.
 
         Parameters
         ----------
-        angle : float
+        angle
             The angle of rotation in radians.
-        axis : :class:`compas.geometry.Vector`, optional
+        axis
             The axis of rotation.
             Defaults to the z-axis.
-        point : :class:`compas.geometry.Point`, optional
+        point
             The base point of the rotation axis.
             Defaults to the origin.
 
-        Returns
-        -------
-        None
-
         See Also
         --------
-        rotated
-        translate
-        scale
-        transform
+        [`Geometry.rotated`][compas.geometry.Geometry.rotated]
+        [`Geometry.translate`][compas.geometry.Geometry.translate]
+        [`Geometry.scale`][compas.geometry.Geometry.scale]
+        [`Geometry.transform`][compas.geometry.Geometry.transform]
 
         """
         from compas.geometry import Rotation
@@ -255,33 +238,33 @@ class Geometry(Data):
 
         self.transform(Rotation.from_axis_and_angle(axis, angle, point))
 
-    def rotated(self, angle, axis=None, point=None):  # type: (...) -> G
+    def rotated(self, angle: float, axis: Union[VectorLike, None] = None, point: Union[PointLike, None] = None) -> Self:
         """Returns a rotated copy of this geometry.
 
         Parameters
         ----------
-        angle : float
+        angle
             The angle of rotation in radians.
-        axis : :class:`compas.geometry.Vector`, optional
+        axis
             The axis of rotation.
             Defaults to the z-axis.
-        point : :class:`compas.geometry.Point`, optional
+        point
             The base point of the rotation axis.
             Defaults to the origin.
 
         Returns
         -------
-        :class:`Geometry`
+        Self
             The rotated geometry.
 
         See Also
         --------
-        rotate
-        translated
-        scaled
-        transformed
+        [`Geometry.rotate`][compas.geometry.Geometry.rotate]
+        [`Geometry.translated`][compas.geometry.Geometry.translated]
+        [`Geometry.scaled`][compas.geometry.Geometry.scaled]
+        [`Geometry.transformed`][compas.geometry.Geometry.transformed]
 
         """
-        geometry = self.copy()  # type: Geometry
+        geometry = self.copy()
         geometry.rotate(angle=angle, axis=axis, point=point)
-        return geometry  # type: ignore
+        return geometry

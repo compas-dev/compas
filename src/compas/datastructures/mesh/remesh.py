@@ -1,63 +1,71 @@
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
+from collections.abc import Callable
+from collections.abc import Collection
+from typing import TYPE_CHECKING
+from typing import Any
+from typing import Union
 
 from .operations.collapse import trimesh_collapse_edge
 from .operations.split import trimesh_split_edge
 from .operations.swap import trimesh_swap_edge
 from .smoothing import mesh_smooth_area
+from .types import Vertex
+
+if TYPE_CHECKING:
+    from .mesh import Mesh
+
+RemeshCallback = Callable[["Mesh", int, Any], None]
 
 
 def trimesh_remesh(
-    mesh,
-    target,
-    kmax=100,
-    tol=0.1,
-    divergence=0.01,
-    verbose=False,
-    allow_boundary_split=False,
-    allow_boundary_swap=False,
-    allow_boundary_collapse=False,
-    smooth=True,
-    fixed=None,
-    callback=None,
-    callback_args=None,
-):
+    mesh: "Mesh",
+    target: float,
+    kmax: int = 100,
+    tol: float = 0.1,
+    divergence: float = 0.01,
+    verbose: bool = False,
+    allow_boundary_split: bool = False,
+    allow_boundary_swap: bool = False,
+    allow_boundary_collapse: bool = False,
+    smooth: bool = True,
+    fixed: Union[Collection[Vertex], None] = None,
+    callback: Union[RemeshCallback, None] = None,
+    callback_args: Any = None,
+) -> None:
     """Remesh until all edges have a specified target length.
 
     Parameters
     ----------
-    mesh : :class:`compas.datastructures.Mesh`
+    mesh
         A triangle mesh.
-    target : float
+    target
         The target length for the mesh edges.
-    kmax : int, optional
+    kmax
         The number of iterations.
-    tol : float, optional
+    tol
         Length deviation tolerance.
-    divergence : float, optional
-        ??
-    verbose : bool, optional
+    divergence
+        The relative change in vertex count below which remeshing stops.
+    verbose
         Print feedback messages.
-    allow_boundary_split : bool, optional
+    allow_boundary_split
         Allow boundary edges to be split.
-    allow_boundary_swap : bool, optional
+    allow_boundary_swap
         Allow boundary edges or edges connected to the boundary to be swapped.
-    allow_boundary_collapse : bool, optional
+    allow_boundary_collapse
         Allow boundary edges or edges connected to the boundary to be collapsed.
-    smooth : bool, optional
+    smooth
         Apply smoothing at every iteration.
-    fixed : list[int], optional
+    fixed
         A list of vertices that have to stay fixed.
-    callback : callable, optional
+    callback
         A user-defined function that is called after every iteration.
-    callback_args : list[Any], optional
-        A list of additional parameters to be passed to the callback function.
+    callback_args
+        Additional parameters to pass to the callback function.
 
-    Returns
-    -------
-    None
-        The mesh is modified in place.
+    Raises
+    ------
+    ValueError
+        If the target length is not positive or the mesh has no edges.
 
     Notes
     -----
@@ -66,22 +74,24 @@ def trimesh_remesh(
     Topological changes are made such that vertex valencies are well-balanced
     and close to six. This involves three operations:
 
-        * split edges that are longer than a maximum length,
-        * collapse edges that are shorter than a minimum length,
-        * swap edges if this improves the valency error.
+    - split edges that are longer than a maximum length,
+    - collapse edges that are shorter than a minimum length,
+    - swap edges if this improves the valency error.
 
     The minimum and maximum lengths are calculated based on a desired target
     length.
 
-    For more info, see [1]_.
-
     References
     ----------
-    .. [1] Botsch, M. & Kobbelt, L., 2004. *A remeshing approach to multiresolution modeling*.
-           Proceedings of the 2004 Eurographics/ACM SIGGRAPH symposium on Geometry processing - SGP '04, p.185.
-           Available at: http://portal.acm.org/citation.cfm?doid=1057432.1057457.
+    - Botsch, M. & Kobbelt, L., 2004. [*A remeshing approach to
+      multiresolution modeling*](https://doi.org/10.1145/1057432.1057457).
 
     """
+    if target <= 0:
+        raise ValueError("The target length should be greater than zero.")
+    if kmax <= 0:
+        return
+
     if verbose:
         print(target)
 
@@ -89,18 +99,21 @@ def trimesh_remesh(
     lmax = (1 + tol) * (4.0 / 3.0) * target
 
     edge_lengths = [mesh.edge_length(edge) for edge in mesh.edges()]
+    if not edge_lengths:
+        raise ValueError("The mesh should contain at least one edge.")
     target_start = max(edge_lengths) / 2.0
 
     fac = target_start / target
 
     boundary = set(mesh.vertices_on_boundary())
 
-    fixed = fixed or []
-    fixed = set(fixed)
+    fixed = set() if fixed is None else set(fixed)
 
     count = 0
 
     kmax_start = kmax / 2.0
+    # This is the baseline for the first convergence check at iteration 10.
+    num_vertices_1 = mesh.number_of_vertices()
 
     for k in range(kmax):
         if k <= kmax_start:
@@ -133,7 +146,7 @@ def trimesh_remesh(
                     continue
 
                 if verbose:
-                    print("split edge: {0} - {1}".format(u, v))
+                    print(f"split edge: {u} - {v}")
 
                 trimesh_split_edge(mesh, (u, v), allow_boundary=allow_boundary_split)
 
@@ -153,7 +166,7 @@ def trimesh_remesh(
                 if mesh.edge_length((u, v)) >= lmin - dlmin:
                     continue
                 if verbose:
-                    print("collapse edge: {0} - {1}".format(u, v))
+                    print(f"collapse edge: {u} - {v}")
 
                 trimesh_collapse_edge(mesh, (u, v), allow_boundary=allow_boundary_collapse, fixed=fixed)
 
@@ -206,7 +219,7 @@ def trimesh_remesh(
                     continue
 
                 if verbose:
-                    print("swap edge: {0} - {1}".format(u, v))
+                    print(f"swap edge: {u} - {v}")
 
                 trimesh_swap_edge(mesh, (u, v), allow_boundary=allow_boundary_swap)
 

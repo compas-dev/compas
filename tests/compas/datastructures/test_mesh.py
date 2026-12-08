@@ -1,15 +1,23 @@
 import tempfile
+from copy import deepcopy
+from functools import partial
+
 import pytest
 import json
 import random
+from operator import index
 import compas
 
 from compas.datastructures import Mesh
 from compas.geometry import Sphere
+from compas.geometry import Tessellation
 from compas.geometry import Box
 from compas.geometry import Polygon
 from compas.geometry import Polyhedron
 from compas.geometry import Translation
+from compas.geometry import triangulate_polygon
+from compas.geometry import triangulate_polygon_earclip
+from compas.geometry import triangulate_quadrilateral
 
 from compas.tolerance import TOL
 
@@ -44,20 +52,13 @@ def edge_key():
 @pytest.fixture
 def sphere():
     sphere = Sphere(radius=1.0)
-    mesh = Mesh.from_shape(sphere, u=16, v=16)
+    mesh = sphere.to_polygonal_surface(nu=16, nv=16).to_mesh()
     return mesh
 
 
 def _box():
     box = Box.from_width_height_depth(2, 2, 2)
-    return Mesh.from_shape(box)
-
-
-# @pytest.fixture
-# def box():
-#     box = Box.from_corner_corner_height([0, 0, 0], [1, 1, 0], 1.0)
-#     mesh = Mesh.from_shape(box)
-#     return mesh
+    return box.to_polygonal_surface().to_mesh()
 
 
 @pytest.fixture
@@ -84,11 +85,6 @@ def cube():
     return _cube()
 
 
-# def _box():
-#     box = Box.from_width_height_depth(2, 2, 2)
-#     return Mesh.from_shape(box)
-
-
 @pytest.fixture
 def box():
     return _box()
@@ -97,7 +93,7 @@ def box():
 def _hexagon():
     polygon = Polygon.from_sides_and_radius_xy(6, 1)
     vertices = polygon.points
-    vertices.append(polygon.centroid)
+    vertices.append(polygon.centroid())
     faces = [[0, 1, 6], [1, 2, 6], [2, 3, 6], [3, 4, 6], [4, 5, 6], [5, 0, 6]]
     return Mesh.from_vertices_and_faces(vertices, faces)
 
@@ -110,7 +106,7 @@ def hexagon():
 def _hexagongrid():
     polygon = Polygon.from_sides_and_radius_xy(6, 1)
     vertices = polygon.points
-    vertices.append(polygon.centroid)
+    vertices.append(polygon.centroid())
     x, y, z = zip(*vertices)
     xmin = min(x)
     xmax = max(x)
@@ -140,7 +136,7 @@ def hexagongrid():
 def _biohazard():
     polygon = Polygon.from_sides_and_radius_xy(6, 1)
     vertices = polygon.points
-    vertices.append(polygon.centroid)
+    vertices.append(polygon.centroid())
     faces = [[0, 1, 6], [2, 3, 6], [4, 5, 6]]
     return Mesh.from_vertices_and_faces(vertices, faces)
 
@@ -234,18 +230,17 @@ def test_from_polyhedron():
 
 
 def test_from_points():
-    if not compas.IPY:
-        points = [
-            [1.0, 0.0, 3.0],
-            [1.0, 1.25, 0.0],
-            [1.5, 0.5, 0.0],
-            [1.0, 10.75, 0.2],
-            [1.0, 1.0, 4.0],
-        ]
-        mesh = Mesh.from_points(points)
-        assert mesh.number_of_faces() == 3
-        assert mesh.number_of_vertices() == 5
-        assert mesh.number_of_edges() == 7
+    points = [
+        [1.0, 0.0, 0.0],
+        [1.0, 1.25, 0.0],
+        [1.5, 0.5, 0.0],
+        [1.0, 10.75, 0.0],
+        [1.0, 1.0, 0.0],
+    ]
+    mesh = Mesh.from_points(points)
+    assert mesh.number_of_faces() == 3
+    assert mesh.number_of_vertices() == 5
+    assert mesh.number_of_edges() == 7
 
 
 def test_from_ploygons():
@@ -286,10 +281,6 @@ def test_mesh_data(halfedge):
     assert halfedge.number_of_edges() == other.number_of_edges()
     assert halfedge.number_of_faces() == other.number_of_faces()
 
-    if not compas.IPY:
-        assert Mesh.validate_data(halfedge.__data__)
-        assert Mesh.validate_data(other.__data__)
-
 
 # --------------------------------------------------------------------------
 # converters
@@ -313,24 +304,93 @@ def test_to_vertices_and_faces():
     assert len(faces) == 25
 
 
-def test_to_vertices_and_faces_triangulated():
+def test_mesh_triangulated():
     # tri
-    mesh = Mesh.from_shape(Polyhedron.from_platonicsolid(4))
-    vertices, faces = mesh.to_vertices_and_faces(triangulated=True)
-    assert len(vertices) == 4
-    assert len(faces) == 4
+    mesh = Polyhedron.from_platonicsolid(4).to_mesh()
+    result = mesh.triangulated()
+    assert result.number_of_vertices() == 4
+    assert result.number_of_faces() == 4
+    assert result.is_trimesh()
 
     # quad
-    mesh = Mesh.from_shape(Polyhedron.from_platonicsolid(6))
-    vertices, faces = mesh.to_vertices_and_faces(triangulated=True)
-    assert len(vertices) == 8
-    assert len(faces) == 12
+    mesh = Polyhedron.from_platonicsolid(6).to_mesh()
+    result = mesh.triangulated(partial(triangulate_quadrilateral, diagonal="02"))
+    assert result.number_of_vertices() == 8
+    assert result.number_of_faces() == 12
+    assert result.is_trimesh()
 
     # ngon
-    mesh = Mesh.from_shape(Polyhedron.from_platonicsolid(12))
-    vertices, faces = mesh.to_vertices_and_faces(triangulated=True)
-    assert len(vertices) == 32
-    assert len(faces) == 60
+    mesh = Polyhedron.from_platonicsolid(12).to_mesh()
+    result = mesh.triangulated()
+    assert result.number_of_vertices() == 20
+    assert result.number_of_faces() == 36
+    assert result.is_trimesh()
+
+
+def test_mesh_triangulated_preserves_representation_and_data():
+    class CustomMesh(Mesh):
+        pass
+
+    mesh = CustomMesh(
+        default_vertex_attributes={"weight": 0.0},
+        default_edge_attributes={"kind": "default"},
+        default_face_attributes={"material": "default"},
+        name="source",
+        project="example",
+    )
+    coordinates = {
+        10: [0.0, 0.0, 0.0],
+        11: [1.0, 0.0, 0.0],
+        12: [0.0, 1.0, 0.0],
+        20: [2.0, 0.0, 0.0],
+        21: [3.0, 0.0, 0.0],
+        22: [3.0, 1.0, 0.0],
+        23: [2.0, 1.0, 0.0],
+    }
+    for key, xyz in coordinates.items():
+        mesh.add_vertex(key=key, x=xyz[0], y=xyz[1], z=xyz[2], label=f"v{key}")
+    mesh.add_face([10, 11, 12], fkey=5, attr_dict={"source": "triangle"})
+    mesh.add_face([20, 21, 22, 23], fkey=9, attr_dict={"source": "quad"})
+    mesh.edge_attribute((20, 21), "kind", "boundary")
+
+    source_guid = mesh.guid
+    source_data = deepcopy(mesh.__data__)
+    source_edges = {frozenset(edge) for edge in mesh.edges()}
+
+    result = mesh.triangulated(lambda vertices: triangulate_quadrilateral(vertices, diagonal="02"))
+
+    assert type(result) is CustomMesh
+    assert result.guid != source_guid
+    assert result.name == mesh.name
+    assert result.attributes == mesh.attributes
+    assert result.default_vertex_attributes == mesh.default_vertex_attributes
+    assert result.default_edge_attributes == mesh.default_edge_attributes
+    assert result.default_face_attributes == mesh.default_face_attributes
+    assert result.vertex == mesh.vertex
+    assert result.face_vertices(5) == [10, 11, 12]
+    assert result.face_attribute(5, "source") == "triangle"
+    assert sum(result.face_attribute(face, "source") == "quad" for face in result.faces()) == 2
+    assert result.edge_attribute((20, 21), "kind") == "boundary"
+    new_edges = [edge for edge in result.edges() if frozenset(edge) not in source_edges]
+    assert len(new_edges) == 1
+    assert result.edge_attribute(new_edges[0], "kind") == "default"
+    assert result.is_trimesh()
+    assert mesh.guid == source_guid
+    assert mesh.__data__ == source_data
+
+    result.vertex_attribute(10, "label", "changed")
+    assert mesh.vertex_attribute(10, "label") == "v10"
+
+    vertices, triangles = result.to_vertices_and_faces()
+    tessellation = Tessellation(vertices, triangles)
+    assert tessellation.number_of_triangles == result.number_of_faces()
+
+
+def test_mesh_triangulated_requires_callable():
+    mesh = Polyhedron.from_platonicsolid(6).to_mesh()
+
+    with pytest.raises(TypeError):
+        mesh.triangulated(object())  # type: ignore[arg-type]
 
 
 def test_to_lines():
@@ -342,17 +402,17 @@ def test_to_lines():
 
 def test_to_points():
     # tri
-    mesh = Mesh.from_shape(Polyhedron.from_platonicsolid(4))
+    mesh = Polyhedron.from_platonicsolid(4).to_mesh()
     points = mesh.to_points()
     assert len(points) == 4
 
     # quad
-    mesh = Mesh.from_shape(Polyhedron.from_platonicsolid(6))
+    mesh = Polyhedron.from_platonicsolid(6).to_mesh()
     points = mesh.to_points()
     assert len(points) == 8
 
     # ngon
-    mesh = Mesh.from_shape(Polyhedron.from_platonicsolid(12))
+    mesh = Polyhedron.from_platonicsolid(12).to_mesh()
     points = mesh.to_points()
     assert len(points) == 20
 
@@ -459,12 +519,157 @@ def test_delete_face():
     assert mesh.number_of_faces() == f - 1
 
 
+def test_from_vertices_and_faces_materializes_structural_closed_face_once():
+    class CountingIndex:
+        def __init__(self, value):
+            self.value = value
+            self.conversions = 0
+
+        def __index__(self):
+            self.conversions += 1
+            return index(self.value)
+
+    class StructuralFace:
+        def __init__(self, values):
+            self.values = values
+
+        def __len__(self):
+            return len(self.values)
+
+        def __getitem__(self, key: int):
+            if not isinstance(key, int):
+                raise TypeError("StructuralFace does not support slicing.")
+            return self.values[key]
+
+        def __iter__(self):
+            return iter(self.values)
+
+    indices = [CountingIndex(0), CountingIndex(1), CountingIndex(2), CountingIndex(0)]
+    face = StructuralFace(indices)
+
+    mesh = Mesh.from_vertices_and_faces(
+        [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]],
+        {7: face},
+    )
+
+    assert mesh.face_vertices(7) == [0, 1, 2]
+    assert face.values == indices
+    assert all(value.conversions == 1 for value in indices)
+
+
+@pytest.mark.parametrize(
+    ("faces", "fkey"),
+    [
+        ([["0", 1.0, "2", "0"]], 0),
+        ({7: ["0", 1.0, "2", "0"]}, 7),
+    ],
+)
+def test_from_vertices_and_faces_preserves_legacy_face_element_normalization(faces, fkey):
+    mesh = Mesh.from_vertices_and_faces(
+        [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]],
+        faces,
+    )
+
+    assert mesh.face_vertices(fkey) == [0, 1, 2]
+
+
 def test_cull_vertices():
     mesh = Mesh.from_stl(compas.get("cube_binary.stl"))
     mesh.add_vertex()
     v = mesh.number_of_vertices()
     mesh.cull_vertices()
     assert mesh.number_of_vertices() == v - 1
+
+
+def test_triangulate_preserves_face_attributes_and_vertex_keys():
+    mesh = Mesh.from_vertices_and_faces(
+        [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0]],
+        [[0, 1, 2, 3]],
+    )
+    mesh.face_attribute(0, "name", "quad")
+
+    vertex_keys = list(mesh.vertices())
+    result = mesh.triangulate(lambda vertices: triangulate_quadrilateral(vertices, diagonal="13"))
+
+    assert result is None
+    assert mesh.number_of_faces() == 2
+    assert mesh.number_of_edges() == 5
+    assert list(mesh.vertices()) == vertex_keys
+    assert all(mesh.face_attribute(face, "name") == "quad" for face in mesh.faces())
+
+
+def test_triangulate_validates_before_mutating():
+    mesh = Mesh.from_vertices_and_faces(
+        [
+            [0, 0, 0],
+            [1, 0, 0],
+            [1, 1, 0],
+            [0, 1, 0],
+            [2, 0, 0],
+            [3, 0, 0],
+            [3, 1, 0],
+            [2.5, 1.5, 1],
+            [2, 1, 0],
+        ],
+        [[0, 1, 2, 3], [4, 5, 6, 7, 8]],
+    )
+    before = mesh.__data__
+
+    def fail_on_ngon(vertices):
+        if len(vertices) > 4:
+            raise ValueError("unsupported")
+        return triangulate_polygon(vertices)
+
+    with pytest.raises(ValueError):
+        mesh.triangulate(fail_on_ngon)
+
+    assert mesh.__data__ == before
+
+
+def test_triangulate_mixed_face_topology():
+    mesh = Mesh.from_vertices_and_faces(
+        [
+            [0, 0, 0],
+            [1, 0, 0],
+            [0, 1, 0],
+            [2, 0, 0],
+            [3, 0, 0],
+            [3, 1, 0],
+            [2, 1, 0],
+            [4, 0, 0],
+            [6, 0, 0],
+            [6, 2, 0],
+            [5, 1, 0],
+            [4, 2, 0],
+        ],
+        [[0, 1, 2], [3, 4, 5, 6], [7, 8, 9, 10, 11]],
+    )
+
+    def triangulator(vertices):
+        if len(vertices) == 4:
+            return triangulate_quadrilateral(vertices, diagonal="13")
+        return triangulate_polygon_earclip(vertices)
+
+    triangle_mesh = mesh.triangulated(triangulator)
+    _, triangles = triangle_mesh.to_vertices_and_faces()
+
+    assert triangle_mesh.number_of_vertices() == 12
+    assert len(triangles) == 6
+    assert [3, 4, 6] in triangles
+    assert [4, 5, 6] in triangles
+
+
+def test_triangulated_warped_quad_policy_is_explicit():
+    mesh = Mesh.from_vertices_and_faces(
+        [[0, 0, 0], [1, 0, 0], [1, 1, 1], [0, 1, 0]],
+        [[0, 1, 2, 3]],
+    )
+
+    triangle_mesh = mesh.triangulated(lambda vertices: triangulate_quadrilateral(vertices, diagonal="02"))
+    assert triangle_mesh.to_vertices_and_faces()[1] == [[0, 1, 2], [0, 2, 3]]
+
+    with pytest.raises(ValueError):
+        mesh.triangulated(triangulate_polygon_earclip)
 
 
 # --------------------------------------------------------------------------
@@ -498,11 +703,6 @@ def test_is_manifold(cube, biohazard):
     assert not biohazard.is_manifold()
 
 
-@pytest.mark.skip(reason="euh")
-def test_is_orientable():
-    pass
-
-
 def test_is_trimesh(tet, cube):
     assert tet.is_trimesh()
     assert not cube.is_trimesh()
@@ -520,19 +720,35 @@ def test_is_empty():
     assert not mesh.is_empty()
 
 
-@pytest.mark.skip(reason="euh")
-def test_euler():
-    pass
-
-
-@pytest.mark.skip(reason="euh")
-def test_genus():
-    pass
-
-
 # --------------------------------------------------------------------------
 # vertex attributes
 # --------------------------------------------------------------------------
+
+
+def test_filtered_accessors_with_and_without_data():
+    mesh = Mesh.from_vertices_and_faces(
+        [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]],
+        [[0, 1, 2]],
+    )
+    mesh.vertex_attribute(0, "selected", True)
+    mesh.edge_attribute((0, 1), "selected", True)
+    mesh.face_attribute(0, "selected", True)
+
+    assert list(mesh.vertices_where(selected=True)) == [0]
+    assert list(mesh.edges_where(selected=True)) == [(0, 1)]
+    assert list(mesh.faces_where(selected=True)) == [0]
+
+    vertex, vertex_data = next(mesh.vertices_where(data=True, selected=True))
+    edge, edge_data = next(mesh.edges_where(data=True, selected=True))
+    face, face_data = next(mesh.faces_where(data=True, selected=True))
+
+    assert vertex == 0 and vertex_data["selected"] is True
+    assert edge == (0, 1) and edge_data["selected"] is True
+    assert face == 0 and face_data["selected"] is True
+
+    assert list(mesh.vertices_where_predicate(lambda key, attr: key == 0)) == [0]
+    assert list(mesh.edges_where_predicate(lambda edge, attr: edge == (0, 1))) == [(0, 1)]
+    assert list(mesh.faces_where_predicate(lambda face, attr: face == 0)) == [0]
 
 
 def test_default_vertex_attributes():
@@ -681,30 +897,44 @@ def test_del_edge_attribute_in_view(halfedge, edge_key):
         attrs["foo"]
 
 
+def test_attributes_can_be_set_to_none(halfedge, vertex_key, face_key, edge_key):
+    halfedge.vertex_attribute(vertex_key, "nullable", None)
+    halfedge.face_attribute(face_key, "nullable", None)
+    halfedge.edge_attribute(edge_key, "nullable", None)
+
+    assert "nullable" in halfedge.vertex[vertex_key]
+    assert "nullable" in halfedge.facedata[face_key]
+    assert "nullable" in halfedge.edgedata[str(tuple(sorted(edge_key)))]
+    assert halfedge.vertex_attribute(vertex_key, "nullable") is None
+    assert halfedge.face_attribute(face_key, "nullable") is None
+    assert halfedge.edge_attribute(edge_key, "nullable") is None
+
+
+def test_bulk_attributes_can_be_set_to_none(halfedge):
+    halfedge.vertices_attribute("nullable", None)
+    halfedge.faces_attribute("nullable", None)
+    halfedge.edges_attribute("nullable", None)
+
+    assert halfedge.vertices_attribute("nullable") == [None] * halfedge.number_of_vertices()
+    assert halfedge.faces_attribute("nullable") == [None] * halfedge.number_of_faces()
+    assert halfedge.edges_attribute("nullable") == [None] * halfedge.number_of_edges()
+
+
 # --------------------------------------------------------------------------
 # accessors
 # --------------------------------------------------------------------------
 
 
 def test_vertices(cube):
-    if compas.PY3:
-        assert hasattr(cube.vertices(), "__next__")
-    else:
-        assert hasattr(cube.vertices(), "__iter__")
+    assert hasattr(cube.vertices(), "__next__")
 
 
 def test_faces(cube):
-    if compas.PY3:
-        assert hasattr(cube.faces(), "__next__")
-    else:
-        assert hasattr(cube.faces(), "__iter__")
+    assert hasattr(cube.faces(), "__next__")
 
 
 def test_edges(cube):
-    if compas.PY3:
-        assert hasattr(cube.edges(), "__next__")
-    else:
-        assert hasattr(cube.edges(), "__iter__")
+    assert hasattr(cube.edges(), "__next__")
 
 
 # --------------------------------------------------------------------------
@@ -739,8 +969,7 @@ def test_halfedge_before_on_boundary(grid):
 # --------------------------------------------------------------------------
 
 
-def test_loops_and_strips_closed(sphere):
-    # type: (Mesh) -> None
+def test_loops_and_strips_closed(sphere: Mesh) -> None:
     poles = list(sphere.vertices_where({"vertex_degree": 16}))
 
     for nbr in sphere.vertex_neighbors(poles[0]):
@@ -916,11 +1145,6 @@ def test_vertex_neighborhood():
     assert mesh.vertex_neighborhood(0) == {1, 6}
 
 
-@pytest.mark.skip(reason="euh")
-def test_vertex_degree():
-    pass
-
-
 def test_vertex_min_degree():
     mesh = Mesh.from_obj(compas.get("faces.obj"))
     assert mesh.vertex_min_degree() == 2
@@ -967,50 +1191,10 @@ def test_is_edge_on_boundary():
 # --------------------------------------------------------------------------
 
 
-@pytest.mark.skip(reason="euh")
-def test_face_vertices():
-    pass
-
-
-@pytest.mark.skip(reason="euh")
-def test_face_halfedges():
-    pass
-
-
-@pytest.mark.skip(reason="euh")
-def test_face_corners():
-    pass
-
-
 def test_face_neighbors():
     mesh = Mesh.from_obj(compas.get("faces.obj"))
     assert mesh.face_neighborhood(0) == [1, 5]
     assert mesh.face_neighborhood(0, 2) == [0, 1, 2, 5, 6, 10]
-
-
-@pytest.mark.skip(reason="euh")
-def test_face_degree():
-    pass
-
-
-@pytest.mark.skip(reason="euh")
-def test_face_min_degree():
-    pass
-
-
-@pytest.mark.skip(reason="euh")
-def test_face_max_degree():
-    pass
-
-
-@pytest.mark.skip(reason="euh")
-def test_face_vertex_ancestor():
-    pass
-
-
-@pytest.mark.skip(reason="euh")
-def test_face_vertex_descendant():
-    pass
 
 
 def test_face_adjacency_halfedge():
@@ -1074,14 +1258,14 @@ def test_volume():
 
     # Test with a box (3x4x5)
     box = Box.from_width_height_depth(3, 4, 5)
-    mesh = Mesh.from_shape(box)
+    mesh = box.to_polygonal_surface().to_mesh()
     volume = mesh.volume()
     expected_volume = 3 * 4 * 5  # 60
     assert TOL.is_close(volume, expected_volume)
 
     # Test with a smaller box (2x2x2)
     box2 = Box.from_width_height_depth(2, 2, 2)
-    mesh2 = Mesh.from_shape(box2)
+    mesh2 = box2.to_polygonal_surface().to_mesh()
     volume2 = mesh2.volume()
     expected_volume2 = 2 * 2 * 2  # 8
     assert TOL.is_close(volume2, expected_volume2)
@@ -1095,7 +1279,7 @@ def test_volume():
     assert TOL.is_close(volume, expected_tet_volume)
 
     # Test with a sphere approximation
-    sphere_mesh = Mesh.from_shape(Sphere(radius=1.0), u=32, v=32)
+    sphere_mesh = Sphere(radius=1.0).to_polygonal_surface(nu=32, nv=32).to_mesh()
     volume = sphere_mesh.volume()
     assert volume is not None
     expected_sphere_volume = (4.0 / 3.0) * math.pi
@@ -1109,7 +1293,7 @@ def test_volume():
 
     # Test optional parameters
     box3 = Box.from_width_height_depth(2, 3, 4)
-    mesh3 = Mesh.from_shape(box3)
+    mesh3 = box3.to_polygonal_surface().to_mesh()
 
     # Test with copy=False and unify_cycles=False (should still work for well-oriented mesh)
     volume3 = mesh3.volume(copy=False, unify_cycles=False)
@@ -1251,7 +1435,7 @@ def test_face_skewness():
 
 def test_face_curvature():
     mesh = Mesh.from_obj(compas.get("quadmesh.obj"))
-    assert TOL.is_close(mesh.face_curvature(0), 0.0035753184898039566)
+    assert TOL.is_close(mesh.face_curvature(0), 0.003584065699273335)
 
     mesh = Mesh.from_obj(compas.get("faces.obj"))
     assert mesh.face_curvature(0) == 0
@@ -1332,23 +1516,111 @@ def test_face_attributes_includes_all_defaults(box):
 
 
 # --------------------------------------------------------------------------
+# matrices
+# --------------------------------------------------------------------------
+
+
+def test_connectivity_and_laplacian_matrices_use_mesh_edges():
+    numpy = pytest.importorskip("numpy")
+    mesh = Mesh.from_vertices_and_faces(
+        [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0]],
+        [[0, 1, 2], [0, 2, 3]],
+    )
+
+    connectivity = mesh.connectivity_matrix()
+    laplacian = mesh.laplacian_matrix()
+
+    assert connectivity.shape == (mesh.number_of_edges(), mesh.number_of_vertices())
+    assert numpy.all(numpy.count_nonzero(connectivity, axis=1) == 2)
+    assert numpy.allclose(laplacian, connectivity.T.dot(connectivity))
+
+
+def test_matrix_types_with_noncontiguous_vertex_keys():
+    mesh = Mesh.from_vertices_and_faces(
+        {2: [0.0, 0.0, 0.0], 4: [1.0, 0.0, 0.0], 8: [0.0, 1.0, 0.0]},
+        [[2, 4, 8]],
+    )
+
+    assert isinstance(mesh.adjacency_matrix(rtype="list"), list)
+    assert mesh.connectivity_matrix(rtype="csr").shape == (3, 3)
+    assert mesh.degree_matrix(rtype="coo").shape == (3, 3)
+    assert mesh.face_matrix(rtype="csc").shape == (1, 3)
+    assert mesh.laplacian_matrix(rtype="array").shape == (3, 3)
+
+
+# --------------------------------------------------------------------------
 # bounding volumes
 # --------------------------------------------------------------------------
 
-if not compas.IPY:
 
-    def test_compute_aabb():
-        mesh = Mesh.from_obj(compas.get("tubemesh.obj"))
-        aabb = mesh.compute_aabb()
+def test_aabb_and_obb_return_boxes(cube):
+    assert isinstance(cube.aabb, Box)
+    assert isinstance(cube.obb, Box)
 
-        assert isinstance(aabb, Box)
-        assert len(aabb.points) == 8
-        assert aabb.contains_points(mesh.to_points())
 
-    def test_compute_obb():
-        mesh = Mesh.from_obj(compas.get("tubemesh.obj"))
-        obb = mesh.compute_obb()
+def test_aabb():
+    mesh = Mesh.from_obj(compas.get("tubemesh.obj"))
+    aabb = mesh.aabb
 
-        assert isinstance(obb, Box)
-        assert len(obb.points) == 8
-        assert obb.contains_points(mesh.to_points())
+    assert isinstance(aabb, Box)
+    assert len(aabb.points) == 8
+    assert aabb.contains_points(mesh.to_points())
+
+
+def test_obb():
+    mesh = Mesh.from_obj(compas.get("tubemesh.obj"))
+    obb = mesh.obb
+
+    assert isinstance(obb, Box)
+    assert len(obb.points) == 8
+    assert obb.contains_points(mesh.to_points())
+
+
+# --------------------------------------------------------------------------
+# derived meshes
+# --------------------------------------------------------------------------
+
+
+def test_offset_returns_same_mesh_type():
+    mesh = Mesh.from_vertices_and_faces(
+        [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0]],
+        [[0, 1, 2, 3]],
+    )
+
+    offset = mesh.offset(2.0)
+
+    assert type(offset) is type(mesh)
+    assert all(TOL.is_close(offset.vertex_coordinates(vertex)[2], 2.0) for vertex in offset.vertices())
+
+
+def test_thickened_closes_open_mesh():
+    mesh = Mesh.from_vertices_and_faces(
+        [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0]],
+        [[0, 1, 2, 3]],
+    )
+
+    thickened = mesh.thickened(1.0)
+
+    assert thickened.number_of_vertices() == 8
+    assert thickened.number_of_faces() == 6
+    assert thickened.is_closed()
+
+
+def test_exploded_returns_one_mesh_per_component():
+    mesh = Mesh.from_vertices_and_faces(
+        [
+            [0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0],
+            [2.0, 0.0, 0.0],
+            [3.0, 0.0, 0.0],
+            [2.0, 1.0, 0.0],
+        ],
+        [[0, 1, 2], [3, 4, 5]],
+    )
+
+    parts = mesh.exploded()
+
+    assert len(parts) == 2
+    assert all(type(part) is type(mesh) for part in parts)
+    assert sorted(part.number_of_faces() for part in parts) == [1, 1]

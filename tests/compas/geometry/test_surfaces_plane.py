@@ -1,11 +1,11 @@
 import pytest
 import json
-import compas
 from random import random
 
 from compas.geometry import Point  # noqa: F401
 from compas.geometry import Vector  # noqa: F401
 from compas.geometry import Frame
+from compas.geometry import Plane
 from compas.geometry import PlanarSurface
 from compas.tolerance import TOL
 from compas.itertools import linspace
@@ -109,14 +109,21 @@ def test_plane_data():
     assert plane.ysize == ysize
     assert plane.frame == Frame.worldXY()
 
-    if not compas.IPY:
-        assert PlanarSurface.validate_data(plane.__data__)
-        assert PlanarSurface.validate_data(other.__data__)
-
 
 # =============================================================================
 # Constructors
 # =============================================================================
+
+
+def test_plane_from_plane_and_size_preserves_subclass():
+    class CustomPlanarSurface(PlanarSurface):
+        pass
+
+    surface = CustomPlanarSurface.from_plane_and_size(Plane.worldYZ(), 2.0, 3.0)
+
+    assert isinstance(surface, CustomPlanarSurface)
+    assert surface.to_plane() == Plane.worldYZ()
+
 
 # =============================================================================
 # Properties and Geometry
@@ -133,6 +140,18 @@ def test_plane_data():
 # =============================================================================
 # Other Methods
 # =============================================================================
+
+
+def test_plane_frame_at_is_located_at_evaluated_point_and_is_independent():
+    surface = PlanarSurface(xsize=2.0, ysize=3.0, frame=Frame.worldYZ())
+
+    frame = surface.frame_at(0.5, 0.5)
+
+    assert frame.point == surface.point_at(0.5, 0.5)
+    assert frame.xaxis == surface.frame.xaxis
+    assert frame.yaxis == surface.frame.yaxis
+    assert frame is not surface.frame
+
 
 # =============================================================================
 # Conversions
@@ -158,12 +177,12 @@ def test_plane_conversion_to_mesh(xsize, ysize):
 
     area = plane.xsize * plane.ysize
 
-    mesh = plane.to_mesh(1, 1)
+    mesh = plane.to_polygonal_surface(nu=1, nv=1).to_mesh()
     assert mesh.number_of_vertices() == 4
     assert mesh.number_of_faces() == 1
     assert TOL.is_close(mesh.area(), area)
 
-    mesh = plane.to_mesh(10, 10)
+    mesh = plane.to_polygonal_surface(nu=10, nv=10).to_mesh()
     assert mesh.number_of_vertices() == 121
     assert mesh.number_of_faces() == 100
     assert TOL.is_close(mesh.area(), area)

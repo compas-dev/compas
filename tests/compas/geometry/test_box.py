@@ -20,11 +20,11 @@ def test_box_constructor(default_box):
 
 
 def test_box_volume(default_box):
-    assert default_box.volume == 6.0
+    assert default_box.volume() == 6.0
 
 
 def test_box_area(default_box):
-    assert default_box.area == 22.0
+    assert default_box.area() == 22.0
 
 
 def test_box_dimensions(default_box):
@@ -35,15 +35,51 @@ def test_box_corners(default_box):
     assert len(default_box.points) == 8
 
 
+def test_box_native_materialization_has_no_synthetic_resolution(monkeypatch, unit_box):
+    calls = []
+    compute_local_vertices = unit_box._compute_local_vertices
+    compute_faces = unit_box._compute_faces
+
+    def record_vertices(resolution):
+        calls.append("vertices")
+        return compute_local_vertices(resolution)
+
+    def record_faces(resolution):
+        calls.append("faces")
+        return compute_faces(resolution)
+
+    monkeypatch.setattr(unit_box, "_compute_local_vertices", record_vertices)
+    monkeypatch.setattr(unit_box, "_compute_faces", record_faces)
+
+    unit_box.to_polygonal_surface()
+
+    assert calls == ["vertices", "faces"]
+
+
 def test_box_corner(default_box):
     assert default_box.corner(0) == Point(-0.5, -1.0, -1.5)
     assert default_box.corner(1) == Point(-0.5, 1.0, -1.5)
     assert default_box.corner(2) == Point(0.5, 1.0, -1.5)
     assert default_box.corner(3) == Point(0.5, -1.0, -1.5)
     assert default_box.corner(4) == Point(-0.5, -1.0, 1.5)
-    assert default_box.corner(5) == Point(-0.5, 1.0, 1.5)
+    assert default_box.corner(5) == Point(0.5, -1.0, 1.5)
     assert default_box.corner(6) == Point(0.5, 1.0, 1.5)
-    assert default_box.corner(7) == Point(0.5, -1.0, 1.5)
+    assert default_box.corner(7) == Point(-0.5, 1.0, 1.5)
+    assert [default_box.corner(index) for index in range(8)] == default_box.points
+
+
+def test_box_bounds_are_invalidated_when_dimensions_change(default_box):
+    assert default_box.aabb.xsize == 1.0
+    default_box.xsize = 4.0
+    assert default_box.aabb.xsize == 4.0
+
+
+def test_box_placement_updates_exact_corner_points(default_box):
+    points = default_box.points
+    default_box.frame.point.x = 10.0
+
+    assert default_box.points != points
+    assert default_box.points[0].x == pytest.approx(points[0].x + 10.0)
 
 
 def test_box_contains_point(default_box):

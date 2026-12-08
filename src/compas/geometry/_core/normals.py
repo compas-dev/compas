@@ -1,29 +1,28 @@
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
+from compas.linalg.vectors import cross_vectors
+from compas.linalg.vectors import cross_vectors_xy
+from compas.linalg.vectors import length_vector
+from compas.linalg.vectors import normalize_vector
+from compas.linalg.vectors import subtract_vectors
+from compas.linalg.vectors import subtract_vectors_xy
+from compas.typing import PointsLike
+from compas.typing import RealInput
 
-from ._algebra import cross_vectors
-from ._algebra import cross_vectors_xy
-from ._algebra import length_vector
-from ._algebra import normalize_vector
-from ._algebra import subtract_vectors
-from ._algebra import subtract_vectors_xy
 from .centroids import centroid_points
 
 
-def normal_polygon(polygon, unitized=True):
+def normal_polygon(polygon: PointsLike, unitized: bool = True) -> list[RealInput]:
     """Compute the normal of a polygon defined by a sequence of points.
 
     Parameters
     ----------
-    polygon : sequence[point] | :class:`compas.geometry.Polygon`
+    polygon
         A list of polygon point coordinates.
-    unitized : bool, optional
+    unitized
         If True, unitize the normal vector.
 
     Returns
     -------
-    [float, float, float]
+    list[float]
         The normal vector.
 
     Raises
@@ -33,8 +32,8 @@ def normal_polygon(polygon, unitized=True):
 
     See Also
     --------
-    normal_triangle
-    normal_triangle_xy
+    [`normal_triangle`][compas.geometry.normal_triangle]
+    [`normal_triangle_xy`][compas.geometry.normal_triangle_xy]
 
     Notes
     -----
@@ -65,25 +64,26 @@ def normal_polygon(polygon, unitized=True):
         ny += n[1] * 0.5
         nz += n[2] * 0.5
 
+    normal: list[RealInput] = [nx, ny, nz]
     if not unitized:
-        return [nx, ny, nz]
+        return normal
 
-    return normalize_vector([nx, ny, nz])
+    return normalize_vector(normal)
 
 
-def normal_triangle(triangle, unitized=True):
+def normal_triangle(triangle: PointsLike, unitized: bool = True) -> list[RealInput]:
     """Compute the normal vector of a triangle.
 
     Parameters
     ----------
-    triangle : [point, point, point] | :class:`compas.geometry.Polygon`
+    triangle
         A list of triangle point coordinates.
-    unitized : bool, optional
+    unitized
         If True, unitize the normal vector.
 
     Returns
     -------
-    [float, float, float]
+    list[float]
         The normal vector.
 
     Raises
@@ -93,8 +93,8 @@ def normal_triangle(triangle, unitized=True):
 
     See Also
     --------
-    normal_polygon
-    normal_triangle_xy
+    [`normal_polygon`][compas.geometry.normal_polygon]
+    [`normal_triangle_xy`][compas.geometry.normal_triangle_xy]
 
     """
     if len(triangle) != 3:
@@ -110,20 +110,20 @@ def normal_triangle(triangle, unitized=True):
     return [lvec * n[0], lvec * n[1], lvec * n[2]]
 
 
-def normal_triangle_xy(triangle, unitized=True):
+def normal_triangle_xy(triangle: PointsLike, unitized: bool = True) -> list[RealInput]:
     """Compute the normal vector of a triangle assumed to lie in the XY plane.
 
     Parameters
     ----------
-    triangle : [point, point, point] | :class:`compas.geometry.Polygon`
+    triangle
         A list of triangle point coordinates.
         Z-coordinates are ignored.
-    unitized : bool, optional
+    unitized
         If True, unitize the normal vector.
 
     Returns
     -------
-    [float, float, float]
+    list[float]
         The normal vector, which is a vector perpendicular to the XY plane.
 
     Raises
@@ -133,8 +133,8 @@ def normal_triangle_xy(triangle, unitized=True):
 
     See Also
     --------
-    normal_polygon
-    normal_triangle
+    [`normal_polygon`][compas.geometry.normal_polygon]
+    [`normal_triangle`][compas.geometry.normal_triangle]
 
     """
     if len(triangle) != 3:

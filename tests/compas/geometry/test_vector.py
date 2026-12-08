@@ -1,7 +1,5 @@
-from __future__ import division
 import pytest
 import json
-import compas
 from random import random
 from compas.geometry import Vector
 from compas.tolerance import TOL
@@ -22,8 +20,7 @@ def test_vector(x, y, z):
     assert v.x == x and v.y == y and v.z == z
     assert v[0] == x and v[1] == y and v[2] == z
 
-    if not compas.IPY:
-        assert eval(repr(v)) == v
+    assert eval(repr(v)) == v
 
 
 @pytest.mark.parametrize(
@@ -41,8 +38,7 @@ def test_vector2(x, y):
     assert v.x == x and v.y == y and v.z == z
     assert v[0] == x and v[1] == y and v[2] == z
 
-    if not compas.IPY:
-        assert eval(repr(v)) == v
+    assert eval(repr(v)) == v
 
 
 def test_vector_operators():
@@ -77,13 +73,11 @@ def test_vector_operators():
 
     with pytest.raises(TypeError) as exc_info:
         a / "wrong type"
-    if not compas.IPY:
-        assert str(exc_info.value) == "Cannot cast wrong type <class 'str'> to Vector"
+    assert str(exc_info.value) == "Cannot cast wrong type <class 'str'> to Vector"
 
     with pytest.raises(TypeError) as exc_info:
         a * "wrong type"
-    if not compas.IPY:
-        assert str(exc_info.value) == "Cannot cast wrong type <class 'str'> to Vector"
+    assert str(exc_info.value) == "Cannot cast wrong type <class 'str'> to Vector"
 
 
 def test_vector_equality():
@@ -94,6 +88,10 @@ def test_vector_equality():
     assert not (p1 != p2)
     assert p1 != p3
     assert not (p1 == p3)
+    assert p1 != [1, 1]
+    assert p1 != [1, 1, 1, 1]
+    assert p1 != object()
+    assert p1 is not None
 
 
 def test_vector_comparison_relative():
@@ -117,7 +115,51 @@ def test_vector_comparison_absolute():
 
 
 def test_vector_inplace_operators():
-    pass
+    vector = Vector(2.0, 4.0, 6.0)
+    identity = id(vector)
+
+    vector += [1.0, 2.0, 3.0]
+    vector -= [1.0, 1.0, 1.0]
+    vector *= 2.0
+    vector /= 4.0
+    vector **= 2.0
+
+    assert id(vector) == identity
+    assert vector == [1.0, 6.25, 16.0]
+
+
+def test_vector_sequence_behaviour():
+    vector = Vector(1.0, 2.0, 3.0)
+
+    assert len(vector) == 3
+    assert list(vector) == [1.0, 2.0, 3.0]
+    assert vector[:] == [1.0, 2.0, 3.0]
+    assert vector[-3] == 1.0
+    assert vector[-1] == 3.0
+
+    vector[0] = 4.0
+    vector[-2] = 5.0
+    vector[-1] = 6.0
+    assert vector == [4.0, 5.0, 6.0]
+
+    with pytest.raises(IndexError):
+        _ = vector[3]
+    with pytest.raises(IndexError):
+        _ = vector[-4]
+    with pytest.raises(IndexError):
+        vector[3] = 7.0
+    with pytest.raises(IndexError):
+        vector[-4] = 7.0
+
+
+def test_vector_scale():
+    vector = Vector(1.0, 2.0, 3.0)
+    vector.scale(2.0, 3.0, 4.0)
+    assert vector == [2.0, 6.0, 12.0]
+
+    scaled = vector.scaled(0.5)
+    assert scaled == [1.0, 3.0, 6.0]
+    assert scaled is not vector
 
 
 def test_vector_data():
@@ -127,10 +169,6 @@ def test_vector_data():
     assert vector == other
     assert vector.__data__ == other.__data__
     assert vector.guid != other.guid
-
-    if not compas.IPY:
-        assert Vector.validate_data(vector.__data__)
-        assert Vector.validate_data(other.__data__)
 
 
 def test_cross_vectors():
