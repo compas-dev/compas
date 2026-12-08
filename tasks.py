@@ -6,6 +6,8 @@ from compas_invocations2 import docs
 from compas_invocations2 import mkdocs
 from compas_invocations2 import tests
 from invoke.collection import Collection
+from invoke.context import Context
+from invoke.exceptions import Exit
 from invoke.tasks import task
 
 
@@ -34,12 +36,21 @@ def check(ctx):
     ctx.run(f'"{sys.executable}" -m ruff format --check .')
 
 
+@task(help={"release_type": "Version component to bump. Choose patch, minor, or major."})
+def release(ctx: Context, release_type: str) -> None:
+    """Start the GitHub workflow that opens a release pull request from main."""
+    if release_type not in ("patch", "minor", "major"):
+        raise Exit("Choose patch, minor, or major for the release type.")
+    ctx.run(f"gh workflow run prepare-release.yml --repo compas-dev/compas --ref main --raw-field release-type={release_type}")
+
+
 ns = Collection(
     docs.help,
     check,
     lint,
     format,
     typecheck,
+    release,
     mkdocs.docs,
     tests.test,
     tests.testdocs,

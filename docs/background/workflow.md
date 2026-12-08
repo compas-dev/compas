@@ -128,6 +128,21 @@ The procedure for submitting a PR is the following.
 
    We review pull requests as soon as we can, typically within a week. If you get no review comments within two weeks, feel free to ask for feedback by adding a comment on your PR (this will notify maintainers). Thank you!
 
+## Preparing a release
+
+Maintainers can start release preparation from a local checkout using the
+authenticated GitHub CLI (`gh`).
+
+```bash
+uv run invoke release major
+```
+
+Choose `patch`, `minor`, or `major`. The command runs the
+[prepare release workflow](https://github.com/compas-dev/compas/actions/workflows/prepare-release.yml)
+against `main` on GitHub. The workflow uses the source already on GitHub,
+bumps the version and changelog, and opens a release pull request. Review
+and merge that pull request to start the publishing workflow.
+
 ## Candidate wheel artifacts
 
 The Linux Python 3.12 build is the producer for the core wheel used by the

@@ -3,6 +3,9 @@ from importlib.util import spec_from_file_location
 from pathlib import Path
 import sys
 
+import pytest
+from invoke.exceptions import Exit
+
 
 spec = spec_from_file_location("compas_tasks", Path(__file__).parents[1] / "tasks.py")
 assert spec
@@ -36,3 +39,21 @@ def test_check_task_matches_the_canonical_ruff_commands():
         f'"{sys.executable}" -m ruff check .',
         f'"{sys.executable}" -m ruff format --check .',
     ]
+
+
+@pytest.mark.parametrize("release_type", ("patch", "minor", "major"))
+def test_release_task_dispatches_release_preparation(release_type):
+    context = RecordingContext()
+
+    tasks.ns["release"].body(context, release_type)
+
+    assert context.commands == [f"gh workflow run prepare-release.yml --repo compas-dev/compas --ref main --raw-field release-type={release_type}"]
+
+
+def test_release_task_rejects_an_unsupported_bump_before_dispatch():
+    context = RecordingContext()
+
+    with pytest.raises(Exit, match="Choose patch, minor, or major"):
+        tasks.ns["release"].body(context, "prerelease")
+
+    assert context.commands == []
