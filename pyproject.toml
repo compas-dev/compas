@@ -11,10 +11,11 @@ name = "compas"
 description = "The main COMPAS framework library."
 keywords = ["architecture", "engineering", "fabrication", "construction"]
 authors = [{ name = "tom van mele", email = "tom.v.mele@gmail.com" }]
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 readme = "README.md"
 requires-python = ">=3.9"
-dynamic = ['dependencies', 'optional-dependencies', 'version']
+dynamic = ['version']
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Topic :: Scientific/Engineering",
@@ -27,6 +28,53 @@ classifiers = [
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
+dependencies = [
+    "importlib_metadata >= 4.6; python_version < '3.10'",
+    "mapbox-earcut",
+    "networkx >= 3.0",
+    "numpy >= 1.26",
+    "scipy >= 1.1",
+    "shapely",
+    "typing_extensions >= 4.6",
+]
+
+[project.optional-dependencies]
+dev = [
+    "build",
+    "bump-my-version",
+    "compas_invocations2",
+    "importlib_metadata >= 4.6",
+    "invoke >=0.14",
+    "pyright == 1.1.414",
+    "pytest",
+    "pytest-cov",
+    "pytest-dependency",
+    "ruff",
+    "twine",
+    "wheel",
+]
+docs = [
+    "markdown-callouts >=0.4",
+    "markdown-exec >=1.8",
+    "mike",
+    "mkdocs >=1.6",
+    "mkdocs-autorefs >=1.4",
+    "mkdocs-coverage >=1.0",
+    "mkdocs-git-revision-date-localized-plugin >=1.2",
+    "mkdocs-llmstxt >=0.2",
+    "mkdocs-material >=9.5",
+    "mkdocs-minify-plugin >=0.8",
+    "mkdocs-redirects >=1.2",
+    "mkdocs-section-index >=0.3",
+    "mkdocstrings[python]",
+    "pydantic >=2.10",
+]
+viz = [
+    "compas_notebook; python_version >= '3.12'",
+    "compas_viewer; python_version >= '3.12'",
 ]
 
 [project.urls]
@@ -36,10 +84,6 @@ Repository = "https://github.com/compas-dev/compas.git"
 Changelog = "https://github.com/compas-dev/compas/blob/main/CHANGELOG.md"
 Issues = "https://github.com/compas-dev/compas/issues"
 Forum = "https://forum.compas-framework.org/"
-
-[project.scripts]
-compas_rpc = "compas.rpc.__main__:main"
-install_in_rhino = "compas_rhino.install_with_pip:main"
 
 # ============================================================================
 # setuptools config
@@ -52,16 +96,18 @@ zip-safe = false
 
 [tool.setuptools.dynamic]
 version = { attr = "compas.__version__" }
-dependencies = { file = "requirements.txt" }
-optional-dependencies = { dev = { file = "requirements-dev.txt" } }
 
 [tool.setuptools.packages.find]
 where = ["src"]
+exclude = ["compas.data.samples", "compas.data.samples.*"]
+
+[tool.setuptools.exclude-package-data]
+"compas.data" = ["samples/*"]
 
 [tool.setuptools.package-data]
+compas = ["py.typed"]
 "compas.colors.cmcrameri" = ["*.txt"]
-"compas.data.samples" = ["*.obj", "*.stl", "*.off", "*.ply", "*.json"]
-"compas_ghpython.components.ghuser" = ["*.ghuser"]
+"compas.geometry.brep" = ["brep-interchange-v1.schema.json"]
 
 # ============================================================================
 # replace pytest.ini
@@ -71,7 +117,7 @@ where = ["src"]
 minversion = "6.0"
 testpaths = ["tests", "src/compas"]
 python_files = ["test_*.py", "*_test.py", "test.py"]
-addopts = ["-ra", "--strict-markers", "--doctest-glob=*.rst", "--tb=short"]
+addopts = ["-ra", "--strict-markers", "--tb=short"]
 doctest_optionflags = [
     "NORMALIZE_WHITESPACE",
     "IGNORE_EXCEPTION_DETAIL",
@@ -85,7 +131,7 @@ doctest_optionflags = [
 # ============================================================================
 
 [tool.bumpversion]
-current_version = "2.15.0"
+current_version = "2.16.0"
 message = "Bump version to {new_version}"
 commit = true
 tag = true
@@ -96,17 +142,7 @@ search = "{current_version}"
 replace = "{new_version}"
 
 [[tool.bumpversion.files]]
-filename = "src/compas_blender/__init__.py"
-search = "{current_version}"
-replace = "{new_version}"
-
-[[tool.bumpversion.files]]
-filename = "src/compas_ghpython/__init__.py"
-search = "{current_version}"
-replace = "{new_version}"
-
-[[tool.bumpversion.files]]
-filename = "src/compas_rhino/__init__.py"
+filename = "tests/compas/test_version.py"
 search = "{current_version}"
 replace = "{new_version}"
 
@@ -116,11 +152,8 @@ search = "Unreleased"
 replace = "[{new_version}] {now:%Y-%m-%d}"
 
 # ============================================================================
-# replace setup.cfg
+# style and static analysis
 # ============================================================================
-
-[tool.black]
-line-length = 179
 
 [tool.ruff]
 line-length = 179
@@ -137,12 +170,7 @@ select = ["E", "F", "I"]
 
 [tool.ruff.lint.isort]
 force-single-line = true
-known-first-party = [
-    "compas",
-    "compas_blender",
-    "compas_ghpython",
-    "compas_rhino",
-]
+known-first-party = ["compas"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "numpy"
@@ -153,3 +181,7 @@ max-doc-length = 179
 [tool.ruff.format]
 docstring-code-format = true
 docstring-code-line-length = "dynamic"
+
+[tool.pyright]
+include = ["src/compas", "docs/assets/examples"]
+pythonVersion = "3.9"

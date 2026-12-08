@@ -1,55 +1,81 @@
-# -*- coding: utf-8 -*-
+"""Tree data structures.
 
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
+Notes
+-----
+The following design considerations should be addressed in a future revision:
+
+* Consider using one authoritative mutation API instead of overlapping operations
+  on both ``Tree`` and ``TreeNode``.
+* Detect duplicate keys produced by custom key mappers in ``Tree.to_graph`` rather
+  than silently merging nodes.
+* Clarify and test the intended behavior of detached subtrees. Descendants remain
+  connected to the detached branch, but the subtree no longer belongs to a tree.
+
+"""
+
+from collections import deque
+from collections.abc import Callable
+from collections.abc import Hashable
+from collections.abc import Iterator
+from collections.abc import Sequence
+from typing import TYPE_CHECKING
+from typing import Any
+from typing import Generic
+from typing import Literal
+from typing import TypeVar
+from typing import Union
+from typing import cast
+
+from typing_extensions import Self
 
 from compas.data import Data
 from compas.datastructures import Datastructure
 
+if TYPE_CHECKING:
+    from compas.datastructures import Graph
 
-class TreeNode(Data):
+
+TraversalStrategy = Literal["depthfirst", "breadthfirst"]
+TraversalOrder = Literal["preorder", "postorder"]
+NodeT = TypeVar("NodeT", bound="TreeNode[Any]")
+
+
+class TreeNode(Data, Generic[NodeT]):
     """A node of a tree data structure.
 
     Parameters
     ----------
-    **kwargs : dict[str, Any], optional
+    **kwargs
         User-defined attributes of the tree node.
 
     Attributes
     ----------
-    parent : :class:`compas.datastructures.TreeNode`
+    parent
         The parent node of the tree node.
-    children : list[:class:`compas.datastructures.TreeNode`]
+    children
         The children of the tree node.
-    tree : :class:`compas.datastructures.Tree`
+    tree
         The tree to which the node belongs.
-    is_root : bool
+    is_root
         True if the node is the root node of the tree.
-    is_leaf : bool
+    is_leaf
         True if the node is a leaf node of the tree.
-    is_branch : bool
+    is_branch
         True if the node is a branch node of the tree.
-    acestors : generator[:class:`compas.datastructures.TreeNode`]
-        A generator of the acestors of the tree node.
-    descendants : generator[:class:`compas.datastructures.TreeNode`]
+    ancestors
+        An iterator over the ancestors of the tree node.
+    descendants
         A generator of the descendants of the tree node, using a depth-first preorder traversal.
 
     """
 
-    DATASCHEMA = {
-        "type": "object",
-        "$recursiveAnchor": True,
-        "properties": {
-            "name": {"type": "string"},
-            "attributes": {"type": "object"},
-            "children": {"type": "array", "items": {"$recursiveRef": "#"}},
-        },
-    }
+    # =============================================================================
+    # Data
+    # =============================================================================
 
     @property
-    def __data__(self):
-        data = {}
+    def __data__(self) -> dict[str, Any]:
+        data: dict[str, Any] = {}
         if self.name is not None:
             data["name"] = self.name
         if self.attributes:
@@ -59,87 +85,97 @@ class TreeNode(Data):
         return data
 
     @classmethod
-    def __from_data__(cls, data):
+    def __from_data__(cls, data: dict[str, Any]) -> Self:
         name = data.get("name", None)
         attributes = data.get("attributes", {})
         children = data.get("children", [])
 
         node = cls(name=name, **attributes)
         for child in children:
-            node.add(cls.__from_data__(child))
+            node.add(cast(NodeT, cls.__from_data__(child)))
         return node
 
-    def __init__(self, name=None, **kwargs):
-        super(TreeNode, self).__init__(name=name)
-        self.attributes = kwargs
-        self._parent = None
-        self._children = []
-        self._tree = None
+    # =============================================================================
+    # Dunder methods
+    # =============================================================================
 
-    def __repr__(self):
+    def __init__(self, name: Union[str, None] = None, **kwargs: Any) -> None:
+        super().__init__(name=name)
+        self.attributes = kwargs
+        self._parent: Union[NodeT, None] = None
+        self._children: list[NodeT] = []
+        self._tree: Union[Tree[NodeT], None] = None
+
+    def __repr__(self) -> str:
         if self._name:
             return "<TreeNode: {}>".format(self._name)
         return "<TreeNode>"
 
+    # =============================================================================
+    # Properties
+    # =============================================================================
+
     @property
-    def is_root(self):
+    def is_root(self) -> bool:
         return self._parent is None
 
     @property
-    def is_leaf(self):
+    def is_leaf(self) -> bool:
         return not self._children
 
     @property
-    def is_branch(self):
+    def is_branch(self) -> bool:
         return not self.is_root and not self.is_leaf
 
     @property
-    def parent(self):
+    def parent(self) -> Union[NodeT, None]:
         return self._parent
 
     @property
-    def children(self):
-        return self._children
+    def children(self) -> Sequence[NodeT]:
+        return tuple(self._children)
 
     @property
-    def tree(self):
+    def tree(self) -> "Union[Tree[NodeT], None]":
         if self.is_root:
             return self._tree
-        else:
-            return self.parent.tree  # type: ignore
+        if self.parent:
+            return self.parent.tree
+        return None
 
-    def add(self, node):
-        """
-        Add a child node to this node.
+    # =============================================================================
+    # Methods
+    # =============================================================================
+
+    def add(self, item: NodeT, *, index: Union[int, None] = None) -> NodeT:
+        """Add a child node to this node.
 
         Parameters
         ----------
-        node : :class:`compas.datastructures.TreeNode`
+        item
             The node to add.
+        index
+            Child position using `list.insert` semantics. By default, append.
 
         Returns
         -------
-        None
+        NodeT
+            The added node.
 
         Raises
         ------
         TypeError
-            If the node is not a :class:`compas.datastructures.TreeNode` object.
+            If the node is not a TreeNode object.
 
         """
-        if not isinstance(node, TreeNode):
-            raise TypeError("The node is not a TreeNode object.")
-        if node not in self._children:
-            self._children.append(node)
-        node._parent = self
+        return self._add_child(item, index=index)
 
-    def remove(self, node):
-        """
-        Remove a child node from this node.
+    def remove(self, node: NodeT) -> None:
+        """Remove a child node from this node.
 
         Parameters
         ----------
-        node : :class:`compas.datastructures.TreeNode`
+        node
             The node to remove.
 
         Returns
@@ -151,33 +187,36 @@ class TreeNode(Data):
         node._parent = None
 
     @property
-    def ancestors(self):
+    def ancestors(self) -> Iterator[NodeT]:
         this = self
         while this.parent:
             yield this.parent
             this = this.parent
 
     @property
-    def descendants(self):
+    def descendants(self) -> Iterator[NodeT]:
         for child in self.children:
             yield child
             for descendant in child.descendants:
                 yield descendant
 
-    def traverse(self, strategy="depthfirst", order="preorder"):
-        """
-        Traverse the tree from this node.
+    def traverse(
+        self,
+        strategy: TraversalStrategy = "depthfirst",
+        order: TraversalOrder = "preorder",
+    ) -> Iterator[NodeT]:
+        """Traverse the tree from this node.
 
         Parameters
         ----------
-        strategy : {"depthfirst", "breadthfirst"}, optional
+        strategy
             The traversal strategy.
-        order : {"preorder", "postorder"}, optional
+        order
             The traversal order. This parameter is only used for depth-first traversal.
 
         Yields
         ------
-        :class:`compas.datastructures.TreeNode`
+        TreeNode
             The next node in the traversal.
 
         Raises
@@ -189,7 +228,7 @@ class TreeNode(Data):
         """
         if strategy == "depthfirst":
             if order == "preorder":
-                yield self
+                yield cast(NodeT, self)
                 for child in self.children:
                     for node in child.traverse(strategy, order):
                         yield node
@@ -197,37 +236,59 @@ class TreeNode(Data):
                 for child in self.children:
                     for node in child.traverse(strategy, order):
                         yield node
-                yield self
+                yield cast(NodeT, self)
             else:
                 raise ValueError("Unknown traversal order: {}".format(order))
         elif strategy == "breadthfirst":
-            queue = [self]
+            queue: deque[TreeNode[Any]] = deque([self])
             while queue:
-                node = queue.pop(0)
-                yield node
+                node = queue.popleft()
+                yield cast(NodeT, node)
                 queue.extend(node.children)
         else:
             raise ValueError("Unknown traversal strategy: {}".format(strategy))
 
+    # =============================================================================
+    # Private helpers
+    # =============================================================================
 
-class Tree(Datastructure):
+    def _add_child(self, node: NodeT, *, index: Union[int, None] = None) -> NodeT:
+        if not isinstance(node, TreeNode):
+            raise TypeError("The node is not a TreeNode object.")
+        if node is self or self in node.descendants:
+            raise ValueError("Adding the node would create a cycle.")
+        if node.parent is not None and node.parent is not self:
+            raise ValueError("The node already has a parent, remove it from that parent first.")
+        if node.tree is not None and node.tree is not self.tree:
+            raise ValueError("The node is already part of another tree.")
+        if node in self._children:
+            return node
+        if index is None:
+            self._children.append(node)
+        else:
+            self._children.insert(index, node)
+        node._parent = self
+        return node
+
+
+class Tree(Datastructure, Generic[NodeT]):
     """A hierarchical data structure that organizes elements into parent-child relationships.
     The tree starts from a unique root node, and every node (excluding the root) has exactly one parent.
 
     Parameters
     ----------
-    name : str, optional
+    name
         The name of the tree.
-    **kwargs : dict, optional
+    **kwargs
         Additional keyword arguments, which are stored in the attributes dict.
 
     Attributes
     ----------
-    root : :class:`compas.datastructures.TreeNode`
+    root
         The root node of the tree.
-    nodes : generator[:class:`compas.datastructures.TreeNode`]
+    nodes
         The nodes of the tree.
-    leaves : generator[:class:`compas.datastructures.TreeNode`]
+    leaves
         A generator of the leaves of the tree.
 
     Examples
@@ -238,10 +299,10 @@ class Tree(Datastructure):
     >>> branch = TreeNode("branch")
     >>> leaf1 = TreeNode("leaf1")
     >>> leaf2 = TreeNode("leaf2")
-    >>> tree.add(root)
-    >>> root.add(branch)
-    >>> branch.add(leaf1)
-    >>> branch.add(leaf2)
+    >>> _ = tree.add(root)
+    >>> _ = root.add(branch)
+    >>> _ = branch.add(leaf1)
+    >>> _ = branch.add(leaf2)
     >>> print(tree)
     <Tree with 4 nodes>
         └── <TreeNode: root>
@@ -251,52 +312,76 @@ class Tree(Datastructure):
 
     """
 
-    DATASCHEMA = {
-        "type": "object",
-        "properties": {
-            "root": TreeNode.DATASCHEMA,
-            "attributes": {"type": "object"},
-        },
-        "required": ["root", "attributes"],
-    }
+    node_type: type[TreeNode[Any]] = TreeNode
+
+    # =============================================================================
+    # Data
+    # =============================================================================
 
     @property
-    def __data__(self):
+    def __data__(self) -> dict[str, Any]:
         return {
             "attributes": self.attributes,
-            "root": self.root.__data__,  # type: ignore
+            "root": None if not self.root else self.root.__data__,
         }
 
     @classmethod
-    def __from_data__(cls, data):
+    def __from_data__(cls, data: dict[str, Any]) -> Self:
         tree = cls()
         tree.attributes.update(data["attributes"] or {})
-        root = TreeNode.__from_data__(data["root"])
-        tree.add(root)
+        if data["root"] is not None:
+            root = cast(NodeT, cls.node_type.__from_data__(data["root"]))
+            tree.add(root)
         return tree
 
-    def __init__(self, name=None, **kwargs):
-        super(Tree, self).__init__(kwargs, name=name)
-        self._root = None
+    # =============================================================================
+    # Dunder methods
+    # =============================================================================
 
-    def __str__(self):
+    def __init__(self, name: Union[str, None] = None, **kwargs: Any) -> None:
+        super().__init__(kwargs, name=name)
+        self._root: Union[NodeT, None] = None
+
+    def __str__(self) -> str:
         return "<Tree with {} nodes>\n{}".format(len(list(self.nodes)), self.get_hierarchy_string(max_depth=3))
 
+    # =============================================================================
+    # Properties
+    # =============================================================================
+
     @property
-    def root(self):
+    def root(self) -> Union[NodeT, None]:
         return self._root
 
-    def add(self, node, parent=None):
-        """
-        Add a node to the tree.
+    @property
+    def nodes(self) -> Iterator[NodeT]:
+        if self.root:
+            for node in self.root.traverse():
+                yield node
+
+    @property
+    def leaves(self) -> Iterator[NodeT]:
+        for node in self.nodes:
+            if node.is_leaf:
+                yield node
+
+    # =============================================================================
+    # Methods
+    # =============================================================================
+
+    def add(self, node: NodeT, parent: Union[NodeT, None] = None, *, index: Union[int, None] = None) -> None:
+        """Add a node to the tree.
 
         Parameters
         ----------
-        node : :class:`compas.datastructures.TreeNode`
+        node
             The node to add.
-        parent : :class:`compas.datastructures.TreeNode`, optional
+        parent
             The parent node of the node to add.
             Default is ``None``, in which case the node is added as a root node.
+        index
+            Position among the parent's children using `list.insert` semantics.
+            By default, append. Only applies when a parent is supplied.
 
         Returns
         -------
@@ -305,8 +390,8 @@ class Tree(Datastructure):
         Raises
         ------
         TypeError
-            If the node is not a :class:`compas.datastructures.TreeNode` object.
-            If the supplied parent node is not a :class:`compas.datastructures.TreeNode` object.
+            If the node is not a TreeNode object.
+            If the supplied parent node is not a TreeNode object.
         ValueError
             If the node is already part of another tree.
             If the supplied parent node is not part of this tree.
@@ -315,6 +400,9 @@ class Tree(Datastructure):
         """
         if not isinstance(node, TreeNode):
             raise TypeError("The node is not a TreeNode object.")
+
+        if node.tree is not None and node.tree is not self:
+            raise ValueError("The node is already part of another tree.")
 
         if node.parent:
             raise ValueError("The node already has a parent, remove it from that parent first.")
@@ -325,7 +413,7 @@ class Tree(Datastructure):
                 raise ValueError("The tree already has a root node, remove it first.")
 
             self._root = node
-            node._tree = self  # type: ignore
+            node._tree = self
 
         else:
             # add the node as a child of the parent node
@@ -335,21 +423,14 @@ class Tree(Datastructure):
             if parent.tree is not self:
                 raise ValueError("The parent node is not part of this tree.")
 
-            parent.add(node)
+            parent._add_child(node, index=index)
 
-    @property
-    def nodes(self):
-        if self.root:
-            for node in self.root.traverse():
-                yield node
-
-    def remove(self, node):
-        """
-        Remove a node from the tree.
+    def remove(self, node: NodeT) -> None:
+        """Remove a node from the tree.
 
         Parameters
         ----------
-        node : :class:`compas.datastructures.TreeNode`
+        node
             The node to remove.
 
         Returns
@@ -360,29 +441,26 @@ class Tree(Datastructure):
         if node == self.root:
             self._root = None
             node._tree = None
-        else:
+        elif node.parent:
             node.parent.remove(node)
 
-    @property
-    def leaves(self):
-        for node in self.nodes:
-            if node.is_leaf:
-                yield node
-
-    def traverse(self, strategy="depthfirst", order="preorder"):
-        """
-        Traverse the tree from the root node.
+    def traverse(
+        self,
+        strategy: TraversalStrategy = "depthfirst",
+        order: TraversalOrder = "preorder",
+    ) -> Iterator[NodeT]:
+        """Traverse the tree from the root node.
 
         Parameters
         ----------
-        strategy : {"depthfirst", "breadthfirst"}, optional
+        strategy
             The traversal strategy.
-        order : {"preorder", "postorder"}, optional
+        order
             The traversal order. This parameter is only used for depth-first traversal.
 
         Yields
         ------
-        :class:`compas.datastructures.TreeNode`
+        TreeNode
             The next node in the traversal.
 
         Raises
@@ -396,37 +474,35 @@ class Tree(Datastructure):
             for node in self.root.traverse(strategy=strategy, order=order):
                 yield node
 
-    def get_node_by_name(self, name):
-        """
-        Get a node by its name.
+    def get_node_by_name(self, name: str) -> Union[NodeT, None]:
+        """Get a node by its name.
 
         Parameters
         ----------
-        name : str
+        name
             The name of the node.
 
         Returns
         -------
-        :class:`compas.datastructures.TreeNode`
-            The node.
+        TreeNode | None
+            The node, or None if no matching node exists.
 
         """
         for node in self.nodes:
             if node.name == name:
                 return node
 
-    def get_nodes_by_name(self, name):
-        """
-        Get all nodes by their name.
+    def get_nodes_by_name(self, name: str) -> list[NodeT]:
+        """Get all nodes by their name.
 
         Parameters
         ----------
-        name : str
+        name
             The name of the node.
 
         Returns
         -------
-        list[:class:`compas.datastructures.TreeNode`]
+        list[TreeNode]
             The nodes.
 
         """
@@ -436,13 +512,12 @@ class Tree(Datastructure):
                 nodes.append(node)
         return nodes
 
-    def get_hierarchy_string(self, max_depth=None):
-        """
-        Return string representation for the spatial hierarchy of the tree.
+    def get_hierarchy_string(self, max_depth: Union[int, None] = None) -> str:
+        """Return a string representation of the tree hierarchy.
 
         Parameters
         ----------
-        max_depth : int, optional
+        max_depth
             The maximum depth of the hierarchy to print.
             Default is ``None``, in which case the entire hierarchy is printed.
 
@@ -455,7 +530,13 @@ class Tree(Datastructure):
 
         hierarchy = []
 
-        def traverse(node, hierarchy, prefix="", last=True, depth=0):
+        def traverse(
+            node: NodeT,
+            hierarchy: list[str],
+            prefix: str = "",
+            last: bool = True,
+            depth: int = 0,
+        ) -> None:
             if max_depth is not None and depth > max_depth:
                 return
 
@@ -470,18 +551,22 @@ class Tree(Datastructure):
 
         return "\n".join(hierarchy)
 
-    def to_graph(self, key_mapper=None):
+    # =============================================================================
+    # Conversions
+    # =============================================================================
+
+    def to_graph(self, key_mapper: Union[Callable[[NodeT], Hashable], None] = None) -> "Graph":
         """Convert the tree to a graph.
 
         Parameters
         ----------
-        key_mapper : callable, optional
+        key_mapper
             A callable to map the tree node to a key in the graph.
             Default is ``None``, in which case the index of the node is used.
 
         Returns
         -------
-        :class:`compas.datastructures.Graph`
+        Graph
             The graph.
 
         """
@@ -491,7 +576,8 @@ class Tree(Datastructure):
         nodes = list(self.nodes)
 
         if key_mapper is None:
-            key_mapper = lambda node: nodes.index(node)  # noqa: E731
+            node_key = {node: index for index, node in enumerate(nodes)}
+            key_mapper = node_key.__getitem__
 
         for node in nodes:
             graph.add_node(key=key_mapper(node), attr_dict=node.attributes, name=node._name)

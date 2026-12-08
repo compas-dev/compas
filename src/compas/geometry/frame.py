@@ -1,26 +1,39 @@
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
+from collections.abc import Iterator
+from collections.abc import MutableSequence
+from collections.abc import Sequence
+from typing import TypeVar
+from typing import Union
+from typing import overload
+
+from typing_extensions import Self
 
 from compas.geometry import Geometry
 from compas.geometry import Transformation
-from compas.geometry import argmax
-from compas.geometry import axis_angle_vector_from_matrix
-from compas.geometry import basis_vectors_from_matrix
-from compas.geometry import cross_vectors
-from compas.geometry import decompose_matrix
-from compas.geometry import euler_angles_from_matrix
-from compas.geometry import matrix_from_axis_angle_vector
-from compas.geometry import matrix_from_basis_vectors
-from compas.geometry import matrix_from_euler_angles
-from compas.geometry import matrix_from_quaternion
-from compas.geometry import quaternion_from_matrix
-from compas.geometry import subtract_vectors
 from compas.itertools import linspace
+from compas.linalg.transformations import axis_angle_vector_from_matrix
+from compas.linalg.transformations import basis_vectors_from_matrix
+from compas.linalg.transformations import decompose_matrix
+from compas.linalg.transformations import euler_angles_from_matrix
+from compas.linalg.transformations import matrix_from_axis_angle_vector
+from compas.linalg.transformations import matrix_from_basis_vectors
+from compas.linalg.transformations import matrix_from_euler_angles
+from compas.linalg.transformations import matrix_from_quaternion
+from compas.linalg.transformations import quaternion_from_matrix
+from compas.linalg.vectors import argmax
+from compas.linalg.vectors import cross_vectors
+from compas.linalg.vectors import subtract_vectors
+from compas.typing import PointLike
+from compas.typing import PointsProtocol
+from compas.typing import VectorLike
 
+from ._typing import PlaneType
+from ._typing import QuaternionType
+from ._typing import TransformationType
 from .point import Point
 from .quaternion import Quaternion
 from .vector import Vector
+
+GeometryType = TypeVar("GeometryType", bound=Geometry)
 
 
 class Frame(Geometry):
@@ -28,33 +41,14 @@ class Frame(Geometry):
 
     Parameters
     ----------
-    point : [float, float, float] | :class:`compas.geometry.Point`
+    point
         The origin of the frame.
-    xaxis : [float, float, float] | :class:`compas.geometry.Vector`, optional
+    xaxis
         The x-axis of the frame. Defaults to the unit X vector.
-    yaxis : [float, float, float] | :class:`compas.geometry.Vector`, optional
+    yaxis
         The y-axis of the frame. Defaults to the unit Y vector.
-    name : str, optional
+    name
         The name of the frame.
-
-    Attributes
-    ----------
-    axes : list of :class:`compas.geometry.Vector`, read-only
-        The XYZ axes of the frame.
-    axis_angle_vector : :class:`compas.geometry.Vector`, read-only
-        The axis-angle vector representing the rotation of the frame.
-    normal : :class:`compas.geometry.Vector`, read-only
-        The normal of the base plane of the frame.
-    point : :class:`compas.geometry.Point`
-        The base point of the frame.
-    quaternion : :class:`compas.geometry.Quaternion`, read-only
-        The quaternion from the rotation given by the frame.
-    xaxis : :class:`compas.geometry.Vector`
-        The local X axis of the frame.
-    yaxis : :class:`compas.geometry.Vector`
-        The local Y axis of the frame.
-    zaxis : :class:`compas.geometry.Vector`, read-only
-        The Z axis of the frame.
 
     Notes
     -----
@@ -69,37 +63,125 @@ class Frame(Geometry):
     >>> f = Frame(Point(0, 0, 0), Vector(1, 0, 0), Vector(0, 1, 0))
     >>> f = Frame([0, 0, 0])
 
+    `Frame` implements `__len__`, `__iter__`, `__getitem__`, and `__setitem__`.
+    Its three items are the origin, X axis, and Y axis, in that order.
+
+    >>> len(f)
+    3
+    >>> list(f) == [f.point, f.xaxis, f.yaxis]
+    True
+    >>> f[0] = [1.0, 2.0, 3.0]
+    >>> f.point == [1.0, 2.0, 3.0]
+    True
+
+    Frames compare equal to other three-item frame representations when their
+    origin and axes are equal within the configured tolerance.
+
+    >>> f == [f.point, f.xaxis, f.yaxis]
+    True
+
+    Frames can be constructed from world-axis presets or three points.
+
+    >>> Frame.worldXY() == Frame.from_points([0, 0, 0], [1, 0, 0], [0, 1, 0])
+    True
+    >>> Frame.worldZX().xaxis == [0, 0, 1]
+    True
+    >>> Frame.worldYZ().xaxis == [0, 1, 0]
+    True
+
+    Transformations, rotations, matrices, and flat matrix data can also define
+    a frame.
+
+    >>> from compas.geometry import Rotation
+    >>> from compas.geometry import Transformation
+    >>> identity = Frame.worldXY()
+    >>> Frame.from_rotation(Rotation()) == identity
+    True
+    >>> transformation = Transformation.from_frame(identity)
+    >>> Frame.from_transformation(transformation) == identity
+    True
+    >>> Frame.from_matrix(transformation.matrix) == identity
+    True
+    >>> values = [value for row in transformation.matrix for value in row]
+    >>> Frame.from_list(values) == identity
+    True
+
+    Rotation coefficients and planes provide further constructor forms.
+
+    >>> Frame.from_quaternion([1, 0, 0, 0]) == identity
+    True
+    >>> Frame.from_axis_angle_vector([0, 0, 0]) == identity
+    True
+    >>> Frame.from_euler_angles([0, 0, 0]) == identity
+    True
+    >>> from compas.geometry import Plane
+    >>> Frame.from_plane(Plane.worldXY()).normal == [0, 0, 1]
+    True
+
     """
 
-    DATASCHEMA = {
-        "type": "object",
-        "properties": {
-            "point": Point.DATASCHEMA,
-            "xaxis": Vector.DATASCHEMA,
-            "yaxis": Vector.DATASCHEMA,
-        },
-        "required": ["point", "xaxis", "yaxis"],
-    }
+    # ==========================================================================
+    # Data
+    # ==========================================================================
 
     @property
-    def __data__(self):
+    def __data__(self) -> dict[str, list[float]]:
+        """The data representation of the frame."""
         return {
             "point": self.point.__data__,
             "xaxis": self.xaxis.__data__,
             "yaxis": self.yaxis.__data__,
         }
 
-    def __init__(self, point, xaxis=None, yaxis=None, name=None):
-        super(Frame, self).__init__(name=name)
-        self._point = None
-        self._xaxis = None
-        self._yaxis = None
-        self._zaxis = None
+    @classmethod
+    def __from_data__(cls, data: dict[str, Sequence[float]]) -> Self:
+        """Reconstruct a frame from its canonical data representation.
+
+        Parameters
+        ----------
+        data
+            Canonical frame data produced by `Frame.__data__`.
+
+        Returns
+        -------
+        Self
+            A frame containing independent copies of the serialized point and
+            axes.
+
+        Notes
+        -----
+        This is a trusted deserialization path. Canonical serialized frame axes
+        are already orthonormal, so they are copied directly without validation,
+        unitization, or orthogonalization. Malformed data can therefore create
+        an invalid frame.
+
+        Use `Frame(...)` to construct a frame from arbitrary axes. The public
+        constructor establishes the orthonormal frame invariant.
+
+        """
+        return cls._from_trusted_data(data["point"], data["xaxis"], data["yaxis"])
+
+    # ==========================================================================
+    # Dunder methods
+    # ==========================================================================
+
+    def __init__(
+        self,
+        point: PointLike,
+        xaxis: Union[VectorLike, None] = None,
+        yaxis: Union[VectorLike, None] = None,
+        name: Union[str, None] = None,
+    ) -> None:
+        super().__init__(name=name)
+        self._point: Union[Point, None] = None
+        self._xaxis: Union[Vector, None] = None
+        self._yaxis: Union[Vector, None] = None
+        self._zaxis: Union[Vector, None] = None
         self.point = point
         self.xaxis = Vector(1, 0, 0) if xaxis is None else xaxis
         self.yaxis = Vector(0, 1, 0) if yaxis is None else yaxis
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{0}(point={1!r}, xaxis={2!r}, yaxis={3!r})".format(
             type(self).__name__,
             self.point,
@@ -107,7 +189,7 @@ class Frame(Geometry):
             self.yaxis,
         )
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "{0}(point={1}, xaxis={2}, yaxis={3})".format(
             type(self).__name__,
             str(self.point),
@@ -115,10 +197,10 @@ class Frame(Geometry):
             str(self.yaxis),
         )
 
-    def __len__(self):
+    def __len__(self) -> int:
         return 3
 
-    def __getitem__(self, key):
+    def __getitem__(self, key: int) -> Union[Point, Vector]:
         if key == 0:
             return self.point
         if key == 1:
@@ -127,7 +209,7 @@ class Frame(Geometry):
             return self.yaxis
         raise KeyError
 
-    def __setitem__(self, key, value):
+    def __setitem__(self, key: int, value: PointLike) -> None:
         if key == 0:
             self.point = value
             return
@@ -136,13 +218,16 @@ class Frame(Geometry):
             return
         if key == 2:
             self.yaxis = value
+            return
         raise KeyError
 
-    def __iter__(self):
-        return iter([self.point, self.xaxis, self.yaxis])
+    def __iter__(self) -> Iterator[Union[Point, Vector]]:
+        return iter((self.point, self.xaxis, self.yaxis))
 
-    def __eq__(self, other):
-        if not hasattr(other, "__iter__") or not hasattr(other, "__len__") or len(self) != len(other):
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, PointsProtocol):
+            return False
+        if len(self) != len(other):
             return False
         return self.point == other[0] and self.xaxis == other[1] and self.yaxis == other[2]
 
@@ -151,77 +236,188 @@ class Frame(Geometry):
     # ==========================================================================
 
     @property
-    def point(self):
+    def point(self) -> Point:
+        """The origin of the frame.
+
+        Notes
+        -----
+        Assigning a `Point` or three-component coordinate sequence creates an
+        independent `Point` with the same coordinates.
+
+        Examples
+        --------
+        >>> source = Point(1, 2, 3)
+        >>> frame = Frame.worldXY()
+        >>> frame.point = source
+        >>> frame.point == source and frame.point is not source
+        True
+        >>> source.x = 10
+        >>> frame.point == [1, 2, 3]
+        True
+
+        """
         if not self._point:
             raise ValueError("The frame has no origin.")
         return self._point
 
     @point.setter
-    def point(self, point):
-        self._point = Point(*point)
+    def point(self, point: PointLike) -> None:
+        self._point = Point(point[0], point[1], point[2])
 
     @property
-    def xaxis(self):
+    def xaxis(self) -> Vector:
+        """The unit X axis of the frame.
+
+        Notes
+        -----
+        Assigning a `Vector` or three-component coordinate sequence creates an
+        independent, unitized `Vector`. The Y axis is made orthogonal to the new
+        X axis and the cached Z axis is invalidated.
+
+        Examples
+        --------
+        >>> source = Vector(1, 1, 0)
+        >>> frame = Frame.worldXY()
+        >>> frame.xaxis = source
+        >>> frame.xaxis is not source
+        True
+        >>> frame.xaxis.dot(frame.yaxis)
+        0.0
+
+        """
         if not self._xaxis:
             raise ValueError("The frame has no x-axis.")
         return self._xaxis
 
     @xaxis.setter
-    def xaxis(self, vector):
-        xaxis = Vector(*vector)
+    def xaxis(self, vector: VectorLike) -> None:
+        xaxis = Vector(vector[0], vector[1], vector[2])
+        if not xaxis.length:
+            raise ValueError("The X axis cannot be a zero vector.")
         xaxis.unitize()
+        yaxis = self._yaxis
+        if self._yaxis is not None:
+            zaxis = xaxis.cross(self._yaxis)
+            if not zaxis.length:
+                raise ValueError("The X and Y axes cannot be parallel.")
+            zaxis.unitize()
+            yaxis = zaxis.cross(xaxis)
         self._xaxis = xaxis
+        self._yaxis = yaxis
         self._zaxis = None
 
     @property
-    def yaxis(self):
+    def yaxis(self) -> Vector:
+        """The unit Y axis of the frame.
+
+        Notes
+        -----
+        Assigning a `Vector` or three-component coordinate sequence creates an
+        independent vector. The input is unitized and then made orthogonal to
+        the X axis; the cached Z axis is invalidated.
+
+        Examples
+        --------
+        >>> source = Vector(1, 1, 0)
+        >>> frame = Frame.worldXY()
+        >>> frame.yaxis = source
+        >>> frame.yaxis == [0, 1, 0] and frame.yaxis is not source
+        True
+        >>> frame.xaxis.dot(frame.yaxis)
+        0.0
+
+        """
         if not self._yaxis:
             raise ValueError("The frame has no y-axis.")
         return self._yaxis
 
     @yaxis.setter
-    def yaxis(self, vector):
-        yaxis = Vector(*vector)
+    def yaxis(self, vector: VectorLike) -> None:
+        yaxis = Vector(vector[0], vector[1], vector[2])
+        if not yaxis.length:
+            raise ValueError("The Y axis cannot be a zero vector.")
         yaxis.unitize()
         zaxis = self.xaxis.cross(yaxis)
+        if not zaxis.length:
+            raise ValueError("The X and Y axes cannot be parallel.")
         zaxis.unitize()
         self._yaxis = zaxis.cross(self.xaxis)
         self._zaxis = None
 
     @property
-    def normal(self):
+    def normal(self) -> Vector:
+        """The normal of the frame, equivalent to its Z axis.
+
+        Examples
+        --------
+        >>> frame = Frame.worldXY()
+        >>> frame.normal is frame.zaxis
+        True
+
+        """
         return self.zaxis
 
     @property
-    def zaxis(self):
+    def zaxis(self) -> Vector:
+        """The unit Z axis defined by the cross product of X and Y.
+
+        Notes
+        -----
+        The Z axis is computed on first access and cached until either input
+        axis changes.
+
+        Examples
+        --------
+        >>> frame = Frame.worldXY()
+        >>> frame.zaxis == [0, 0, 1]
+        True
+        >>> frame.zaxis is frame.zaxis
+        True
+
+        """
         if not self._zaxis:
             self._zaxis = self.xaxis.cross(self.yaxis)
         return self._zaxis
 
-    def axes(self):
-        return [self.xaxis, self.yaxis, self.zaxis]
+    @property
+    def quaternion(self) -> Quaternion:
+        """The rotation of the frame represented as a quaternion.
+
+        Examples
+        --------
+        >>> Frame.worldXY().quaternion == [1, 0, 0, 0]
+        True
+
+        """
+        R = matrix_from_basis_vectors(self.xaxis, self.yaxis)
+        values = quaternion_from_matrix(R)
+        return Quaternion(values[0], values[1], values[2], values[3])
 
     @property
-    def quaternion(self):
-        R = matrix_from_basis_vectors(self.xaxis, self.yaxis)
-        return Quaternion(*quaternion_from_matrix(R))
+    def axis_angle_vector(self) -> Vector:
+        """The rotation of the frame represented as an axis-angle vector.
 
-    @property
-    def axis_angle_vector(self):
+        Examples
+        --------
+        >>> Frame.worldXY().axis_angle_vector == [0, 0, 0]
+        True
+
+        """
         R = matrix_from_basis_vectors(self.xaxis, self.yaxis)
-        return Vector(*axis_angle_vector_from_matrix(R))
+        values = axis_angle_vector_from_matrix(R)
+        return Vector(values[0], values[1], values[2])
 
     # ==========================================================================
     # Constructors
     # ==========================================================================
 
     @classmethod
-    def worldXY(cls):  # type: () -> Frame
+    def worldXY(cls) -> Self:
         """Construct the world XY frame.
 
         Returns
         -------
-        :class:`compas.geometry.Frame`
+        Self
             The world XY frame.
 
         Examples
@@ -235,15 +431,15 @@ class Frame(Geometry):
         Vector(x=0.000, y=1.000, z=0.000)
 
         """
-        return cls([0, 0, 0], [1, 0, 0], [0, 1, 0])
+        return cls._from_trusted_data((0, 0, 0), (1, 0, 0), (0, 1, 0))
 
     @classmethod
-    def worldZX(cls):  # type: () -> Frame
+    def worldZX(cls) -> Self:
         """Construct the world ZX frame.
 
         Returns
         -------
-        :class:`compas.geometry.Frame`
+        Self
             The world ZX frame.
 
         Examples
@@ -257,15 +453,15 @@ class Frame(Geometry):
         Vector(x=1.000, y=0.000, z=0.000)
 
         """
-        return cls([0, 0, 0], [0, 0, 1], [1, 0, 0])
+        return cls._from_trusted_data((0, 0, 0), (0, 0, 1), (1, 0, 0))
 
     @classmethod
-    def worldYZ(cls):  # type: () -> Frame
+    def worldYZ(cls) -> Self:
         """Construct the world YZ frame.
 
         Returns
         -------
-        :class:`compas.geometry.Frame`
+        Self
             The world YZ frame.
 
         Examples
@@ -279,24 +475,24 @@ class Frame(Geometry):
         Vector(x=0.000, y=0.000, z=1.000)
 
         """
-        return cls([0, 0, 0], [0, 1, 0], [0, 0, 1])
+        return cls._from_trusted_data((0, 0, 0), (0, 1, 0), (0, 0, 1))
 
     @classmethod
-    def from_points(cls, point, point_xaxis, point_xyplane):  # type: (...) -> Frame
+    def from_points(cls, point: PointLike, point_xaxis: PointLike, point_xyplane: PointLike) -> Self:
         """Constructs a frame from 3 points.
 
         Parameters
         ----------
-        point : [float, float, float] | :class:`compas.geometry.Point`
+        point
             The origin of the frame.
-        point_xaxis : [float, float, float] | :class:`compas.geometry.Point`
+        point_xaxis
             A point on the x-axis of the frame.
-        point_xyplane : [float, float, float] | :class:`compas.geometry.Point`
+        point_xyplane
             A point within the xy-plane of the frame.
 
         Returns
         -------
-        :class:`compas.geometry.Frame`
+        Self
             The constructed frame.
 
         Examples
@@ -316,19 +512,19 @@ class Frame(Geometry):
         return cls(point, xaxis, yaxis)
 
     @classmethod
-    def from_rotation(cls, rotation, point=[0, 0, 0]):  # type: (...) -> Frame
+    def from_rotation(cls, rotation: Transformation, point: PointLike = (0, 0, 0)) -> Self:
         """Constructs a frame from a Rotation.
 
         Parameters
         ----------
-        rotation : :class:`compas.geometry.Rotation`
+        rotation
             The rotation defines the orientation of the frame.
-        point : [float, float, float] | :class:`compas.geometry.Point`, optional
+        point
             The origin of the frame.
 
         Returns
         -------
-        :class:`compas.geometry.Frame`
+        Self
             The constructed frame.
 
         Examples
@@ -342,21 +538,21 @@ class Frame(Geometry):
 
         """
         xaxis, yaxis = rotation.basis_vectors
-        return cls(point, xaxis, yaxis)
+        return cls._from_trusted_data(point, xaxis, yaxis)
 
     @classmethod
-    def from_transformation(cls, transformation):  # type: (...) -> Frame
+    def from_transformation(cls, transformation: Transformation) -> Self:
         """Constructs a frame from a Transformation.
 
         Parameters
         ----------
-        transformation : :class:`compas.geometry.Transformation`
+        transformation
             The transformation defines the orientation of the frame through the
             rotation and the origin through the translation.
 
         Returns
         -------
-        :class:`compas.geometry.Frame`
+        Self
             The constructed frame.
 
         Examples
@@ -371,25 +567,25 @@ class Frame(Geometry):
         """
         xaxis, yaxis = transformation.basis_vectors
         point = transformation.translation_vector
-        return cls(point, xaxis, yaxis)
+        return cls._from_trusted_data(point, xaxis, yaxis)
 
     @classmethod
-    def from_matrix(cls, matrix):  # type: (...) -> Frame
+    def from_matrix(cls, matrix: Sequence[Sequence[float]]) -> Self:
         """Construct a frame from a matrix.
 
         Parameters
         ----------
-        matrix : list[list[float]]
+        matrix
             The 4x4 transformation matrix in row-major order.
 
         Returns
         -------
-        :class:`compas.geometry.Frame`
+        Self
             The constructed frame.
 
         Examples
         --------
-        >>> from compas.geometry import matrix_from_euler_angles
+        >>> from compas.linalg import matrix_from_euler_angles
         >>> from compas.tolerance import TOL
         >>> ea1 = [0.5, 0.4, 0.8]
         >>> M = matrix_from_euler_angles(ea1)
@@ -402,20 +598,20 @@ class Frame(Geometry):
         _, _, angles, point, _ = decompose_matrix(matrix)
         R = matrix_from_euler_angles(angles, static=True, axes="xyz")
         xaxis, yaxis = basis_vectors_from_matrix(R)
-        return cls(point, xaxis, yaxis)
+        return cls._from_trusted_data(point, xaxis, yaxis)
 
     @classmethod
-    def from_list(cls, values):  # type: (...) -> Frame
+    def from_list(cls, values: MutableSequence[float]) -> Self:
         """Construct a frame from a list of 12 or 16 float values.
 
         Parameters
         ----------
-        values : list[float]
+        values
             The list of 12 or 16 values representing a 4x4 matrix.
 
         Returns
         -------
-        :class:`compas.geometry.Frame`
+        Self
             The constructed frame.
 
         Raises
@@ -447,19 +643,19 @@ class Frame(Geometry):
         return cls.from_matrix(matrix)
 
     @classmethod
-    def from_quaternion(cls, quaternion, point=[0, 0, 0]):  # type: (...) -> Frame
+    def from_quaternion(cls, quaternion: QuaternionType, point: PointLike = (0, 0, 0)) -> Self:
         """Construct a frame from a rotation represented by quaternion coefficients.
 
         Parameters
         ----------
-        quaternion : [float, float, float, float] | :class:`compas.geometry.Quaternion`
+        quaternion
             Four numbers that represent the four coefficient values of a quaternion.
-        point : [float, float, float] | :class:`compas.geometry.Point`, optional
+        point
             The point of the frame.
 
         Returns
         -------
-        :class:`compas.geometry.Frame`
+        Self
             The constructed frame.
 
         Examples
@@ -474,23 +670,23 @@ class Frame(Geometry):
         """
         R = matrix_from_quaternion(quaternion)
         xaxis, yaxis = basis_vectors_from_matrix(R)
-        return cls(point, xaxis, yaxis)
+        return cls._from_trusted_data(point, xaxis, yaxis)
 
     @classmethod
-    def from_axis_angle_vector(cls, axis_angle_vector, point=[0, 0, 0]):  # type: (...) -> Frame
+    def from_axis_angle_vector(cls, axis_angle_vector: VectorLike, point: PointLike = (0, 0, 0)) -> Self:
         """Construct a frame from an axis-angle vector representing the rotation.
 
         Parameters
         ----------
-        axis_angle_vector : [float, float, float]
+        axis_angle_vector
             Three numbers that represent the axis of rotation and angle of
             rotation by its magnitude.
-        point : [float, float, float] | :class:`compas.geometry.Point`, optional
+        point
             The point of the frame.
 
         Returns
         -------
-        :class:`compas.geometry.Frame`
+        Self
             The constructed frame.
 
         Examples
@@ -505,27 +701,33 @@ class Frame(Geometry):
         """
         R = matrix_from_axis_angle_vector(axis_angle_vector)
         xaxis, yaxis = basis_vectors_from_matrix(R)
-        return cls(point, xaxis, yaxis)
+        return cls._from_trusted_data(point, xaxis, yaxis)
 
     @classmethod
-    def from_euler_angles(cls, euler_angles, static=True, axes="xyz", point=[0, 0, 0]):  # type: (...) -> Frame
+    def from_euler_angles(
+        cls,
+        euler_angles: Sequence[float],
+        static: bool = True,
+        axes: str = "xyz",
+        point: PointLike = (0, 0, 0),
+    ) -> Self:
         """Construct a frame from a rotation represented by Euler angles.
 
         Parameters
         ----------
-        euler_angles : [float, float, float]
+        euler_angles
             Three numbers that represent the angles of rotations about the defined axes.
-        static : bool, optional
+        static
             If True, the rotations are applied to a static frame.
             If False, to a rotational.
-        axes : str, optional
+        axes
             A 3 character string specifying the order of the axes.
-        point : [float, float, float] | :class:`compas.geometry.Point`, optional
+        point
             The point of the frame.
 
         Returns
         -------
-        :class:`compas.geometry.Frame`
+        Self
             The constructed frame.
 
         Examples
@@ -540,22 +742,22 @@ class Frame(Geometry):
         """
         R = matrix_from_euler_angles(euler_angles, static, axes)
         xaxis, yaxis = basis_vectors_from_matrix(R)
-        return cls(point, xaxis, yaxis)
+        return cls._from_trusted_data(point, xaxis, yaxis)
 
     @classmethod
-    def from_plane(cls, plane):  # type: (...) -> Frame
+    def from_plane(cls, plane: PlaneType) -> Self:
         """Constructs a frame from a plane.
 
         Xaxis and yaxis are arbitrarily selected based on the plane's normal.
 
         Parameters
         ----------
-        plane : [point, vector] | :class:`compas.geometry.Plane`
+        plane
             A plane.
 
         Returns
         -------
-        :class:`compas.geometry.Frame`
+        Self
             The constructed frame.
 
         Examples
@@ -588,12 +790,12 @@ class Frame(Geometry):
     # Conversions
     # ==========================================================================
 
-    def to_transformation(self):
+    def to_transformation(self) -> Transformation:
         """Convert the frame to a transformation.
 
         Returns
         -------
-        :class:`compas.geometry.Transformation`
+        Transformation
             The transformation.
 
         """
@@ -603,34 +805,62 @@ class Frame(Geometry):
     # Methods
     # ==========================================================================
 
-    def invert(self):
+    def axes(self) -> list[Vector]:
+        """Return the X, Y, and Z axes of the frame."""
+        return [self.xaxis, self.yaxis, self.zaxis]
+
+    def copy(self, cls: Union[type[Self], None] = None, copy_guid: bool = False) -> Self:  # type: ignore[override]
+        """Make an independent copy of the frame.
+
+        Parameters
+        ----------
+        cls
+            The frame type to return. Defaults to the type of this frame.
+        copy_guid
+            If True, preserve the GUID of this frame.
+
+        Returns
+        -------
+        Self
+            An independent frame with the same point, axes, and name.
+
+        """
+        if cls is None:
+            cls = type(self)
+        frame = cls._from_trusted_data(self.point, self.xaxis, self.yaxis, name=self._name)
+        if copy_guid:
+            frame._guid = self.guid
+        return frame
+
+    def invert(self) -> None:
         """Invert the frame while keeping the X axis fixed."""
         self._yaxis = self.yaxis * -1
         self._zaxis = None
 
     flip = invert
 
-    def inverted(self):
+    def inverted(self) -> Self:
         """Return an inverted copy of the frame."""
-        frame = self.copy()  # type: Frame
+        frame = self.copy()
         frame.invert()
         return frame
 
     flipped = inverted
 
-    def interpolate_frame(self, other, t):
+    def interpolate_frame(self, other: "Frame", t: float) -> Self:
         """Interpolates between two frames at a given parameter t in the range [0, 1]
 
         Parameters
         ----------
-        other : :class:`compas.geometry.Frame`
-        t : float
+        other
+            The other frame.
+        t
             A parameter in the range [0-1].
 
         Returns
         -------
-        :class:`compas.geometry.Frame`
-            A list of the interpolated :class:`compas.geometry.Frame` instances.
+        Self
+            The interpolated frame.
 
         Examples
         --------
@@ -640,6 +870,7 @@ class Frame(Geometry):
         >>> start_frame = frame1.interpolate_frame(frame2, 0)
         >>> TOL.is_allclose(start_frame.point, frame1.point) and TOL.is_allclose(start_frame.quaternion, frame1.quaternion)
         True
+
         """
         quat1 = Quaternion.from_frame(self)
         quat2 = Quaternion.from_frame(other)
@@ -650,22 +881,24 @@ class Frame(Geometry):
         rot_interpolated = quat1.slerp(quat2, t)
 
         # Create a new frame with the interpolated position and orientation
-        interpolated_frame = Frame.from_quaternion(rot_interpolated, point=origin_interpolated)
+        interpolated_frame = type(self).from_quaternion(rot_interpolated, point=origin_interpolated)
 
         return interpolated_frame
 
-    def interpolate_frames(self, other, steps):
+    def interpolate_frames(self, other: "Frame", steps: int) -> list[Self]:
         """Generates a specified number of interpolated frames between two given frames
 
         Parameters
         ----------
-        other : :class:`compas.geometry.Frame`
-        steps : int
+        other
+            The other frame.
+        steps
             The number of interpolated frames to return.
 
         Returns
         -------
-        list of :class:`compas.geometry.Frame`
+        list[Self]
+            The interpolated frames.
 
         Examples
         --------
@@ -675,18 +908,19 @@ class Frame(Geometry):
         >>> frames = frame1.interpolate_frames(frame2, steps)
         >>> print(len(frames) == steps)
         True
+
         """
         return [self.interpolate_frame(other, t) for t in linspace(0, 1, steps)]
 
-    def euler_angles(self, static=True, axes="xyz"):
+    def euler_angles(self, static: bool = True, axes: str = "xyz") -> list[float]:
         """The Euler angles from the rotation given by the frame.
 
         Parameters
         ----------
-        static : bool, optional
+        static
             If True the rotations are applied to a static frame.
             If False, to a rotational.
-        axes : str, optional
+        axes
             A 3 character string specifying the order of the axes.
 
         Returns
@@ -707,18 +941,26 @@ class Frame(Geometry):
         R = matrix_from_basis_vectors(self.xaxis, self.yaxis)
         return euler_angles_from_matrix(R, static, axes)
 
-    def to_local_coordinates(self, obj_in_wcf):
+    @overload
+    def to_local_coordinates(self, obj_in_wcf: GeometryType) -> GeometryType: ...
+
+    @overload
+    def to_local_coordinates(self, obj_in_wcf: PointLike) -> Point: ...
+
+    def to_local_coordinates(self, obj_in_wcf: Union[PointLike, Geometry]) -> Union[Point, Geometry]:
         """Returns the object's coordinates in the local coordinate system of the frame.
 
         Parameters
         ----------
-        obj_in_wcf : [float, float, float] | :class:`compas.geometry.Geometry`
+        obj_in_wcf
             An object in the world coordinate frame.
 
         Returns
         -------
-        :class:`compas.geometry.Geometry`
-            The object in the local coordinate system of the frame.
+        Point
+            A point in local coordinates if `obj_in_wcf` is raw coordinates.
+        GeometryType
+            A transformed geometry of the same type if `obj_in_wcf` is a geometry object.
 
         Notes
         -----
@@ -735,22 +977,30 @@ class Frame(Geometry):
 
         """
         T = Transformation.from_change_of_basis(Frame.worldXY(), self)
-        if isinstance(obj_in_wcf, (list, tuple)):
-            return Point(*obj_in_wcf).transformed(T)
-        return obj_in_wcf.transformed(T)
+        if isinstance(obj_in_wcf, Geometry):
+            return obj_in_wcf.transformed(T)
+        return Point(obj_in_wcf[0], obj_in_wcf[1], obj_in_wcf[2]).transformed(T)
 
-    def to_world_coordinates(self, obj_in_lcf):
+    @overload
+    def to_world_coordinates(self, obj_in_lcf: GeometryType) -> GeometryType: ...
+
+    @overload
+    def to_world_coordinates(self, obj_in_lcf: PointLike) -> Point: ...
+
+    def to_world_coordinates(self, obj_in_lcf: Union[PointLike, Geometry]) -> Union[Point, Geometry]:
         """Returns the object's coordinates in the global coordinate frame.
 
         Parameters
         ----------
-        obj_in_lcf : [float, float, float] | :class:`compas.geometry.Geometry`
+        obj_in_lcf
             An object in local coordinate system of the frame.
 
         Returns
         -------
-        :class:`compas.geometry.Geometry`
-            The object in the world coordinate frame.
+        Point
+            A point in world coordinates if `obj_in_lcf` is raw coordinates.
+        GeometryType
+            A transformed geometry of the same type if `obj_in_lcf` is a geometry object.
 
         Notes
         -----
@@ -767,16 +1017,20 @@ class Frame(Geometry):
 
         """
         T = Transformation.from_change_of_basis(self, Frame.worldXY())
-        if isinstance(obj_in_lcf, list):
-            return Point(*obj_in_lcf).transformed(T)
-        return obj_in_lcf.transformed(T)
+        if isinstance(obj_in_lcf, Geometry):
+            return obj_in_lcf.transformed(T)
+        return Point(obj_in_lcf[0], obj_in_lcf[1], obj_in_lcf[2]).transformed(T)
 
-    def transform(self, T):
+    # ==========================================================================
+    # Transformations
+    # ==========================================================================
+
+    def transform(self, transformation: TransformationType) -> None:
         """Transform the frame.
 
         Parameters
         ----------
-        T : :class:`compas.geometry.Transformation`
+        transformation
             The transformation.
 
         Examples
@@ -790,9 +1044,42 @@ class Frame(Geometry):
         True
 
         """
-        X = T * Transformation.from_frame(self)
+        # Frame transformation uses concatenation, so raw matrix inputs need the
+        # same lightweight wrapper accepted by the base geometry API.
+        if not isinstance(transformation, Transformation):
+            transformation = Transformation(transformation)  # pyright: ignore[reportArgumentType]
+        X = transformation * Transformation.from_frame(self)
         point = X.translation_vector
         xaxis, yaxis = X.basis_vectors
-        self.point = point
-        self.xaxis = xaxis
-        self.yaxis = yaxis
+        # The decomposition above already returns an orthonormal rotation basis.
+        # Assign it directly to avoid repeating the constructor's validation.
+        self._point = Point(point[0], point[1], point[2])
+        self._xaxis = xaxis
+        self._yaxis = yaxis
+        self._zaxis = None
+
+    # ==========================================================================
+    # Private helpers
+    # ==========================================================================
+
+    @classmethod
+    def _from_trusted_data(
+        cls,
+        point: PointLike,
+        xaxis: VectorLike,
+        yaxis: VectorLike,
+        name: Union[str, None] = None,
+    ) -> Self:
+        """Construct a frame by copying coordinates known to be valid.
+
+        This internal constructor preserves the frame invariant without paying
+        for redundant axis validation and orthonormalization.
+
+        """
+        frame = cls.__new__(cls)
+        Geometry.__init__(frame, name=name)
+        frame._point = Point(point[0], point[1], point[2])
+        frame._xaxis = Vector(xaxis[0], xaxis[1], xaxis[2])
+        frame._yaxis = Vector(yaxis[0], yaxis[1], yaxis[2])
+        frame._zaxis = None
+        return frame

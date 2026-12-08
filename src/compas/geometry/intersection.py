@@ -1,121 +1,83 @@
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
+from collections.abc import Iterator
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import TypeVar
+from typing import Union
+from typing import overload
 
-# from compas.precision import Precision
-from compas.geometry import distance_point_point
+T = TypeVar("T")
 
 
-class Intersection(object):
-    """A class for computing intersections between geometric objects.
+@dataclass(frozen=True)
+class IntersectionResult(Sequence[T]):
+    """The results of an intersection operation.
 
-    Attributes
+    Parameters
     ----------
-    number_of_intersections : int
-        The number of intersections.
-    points : list[:class:`compas.geometry.Point`]
-        The intersection points.
+    results
+        The intersection results.
 
     Examples
     --------
-    >>> from compas.geometry import Line  # doctest: +SKIP
-    >>> from compas.geometry import Intersection  # doctest: +SKIP
-    >>> a = Line([0, 0, 0], [2, 0, 0])  # doctest: +SKIP
-    >>> b = Line([1, 0, 0], [1, 1, 0])  # doctest: +SKIP
-    >>> intersection = Intersection()  # doctest: +SKIP
-    >>> intersection.line_line(a, b)  # doctest: +SKIP
-    >>> intersection.number_of_intersections  # doctest: +SKIP
-    1
-    >>> intersection.points[0]  # doctest: +SKIP
-    Point(1.0, 0.0, z=0.0)
+    >>> result = IntersectionResult(("first", "second"))
+    >>> result.number_of_results
+    2
+    >>> result.is_multiple
+    True
+    >>> list(result)
+    ['first', 'second']
 
     """
 
-    def __init__(self):
-        self.number_of_intersections = 0
-        self.points = []
+    results: tuple[T, ...] = ()
 
-    def __len__(self):
-        return self.number_of_intersections
+    # ==========================================================================
+    # Dunder methods
+    # ==========================================================================
 
-    def __iter__(self):
-        return iter(self.points)
+    def __bool__(self) -> bool:
+        return bool(self.results)
 
-    def __getitem__(self, key):
-        return self.points[key]
+    def __len__(self) -> int:
+        return len(self.results)
 
-    def line_line(self, a, b, tol=1e-6):
-        """Compute the intersection of two lines.
+    def __iter__(self) -> Iterator[T]:
+        return iter(self.results)
 
-        Parameters
-        ----------
-        a : :class:`compas.geometry.Line`
-            A line.
-        b : :class:`compas.geometry.Line`
-            A line.
-        tol : float, optional
-            The tolerance for numerical fuzz.
+    @overload
+    def __getitem__(self, index: int) -> T: ...
 
-        Returns
-        -------
-        None
+    @overload
+    def __getitem__(self, index: slice) -> tuple[T, ...]: ...
 
-        """
-        from compas.geometry import intersection_line_line
+    def __getitem__(self, index: Union[int, slice]) -> Union[T, tuple[T, ...]]:
+        return self.results[index]
 
-        x1, x2 = intersection_line_line(a, b)
+    # ==========================================================================
+    # Properties
+    # ==========================================================================
 
-        if x1 is None or x2 is None:
-            self.number_of_intersections = 0
-            self.points = []
-            return
+    @property
+    def number_of_results(self) -> int:
+        """The number of returned intersection results."""
+        return len(self)
 
-        if distance_point_point(x1, x2) < tol:
-            self.number_of_intersections = 1
-            self.points = [x1]
-            return
+    @property
+    def is_empty(self) -> bool:
+        """Whether the result contains no intersections."""
+        return not self
 
-        self.number_of_intersections = 2
-        self.points = [x1, x2]
+    @property
+    def is_single(self) -> bool:
+        """Whether the result contains exactly one intersection."""
+        return len(self) == 1
 
-    def line_segment(self, a, b):
-        pass
+    @property
+    def is_multiple(self) -> bool:
+        """Whether the result contains more than one intersection."""
+        return len(self) > 1
 
-    def line_polyline(self, a, b):
-        pass
-
-    def line_plane(self, a, b):
-        pass
-
-    def line_circle(self, a, b):
-        pass
-
-    def line_ellipse(self, a, b):
-        pass
-
-    def line_curve(self, a, b):
-        pass
-
-    def line_surface(self, a, b):
-        pass
-
-    def line_box(self, a, b):
-        pass
-
-    def line_sphere(self, a, b):
-        pass
-
-    def line_cylinder(self, a, b):
-        pass
-
-    def line_cone(self, a, b):
-        pass
-
-    def line_torus(self, a, b):
-        pass
-
-    def line_triangle(self, a, b):
-        pass
-
-    def line_mesh(self, a, b):
-        pass
+    @property
+    def is_unique(self) -> bool:
+        """Whether exactly one result was returned."""
+        return self.is_single

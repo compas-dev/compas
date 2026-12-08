@@ -1,9 +1,12 @@
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Literal
+from typing import Union
 
-import os
+from typing_extensions import Self
+from typing_extensions import TypeAlias
 
+from compas.data import Data
 from compas.itertools import linspace
 
 from .color import Color
@@ -19,20 +22,19 @@ mpl = {
     "viridis": _viridis_data,
 }
 
+ColorMapColor: TypeAlias = Union[Sequence[float], Color]
+ColorMapName = Literal["magma", "inferno", "plasma", "viridis"]
+ColorRangeType = Literal["full", "light", "dark"]
 
-class ColorMap(object):
+
+class ColorMap(Data):
     """Class providing a map for 256 distinct colors of a specific color palette.
 
     Parameters
     ----------
-    colors : sequence[tuple[float, float, float]]
+    colors
         A sequence of colors forming the map.
         The number of colors in the sequence should be 256.
-
-    Attributes
-    ----------
-    colors : list[:class:`compas.colors.Color`]
-        The colors of the map.
 
     Raises
     ------
@@ -53,54 +55,55 @@ class ColorMap(object):
 
     See Also
     --------
-    :class:`compas.colors.Color`
+    [`Color`][compas.colors.Color]
 
     """
 
-    def __init__(self, colors):
-        self._colors = []
-        self.colors = colors
-
     # --------------------------------------------------------------------------
-    # properties
+    # Data
     # --------------------------------------------------------------------------
 
     @property
-    def colors(self):
-        return self._colors
+    def __data__(self) -> dict[str, tuple[Color, ...]]:
+        return {"colors": self.colors}
 
-    @colors.setter
-    def colors(self, colors):
-        if len(colors) != 256:
-            raise ValueError("The color map should have 256 colors.")
-        self._colors = [Color(r, g, b) for r, g, b in colors]
+    @classmethod
+    def __from_data__(cls, data: dict[str, Sequence[ColorMapColor]]) -> Self:
+        return cls(data["colors"])
 
     # --------------------------------------------------------------------------
-    # customization
+    # Dunder methods
     # --------------------------------------------------------------------------
 
-    def __call__(self, value, minval=0.0, maxval=1.0):
-        """Returns the color in the map corresponding to the given value in the range ``[minval, maxval]``.
+    def __init__(self, colors: Sequence[ColorMapColor], name: Union[str, None] = None) -> None:
+        super().__init__(name=name)
+        self._colors: tuple[Color, ...] = ()
+        self.colors = colors
+
+    def __call__(self, value: float, minval: float = 0.0, maxval: float = 1.0) -> Color:
+        """Return the color corresponding to a value in a numeric range.
 
         Parameters
         ----------
-        value : float
+        value
             The data value for which a color should be computed.
-        minval : float, optional
+        minval
             The minimum value of the data range.
-        maxval : float, optional
+        maxval
             The maximum value of the data range.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Color
 
         Raises
         ------
         KeyError
-            If the value is not in the range ``[minval, maxval]``.
+            If the value is not in the range `[minval, maxval]`.
 
         """
+        if minval == maxval:
+            raise ValueError("The color-map range should have a nonzero length.")
         key = (value - minval) / (maxval - minval)
         if key > 1.0 or key < 0.0:
             raise KeyError("The normalized value must be in the range 0 - 1.")
@@ -108,21 +111,48 @@ class ColorMap(object):
         return self.colors[index]
 
     # --------------------------------------------------------------------------
-    # constructors
+    # Properties
+    # --------------------------------------------------------------------------
+
+    @property
+    def colors(self) -> tuple[Color, ...]:
+        """The 256 colors in the map.
+
+        The colors are exposed as an immutable tuple. Assigning colors copies
+        every input color and requires exactly 256 three-component colors.
+
+        """
+        return self._colors
+
+    @colors.setter
+    def colors(self, colors: Sequence[ColorMapColor]) -> None:
+        if len(colors) != 256:
+            raise ValueError("The color map should have 256 colors.")
+        copied = []
+        for color in colors:
+            if isinstance(color, Color):
+                copied.append(Color(color.r, color.g, color.b, color.a))
+                continue
+            r, g, b = color
+            copied.append(Color(r, g, b))
+        self._colors = tuple(copied)
+
+    # --------------------------------------------------------------------------
+    # Constructors
     # --------------------------------------------------------------------------
 
     @classmethod
-    def from_palette(cls, name):
+    def from_palette(cls, name: str) -> Self:
         """Construct a color map from a named palette.
 
         Parameters
         ----------
-        name : str
+        name
             The name of the palette.
 
         Returns
         -------
-        :class:`compas.colors.ColorMap`
+        Self
             A color map with 256 colors.
 
         Raises
@@ -132,15 +162,14 @@ class ColorMap(object):
 
         Notes
         -----
-        The colormaps use the colors of the palettes available here https://www.fabiocrameri.ch/colourmaps/
-        and the python package https://pypi.org/project/cmcrameri/.
+        The colormaps use the [Scientific colour maps](https://www.fabiocrameri.ch/colourmaps/)
+        and the [cmcrameri](https://pypi.org/project/cmcrameri/) package.
         See `compas/colors/cmcrameri/LICENSE` for more info.
 
         """
-        here = os.path.dirname(__file__)
-        path = os.path.join(here, "cmcrameri", "{}.txt".format(name))
-        colors = []
-        with open(path, "r") as f:
+        path = Path(__file__).parent / "cmcrameri" / f"{name}.txt"
+        colors: list[tuple[float, float, float]] = []
+        with path.open(encoding="utf-8") as f:
             for line in f:
                 if line:
                     parts = line.split()
@@ -149,21 +178,20 @@ class ColorMap(object):
                         g = float(parts[1])
                         b = float(parts[2])
                         colors.append((r, g, b))
-        cmap = cls(colors)
-        return cmap
+        return cls(colors)
 
     @classmethod
-    def from_mpl(cls, name):
+    def from_mpl(cls, name: ColorMapName) -> Self:
         """Construct a color map from matplotlib.
 
         Parameters
         ----------
-        name : Literal['magma', 'inferno', 'plasma', 'viridis']
+        name
             The name of the mpl colormap.
 
         Returns
         -------
-        :class:`compas.colors.ColorMap`
+        Self
             A color map with 256 colors.
 
         Raises
@@ -173,8 +201,9 @@ class ColorMap(object):
 
         Notes
         -----
-        The palettes available through this function are from https://github.com/BIDS/colormap,
-        but with the dependency on `matplotlib` removed to ensure compatibility with RhinoGH.
+        The palettes available through this function are from
+        [BIDS/colormap](https://github.com/BIDS/colormap), with the dependency
+        on `matplotlib` removed.
         See `compas/colors/mpl_colormap.py` for more info and license information.
 
         """
@@ -182,21 +211,21 @@ class ColorMap(object):
         return cls(colors)
 
     @classmethod
-    def from_color(cls, color, rangetype="full"):
+    def from_color(cls, color: Color, rangetype: ColorRangeType = "full") -> Self:
         """Construct a color map from a single color by varying luminance.
 
         Parameters
         ----------
-        color : :class:`compas.colors.Color`
+        color
             The base color.
-        rangetype : Literal['full', 'light', 'dark'], optional
-            If ``'full'``, use the full luminance range (0.0 - 1.0).
-            If ``'light'``, use only the "light" part of the luminance range (0.5 - 1.0).
-            If ``'dark'``, use only the "dark" part of the luminance range (0.0 - 0.5).
+        rangetype
+            If `"full"`, use the full luminance range from 0.0 to 1.0.
+            If `"light"`, use the light half from 0.5 to 1.0.
+            If `"dark"`, use the dark half from 0.0 to 0.5.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
             A color map with 256 colors.
 
         """
@@ -221,25 +250,25 @@ class ColorMap(object):
         raise ValueError("`rangetype` should be one of 'full', 'light', 'dark'.")
 
     @classmethod
-    def from_two_colors(cls, c1, c2, diverging=False):
+    def from_two_colors(cls, c1: Color, c2: Color, diverging: bool = False) -> Self:
         """Create a color map from two colors.
 
         Parameters
         ----------
-        c1 : :class:`compas.colors.Color`
+        c1
             The first color.
-        c2 : :class:`compas.colors.Color`
+        c2
             The second color.
-        diverging : bool, optional
+        diverging
             If True, use white as transition color in the middle.
 
         Returns
         -------
-        :class:`compas.colors.ColorMap`
+        Self
             A color map with 256 colors.
 
         """
-        colors = []
+        colors: list[Color] = []
         if diverging:
             for i in linspace(0, 1.0, 128):
                 r = c1[0] * (1 - i) + 1.0 * i
@@ -260,25 +289,25 @@ class ColorMap(object):
         return cls(colors)
 
     @classmethod
-    def from_three_colors(cls, c1, c2, c3):
+    def from_three_colors(cls, c1: Color, c2: Color, c3: Color) -> Self:
         """Construct a color map from three colors.
 
         Parameters
         ----------
-        c1 : :class:`compas.colors.Color`
+        c1
             The first color.
-        c2 : :class:`compas.colors.Color`
+        c2
             The second color.
-        c3 : :class:`compas.colors.Color`
+        c3
             The third color.
 
         Returns
         -------
-        :class:`compas.colors.ColorMap`
+        Self
             A color map with 256 colors.
 
         """
-        colors = []
+        colors: list[Color] = []
         for i in linspace(0, 1.0, 128):
             r = c1[0] * (1 - i) + c2[0] * i
             g = c1[1] * (1 - i) + c2[1] * i
@@ -292,15 +321,15 @@ class ColorMap(object):
         return cls(colors)
 
     @classmethod
-    def from_rgb(cls):
+    def from_rgb(cls) -> Self:
         """Construct a color map from the complete rgb color space.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
-        colors = []
+        colors: list[Color] = []
         for i in linspace(0, 1.0, 256):
             colors.append(Color.from_i(i))
         return cls(colors)

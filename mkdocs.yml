@@ -1,0 +1,201 @@
+site_name: COMPAS
+site_url: https://compas.dev/compas/
+
+repo_name: compas-dev/compas
+repo_url: https://github.com/compas-dev/compas/
+
+copyright: Copyright &copy; 2013 - 2027, ETH Zurich; Copyright &copy; 2017 - 2026, COMPAS Association
+
+extra:
+  homepage: https://compas-dev.github.io/compas/
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: blue
+      accent: light blue
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: blue
+      accent: light blue
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  font:
+    text: Roboto
+    code: Roboto Mono
+  logo: assets/images/COMPAS.png
+  features:
+    - content.code.copy
+    - content.footnote.tooltips
+    - navigation.expand
+    - navigation.footer
+    - navigation.sections
+    - navigation.top
+    - navigation.tabs
+    - search.highlight
+    - search.suggest
+    - toc.follow
+
+markdown_extensions:
+  - abbr
+  - attr_list
+  - admonition
+  - callouts:
+      strip_period: no
+  - footnotes
+  - md_in_html
+  - pymdownx.blocks.caption
+  - pymdownx.caret
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.keys
+  - pymdownx.mark
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.tilde
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets:
+      check_paths: true
+  - pymdownx.superfences
+  - toc:
+      permalink: "¤"
+
+extra_javascript:
+  - assets/javascripts/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
+
+plugins:
+  - search
+  - mkdocstrings:
+      default_handler: python
+      handlers:
+        python:
+          paths: [src] # search packages in the src folder
+          inventories:
+            - https://docs.python.org/3/objects.inv
+          options:
+            allow_inspection: true
+            backlinks: tree
+            docstring_options:
+              ignore_init_summary: true
+              trim_doctest_flags: true
+            docstring_style: numpy
+            docstring_section_style: table
+            group_by_category: true
+            heading_level: 1
+            inheritance_diagram_direction: TD
+            inherited_members: false
+            line_length: 88
+            merge_init_into_class: true
+            members: true
+            modernize_annotations: true
+            parameter_headings: false
+            preload_modules: [mkdocstrings, compas]
+            relative_crossrefs: true
+            scoped_crossrefs: true
+            separate_signature: true
+            show_bases: false
+            show_category_heading: true
+            show_docstring_attributes: true
+            show_docstring_functions: true
+            show_docstring_modules: false
+            show_if_no_docstring: false
+            show_inheritance_diagram: false
+            show_root_heading: true
+            show_root_full_path: true
+            show_signature: true
+            show_signature_annotations: true
+            show_signature_type_parameters: true
+            show_source: false
+            show_submodules: false
+            show_symbol_type_heading: true
+            show_symbol_type_toc: true
+            signature_crossrefs: true
+            summary:
+              modules: false
+            type_parameter_headings: true
+            unwrap_annotated: true
+
+nav:
+  - Getting Started:
+      - Overview: index.md
+      - Installation: getting-started/installation.md
+      - Upgrading from COMPAS 2: getting-started/migration.md
+      - First Steps: getting-started/first-steps.md
+      - What's Next: getting-started/whats-next.md
+      - Geometry:
+          - Overview: getting-started/basics.geometry.md
+          - Points and Vectors: getting-started/basics.geometry.points_and_vectors.md
+          - Planes and Frames: getting-started/basics.geometry.planes_and_frames.md
+          - Curves and Surfaces: getting-started/basics.geometry.curves_and_surfaces.md
+          - Polygons and Polyhedra: getting-started/basics.geometry.polygons_and_polyhedrons.md
+          - Solids: getting-started/basics.geometry.solids.md
+          - Transformations: getting-started/basics.geometry.transformations.md
+          - Distance and Membership: getting-started/basics.geometry.distance_and_membership.md
+          - Intersections: getting-started/basics.geometry.intersections.md
+          - Gaussian Splats: getting-started/basics.geometry.gaussian_splats.md
+      - Data Structures:
+          - Overview: getting-started/basics.datastructures.md
+          - Graphs: getting-started/basics.datastructures.graphs.md
+          - Meshes: getting-started/basics.datastructures.meshes.md
+          - Volumetric Meshes: getting-started/basics.datastructures.volmeshes.md
+          - Cell Networks: getting-started/basics.datastructures.cellnetwork.md
+          - Cells: getting-started/basics.datastructures.cells.md
+          - Trees: getting-started/basics.datastructures.trees.md
+      - Colors: getting-started/basics.colors.md
+      - Visualisation: getting-started/basics.visualisation.md
+      - Data Serialisation: getting-started/advanced.serialisation.md
+      - Plugins and Pluggables: getting-started/advanced.pluggables.md
+      - Geometry Discretization and Tessellation: getting-started/advanced.tessellation.md
+      - Hash Trees: getting-started/advanced.hashtree.md
+      - Tolerances: getting-started/advanced.tolerance.md
+      - Releases: getting-started/releases.md
+      - Citing COMPAS: getting-started/citing.md
+      - License: getting-started/license.md
+  - Examples:
+      - Overview: examples/index.md
+      - Point in Box: examples/point-in-box.md
+      - Quad Mesh Planarisation: examples/quadmesh-planarisation.md
+      - Color Maps: examples/color-maps.md
+  - Reference:
+      - Overview: reference/index.md
+      - compas: reference/compas.md
+      - compas.colors: reference/compas.colors.md
+      - compas.data: reference/compas.data.md
+      - compas.datastructures: reference/compas.datastructures.md
+      - compas.files: reference/compas.files.md
+      - compas.geometry: reference/compas.geometry.md
+      - compas.itertools: reference/compas.itertools.md
+      - compas.linalg: reference/compas.linalg.md
+      - compas.plugins: reference/compas.plugins.md
+      - compas.scene: reference/compas.scene.md
+      - compas.tolerance: reference/compas.tolerance.md
+      - compas.topology: reference/compas.topology.md
+  - Background:
+      - Overview: background/index.md
+      - Development Setup: background/setup.md
+      - Development Workflow: background/workflow.md
+      - Contributing Code: background/code.md
+      - Type Annotations: background/typing.md
+      - Documentation: background/documentation.md
+      - Plugins: background/plugins.md
+      - Extension Points: background/extension-points.md
+      - Extensions: background/extensions.md
+      - Data Types: background/dtypes.md

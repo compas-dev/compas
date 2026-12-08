@@ -1,0 +1,2 @@
+# Sample fixtures remain in the source checkout, not release distributions.
+prune src/compas/data/samples

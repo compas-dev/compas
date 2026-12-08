@@ -1,18 +1,8 @@
-from __future__ import print_function
-
 import os
+import sys
+from pathlib import Path
+from typing import Union
 
-import compas._os
-from compas._os import (
-    is_windows,
-    is_linux,
-    is_osx,
-    is_mono,
-    is_ironpython,
-    is_rhino,
-    is_blender,
-    is_grasshopper,
-)
 from compas.data import json_dump, json_dumps, json_dumpz, json_load, json_loads, json_loadz
 
 
@@ -20,25 +10,53 @@ __author__ = "Tom Van Mele and many others (see AUTHORS.md)"
 __copyright__ = "Copyright 2014-2022 - ETH Zurich, Copyright 2023 - COMPAS Association"
 __license__ = "MIT License"
 __email__ = "tom.v.mele@gmail.com"
-__version__ = "2.15.0"
+__version__ = "2.16.0"
+
+__all__ = [
+    "HERE",
+    "HOME",
+    "DATA",
+    "TEMP",
+    "APPDATA",
+    "APPTEMP",
+    "get",
+    "get_bunny",
+    "json_dump",
+    "json_dumps",
+    "json_dumpz",
+    "json_load",
+    "json_loads",
+    "json_loadz",
+]
 
 
-HERE = compas._os.realpath(os.path.dirname(__file__))
+_PACKAGE_DIR = Path(__file__).resolve().parent
+
+
+def _user_data_directory() -> Path:
+    if sys.platform == "win32":
+        return Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / "compas-dev" / "COMPAS"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "COMPAS"
+    return Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / "COMPAS"
+
+
+HERE = str(_PACKAGE_DIR)
 """str: Path to the location of the compas package."""
 
-HOME = compas._os.absjoin(HERE, "../..")
+HOME = str(_PACKAGE_DIR.parent.parent)
 """str: Path to the root of the local installation."""
 
-DATA = compas._os.absjoin(HERE, "data", "samples")
+DATA = str(_PACKAGE_DIR / "data" / "samples")
 """str: Path to the data folder of the local installation."""
 
-TEMP = compas._os.absjoin(HERE, "../../temp")
+TEMP = str(_PACKAGE_DIR.parent.parent / "temp")
 """str: Path to the temp folder of the local installation."""
 
-APPDATA = compas._os.user_data_dir("COMPAS", "compas-dev", roaming=True)
+APPDATA = str(_user_data_directory())
 """str: Path to the COMPAS directory in APPDATA."""
 
-APPTEMP = compas._os.absjoin(APPDATA, "temp")
+APPTEMP = str(Path(APPDATA) / "temp")
 """str: Path to a temp folder in the COMPAS directory in APPDATA."""
 
 # PRECISION = "3f"
@@ -53,38 +71,10 @@ APPTEMP = compas._os.absjoin(APPDATA, "temp")
 # Float formatting (``'<x>f'``) and integer formatting (``'d'``) specifiers are supported.
 # """
 
-PY2 = compas._os.PY2
-"""bool: True if the current Python version is 2.x, False otherwise."""
-
-PY3 = compas._os.PY3
-"""bool: True if the current Python version is 3.x, False otherwise."""
-
-WINDOWS = is_windows()
-"""bool: True if the current operating system is Windows, False otherwise."""
-
-LINUX = is_linux()
-"""bool: True if the current operating system is Linux, False otherwise."""
-
-OSX = is_osx()
-"""bool: True if the current operating system is OSX, False otherwise."""
-
-MONO = is_mono()
-"""bool: True if the current operating system is Mono, False otherwise."""
-
-IPY = is_ironpython()
-"""bool: True if the current Python implementation is IronPython, False otherwise."""
-
-RHINO = is_rhino()
-"""bool: True if the current context is Rhino, False otherwise."""
-
-BLENDER = is_blender()
-"""bool: True if the current context is Blender, False otherwise."""
-
-
 # Check if COMPAS is installed from git
 # If that's the case, try to append the current head's hash to __version__
 try:
-    git_head_file = compas._os.absjoin(HOME, ".git", "HEAD")
+    git_head_file = str(Path(HOME) / ".git" / "HEAD")
 
     if os.path.exists(git_head_file):
         # git head file contains one line that looks like this:
@@ -93,7 +83,7 @@ try:
             _, ref_path = git_head.read().strip().split(" ")
             ref_path = ref_path.split("/")
 
-            git_head_refs_file = compas._os.absjoin(HOME, ".git", *ref_path)
+            git_head_refs_file = str(Path(HOME, ".git", *ref_path))
 
         if os.path.exists(git_head_refs_file):
             with open(git_head_refs_file, "r") as git_head_ref:
@@ -103,77 +93,44 @@ except Exception:
     pass
 
 
-__all__ = [
-    "WINDOWS",
-    "LINUX",
-    "OSX",
-    "MONO",
-    "IPY",
-    "RHINO",
-    "BLENDER",
-    "PY2",
-    "PY3",
-    "devday",
-    "is_windows",
-    "is_linux",
-    "is_osx",
-    "is_mono",
-    "is_ironpython",
-    "is_rhino",
-    "is_blender",
-    "is_grasshopper",
-    "get",
-    "json_dump",
-    "json_load",
-    "json_dumps",
-    "json_dumpz",
-    "json_loads",
-    "json_loadz",
-]
-
-__all_plugins__ = [
-    "compas.geometry.booleans_shapely",
-    "compas.scene",
-]
-
-
 # ==============================================================================
 # data
 # ==============================================================================
 
 
-def get(filename):
+def get(filename: str) -> str:
     """Get the full path to one of the sample data files.
 
     Parameters
     ----------
-    filename : str
-        The name of the data file.
+    filename
+        The path of the data file, relative to the COMPAS sample data folder.
 
     Returns
     -------
     str
-        The full path to the specified file.
-        The path can be local or remote depending on availability.
+        The local path of the file if it is available in the sample data folder
+        of the current installation. Otherwise, the URL of the file in the COMPAS
+        GitHub repository.
 
     Notes
     -----
-    The file name should be specified relative to the **COMPAS** sample data folder.
-    If the requested file is not locally available in the sample data folder,
-    the function will get the corresponding file path from
-    the GitHub repo, at https://raw.githubusercontent.com/compas-dev/compas/main/samples
+    Sample data is part of the source repository but not of the distributed
+    packages. In an installed package, this function therefore returns the URL
+    `https://raw.githubusercontent.com/compas-dev/compas/main/src/compas/data/samples/<filename>`.
+    The file readers of COMPAS accept such URLs.
+
+    The file `bunny.ply` is not part of the sample data. It is downloaded with
+    [`get_bunny`][compas.get_bunny] instead.
 
     Examples
     --------
-    The ``compas.get`` function is meant to be used in combination with the static
-    constructors of the data structures.
+    ```python
+    import compas
+    from compas.datastructures import Mesh
 
-    .. code-block:: python
-
-        import compas
-        from compas.datastructures import Mesh
-
-        mesh = Mesh.from_obj(compas.get("faces.obj"))
+    mesh = Mesh.from_obj(compas.get("faces.obj"))
+    ```
 
     """
     filename = filename.strip("/")
@@ -181,7 +138,7 @@ def get(filename):
     if filename.endswith("bunny.ply"):
         return get_bunny()
 
-    localpath = compas._os.absjoin(DATA, filename)
+    localpath = str(Path(DATA) / filename)
 
     if os.path.exists(localpath):
         return localpath
@@ -189,41 +146,44 @@ def get(filename):
         return "https://raw.githubusercontent.com/compas-dev/compas/main/src/compas/data/samples/{}".format(filename)
 
 
-def get_bunny(localstorage=None):
+def get_bunny(localstorage: Union[str, None] = None) -> str:
     """Get the *Stanford Bunny* directly from the Stanford repository.
 
     Parameters
     ----------
-    localstorage : str, optional
+    localstorage
         Path to a local storage folder for saving the downloaded data.
-        Default is ``None``, in which case the data will be stored in a local
-        user data directory. See https://pypi.org/project/appdirs/ for more info.
+        Defaults to [`APPDATA`][compas.APPDATA].
 
     Returns
     -------
     str
         Full path to the local file.
 
+    Raises
+    ------
+    Exception
+        If the storage location is not a writable directory.
+
+    Notes
+    -----
+    The file is downloaded only once. Subsequent calls return the path of the
+    previously downloaded file.
+
     Examples
     --------
-    The *Stanford Bunny* is a `PLY` file.
-    Therefore, the returned path should be used in combination with the ``PLY``
-    file reader, or with the ``from_ply`` constructor function for meshes.
+    The *Stanford Bunny* is a PLY file.
 
-    .. code-block:: python
+    ```python
+    import compas
+    from compas.datastructures import Mesh
 
-        import compas
-        from compas.datastructures import Mesh
-
-        mesh = Mesh.from_ply(compas.get_bunny())
+    mesh = Mesh.from_ply(compas.get_bunny())
+    ```
 
     """
     import tarfile
-
-    try:
-        from urllib.request import urlretrieve
-    except ImportError:
-        from urllib import urlretrieve  # type: ignore
+    from urllib.request import urlretrieve
 
     if not localstorage:
         localstorage = APPDATA
@@ -237,8 +197,8 @@ def get_bunny(localstorage=None):
     if not os.access(localstorage, os.W_OK):
         raise Exception("Local storage location is not writable: {}".format(localstorage))
 
-    bunny = compas._os.absjoin(localstorage, "bunny/reconstruction/bun_zipper.ply")
-    destination = compas._os.absjoin(localstorage, "bunny.tar.gz")
+    bunny = str(Path(localstorage) / "bunny" / "reconstruction" / "bun_zipper.ply")
+    destination = str(Path(localstorage) / "bunny.tar.gz")
 
     if not os.path.exists(bunny):
         url = "http://graphics.stanford.edu/pub/3Dscanrep/bunny.tar.gz"

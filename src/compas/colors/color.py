@@ -1,29 +1,26 @@
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-
-try:
-    basestring  # type: ignore
-except NameError:
-    basestring = str
-
 import colorsys
+import math
 import re
+from collections.abc import Iterator
+from collections.abc import Sequence
+from typing import Union
+
+from typing_extensions import Self
+from typing_extensions import TypeAlias
+from typing_extensions import TypeGuard
 
 from compas.colors.html_colors import HTML_TO_RGB255
 from compas.data import Data
 from compas.tolerance import TOL
 
-BASE16 = "0123456789abcdef"
-
-try:
-    HEX_DEC = {v: int(v, base=16) for v in [x + y for x in BASE16 for y in BASE16]}
-except Exception:
-    HEX_DEC = {v: int(v, 16) for v in [x + y for x in BASE16 for y in BASE16]}
-
 
 class ColorError(Exception):
     """Raise if color input is not a color."""
+
+
+ColorLikeSequence: TypeAlias = Union[Sequence[int], Sequence[float]]
+ColorLike: TypeAlias = Union[str, ColorLikeSequence]
+ColorInput: TypeAlias = Union["Color", ColorLike, None]
 
 
 class Color(Data):
@@ -31,84 +28,34 @@ class Color(Data):
 
     Parameters
     ----------
-    red : float
-        The red component in the range ``[0.0, 1.0]``.
-    green : float
-        The green component in the range of ``[0.0, 1.0]``.
-    blue : float
-        The blue component in the range of ``[0.0, 1.0]``.
-    alpha : float, optional
+    red
+        The red component in the range `[0.0, 1.0]`.
+    green
+        The green component in the range `[0.0, 1.0]`.
+    blue
+        The blue component in the range `[0.0, 1.0]`.
+    alpha
         Transparency setting.
-        If ``alpha = 0.0``, the color is fully transparent.
-        If ``alpha = 1.0``, the color is fully opaque.
-    name : str, optional
+        If `alpha = 0.0`, the color is fully transparent.
+        If `alpha = 1.0`, the color is fully opaque.
+    name
         The name of the color.
-
-    Attributes
-    ----------
-    r : float
-        Red component of the color in RGB1 color space.
-    g : float
-        Green component of the color in RGB1 color space.
-    b : float
-        Blue component of the color in RGB1 color space.
-    a : float
-        Transparency in RGB1 color space.
-    rgb : tuple[float, float, float]
-        RGB1 color tuple, with components in the range ``[0.0, 1.0]``.
-    rgba : tuple[float, float, float, float]
-        RGBA1 color tuple (including alpha), with components in the range ``[0.0, 1.0]``.
-    rgb255 : tuple[int, int, int]
-        RGB255 color tuple, with components in the range ``[0, 255]``.
-    rgba255 : tuple[int, int, int, int]
-        RGBA255 color tuple (including alpha), with components in the range ``[0, 255]``.
-    hex : str
-        Hexadecimal color string.
-    hls : tuple[float, float, float]
-        Hue, Lightness, Saturation.
-    hsv : tuple[float, float, float]
-        Hue, Saturation, Value / Brightness.
-    lightness : float
-        How much white the color appears to contain.
-        This is the "Lightness" in HLS.
-        Making a color "lighter" is like adding more white.
-    brightness : float
-        How well-lit the color appears to be.
-        This is the "Value" in HSV.
-        Making a color "brighter" is like shining a stronger light on it, or illuminating it better.
-    yuv : tuple[float, float, float]
-        Luma and chroma components, with chroma defined by the blue and red projections.
-    luma : float
-        The brightness of a yuv signal.
-    chroma : tuple[float, float]
-        The color of a yuv signal.
-        "How different from a grey of the same lightness the color appears to be."
-    luminance : float
-        The amount of light that passes through, is emitted from, or is reflected from a particular area.
-        Here, it expresses the preceived brightness of the color.
-        Note that this is not the same as the "Lightness" of HLS or the "Value/Brightness" of HSV.
-    saturation : float
-        The perceived freedom of whiteness.
-    is_light : bool
-        If True, the color is considered light.
-    contrast : :class:`compas.colors.Color`
-        The contrasting color to the current color.
 
     Examples
     --------
-    By default, this class will create a color with the RGB components in the range ``[0.0, 1.0]``.
+    By default, this class creates a color with RGB components in the range `[0.0, 1.0]`.
 
     >>> Color(1, 0, 0)
     Color(red=1, green=0, blue=0, alpha=1.0)
 
-    Attempting to create a color with components outside of the range ``[0.0, 1.0]`` will raise a ``ValueError``.
+    Components outside `[0.0, 1.0]` raise `ValueError`.
 
     >>> Color(255, 0, 0)
     Traceback (most recent call last):
     ...
     ValueError: Components of an RGBA color should be in the range 0-1.
 
-    To create a color with components in the range ``[0, 255]``, use the :meth:`from_rgb255` constructor.
+    To create a color with components in `[0, 255]`, use `from_rgb255`.
 
     >>> Color.from_rgb255(255, 0, 0)
     Color(red=1.0, green=0.0, blue=0.0, alpha=1.0)
@@ -142,40 +89,37 @@ class Color(Data):
 
     See Also
     --------
-    :class:`compas.colors.ColorMap`
+    [`ColorMap`][compas.colors.ColorMap]
 
     """
 
-    DATASCHEMA = {
-        "type": "object",
-        "properties": {
-            "red": {"type": "number", "minimum": 0.0, "maximum": 1.0},
-            "green": {"type": "number", "minimum": 0.0, "maximum": 1.0},
-            "blue": {"type": "number", "minimum": 0.0, "maximum": 1.0},
-            "alpha": {"type": "number", "minimum": 0.0, "maximum": 1.0},
-        },
-        "required": ["red", "green", "blue", "alpha"],
-    }
+    # --------------------------------------------------------------------------
+    # Data
+    # --------------------------------------------------------------------------
 
     @property
-    def __data__(self):
+    def __data__(self) -> dict[str, float]:
         return {"red": self.r, "green": self.g, "blue": self.b, "alpha": self.a}
 
-    def __init__(self, red, green, blue, alpha=1.0, name=None):
-        super(Color, self).__init__(name=name)
-        self._r = 1.0
-        self._g = 1.0
-        self._b = 1.0
-        self._a = 1.0
+    # --------------------------------------------------------------------------
+    # Dunder methods
+    # --------------------------------------------------------------------------
+
+    def __init__(self, red: float, green: float, blue: float, alpha: float = 1.0, name: Union[str, None] = None) -> None:
+        super().__init__(name=name)
+        self._r: float = 1.0
+        self._g: float = 1.0
+        self._b: float = 1.0
+        self._a: float = 1.0
         self.r = red
         self.g = green
         self.b = blue
         self.a = alpha
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{0}(red={1}, green={2}, blue={3}, alpha={4})".format(type(self).__name__, self.r, self.g, self.b, self.a)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "{0}(red={1}, green={2}, blue={3}, alpha={4})".format(
             type(self).__name__,
             TOL.format_number(self.r),
@@ -184,7 +128,7 @@ class Color(Data):
             TOL.format_number(self.a),
         )
 
-    def __getitem__(self, key):
+    def __getitem__(self, key: int) -> float:
         if key == 0:
             return self.r
         if key == 1:
@@ -193,138 +137,186 @@ class Color(Data):
             return self.b
         raise KeyError
 
-    def __len__(self):
+    def __len__(self) -> int:
         return 3
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[float]:
         return iter(self.rgb)
 
-    def __eq__(self, other):
-        return all(a == b for a, b in zip(self, other))
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, Color):
+            return self.rgba == other.rgba
+        if not isinstance(other, Sequence) or isinstance(other, str):
+            return False
+        if len(other) == 3:
+            return self.a == 1.0 and self.rgb == tuple(other)
+        if len(other) == 4:
+            return self.rgba == tuple(other)
+        return False
 
     # --------------------------------------------------------------------------
     # Properties
     # --------------------------------------------------------------------------
 
     @property
-    def r(self):
+    def r(self) -> float:
+        """The red component in RGB1 space."""
         return self._r
 
     @r.setter
-    def r(self, red):
-        if red > 1.0 or red < 0.0:
+    def r(self, red: float) -> None:
+        if isinstance(red, bool) or not math.isfinite(red) or red > 1.0 or red < 0.0:
             raise ValueError("Components of an RGBA color should be in the range 0-1.")
         self._r = red
 
     @property
-    def g(self):
+    def g(self) -> float:
+        """The green component in RGB1 space."""
         return self._g
 
     @g.setter
-    def g(self, green):
-        if green > 1.0 or green < 0.0:
+    def g(self, green: float) -> None:
+        if isinstance(green, bool) or not math.isfinite(green) or green > 1.0 or green < 0.0:
             raise ValueError("Components of an RGBA color should be in the range 0-1.")
         self._g = green
 
     @property
-    def b(self):
+    def b(self) -> float:
+        """The blue component in RGB1 space."""
         return self._b
 
     @b.setter
-    def b(self, blue):
-        if blue > 1.0 or blue < 0.0:
+    def b(self, blue: float) -> None:
+        if isinstance(blue, bool) or not math.isfinite(blue) or blue > 1.0 or blue < 0.0:
             raise ValueError("Components of an RGBA color should be in the range 0-1.")
         self._b = blue
 
     @property
-    def a(self):
+    def a(self) -> float:
+        """The alpha component in RGBA1 space."""
         return self._a
 
     @a.setter
-    def a(self, alpha):
-        if alpha > 1.0 or alpha < 0.0:
+    def a(self, alpha: float) -> None:
+        if isinstance(alpha, bool) or not math.isfinite(alpha) or alpha > 1.0 or alpha < 0.0:
             raise ValueError("Components of an RGBA color should be in the range 0-1.")
         self._a = alpha
 
     @property
-    def rgb(self):
+    def rgb(self) -> tuple[float, float, float]:
+        """The RGB1 components."""
         r = self.r
         g = self.g
         b = self.b
         return r, g, b
 
     @property
-    def rgb255(self):
-        r = int(self.r * 255)
-        g = int(self.g * 255)
-        b = int(self.b * 255)
+    def rgb255(self) -> tuple[int, int, int]:
+        """The RGB components scaled to integer values from 0 to 255."""
+        r = round(self.r * 255)
+        g = round(self.g * 255)
+        b = round(self.b * 255)
         return r, g, b
 
     @property
-    def rgba(self):
+    def rgba(self) -> tuple[float, float, float, float]:
+        """The RGBA1 components."""
         r, g, b = self.rgb
         a = self.a
         return r, g, b, a
 
     @property
-    def rgba255(self):
+    def rgba255(self) -> tuple[int, int, int, int]:
+        """The RGBA components scaled to integer values from 0 to 255."""
         r, g, b = self.rgb255
-        a = int(self.a * 255)
+        a = round(self.a * 255)
         return r, g, b, a
 
     @property
-    def hex(self):
+    def hex(self) -> str:
+        """The RGB components as a six-digit hexadecimal string."""
         return "#{0:02x}{1:02x}{2:02x}".format(*self.rgb255)
 
     @property
-    def hls(self):
+    def hls(self) -> tuple[float, float, float]:
+        """The hue, lightness, and saturation components."""
         return colorsys.rgb_to_hls(*self.rgb)
 
     @property
-    def hsv(self):
+    def hsv(self) -> tuple[float, float, float]:
+        """The hue, saturation, and value components."""
         return colorsys.rgb_to_hsv(*self.rgb)
 
     @property
-    def lightness(self):
+    def lightness(self) -> float:
+        """The HLS lightness component."""
         return self.hls[1]
 
     @property
-    def brightness(self):
+    def brightness(self) -> float:
+        """The HSV value or brightness component."""
         return self.hsv[2]
 
     @property
-    def is_light(self):
+    def is_light(self) -> bool:
+        """Whether the relative luminance exceeds the contrast threshold."""
         return self.luminance > 0.179
 
     @property
-    def yuv(self):
+    def yuv(self) -> tuple[float, float, float]:
+        """The luma and two chroma components."""
         y = self.luma
         u, v = self.chroma
         return y, u, v
 
     @property
-    def luma(self):
+    def luma(self) -> float:
+        """The weighted brightness of the YUV signal."""
         return 0.299 * self.r + 0.587 * self.g + 0.114 * self.b
 
     @property
-    def chroma(self):
+    def chroma(self) -> tuple[float, float]:
+        """The blue and red projections of the YUV signal."""
         y = self.luma
         u = 0.492 * (self.b - y)
         v = 0.877 * (self.r - y)
         return u, v
 
     @property
-    def luminance(self):
-        return 0.2126 * self.r + 0.7152 * self.g + 0.0722 * self.b
+    def luminance(self) -> float:
+        """The relative luminance of the color in linear sRGB space.
+
+        Notes
+        -----
+        The sRGB components are linearized before applying the relative
+        luminance coefficients defined by WCAG.
+
+        References
+        ----------
+        - [WCAG relative luminance](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
+
+        """
+        r = self.r / 12.92 if self.r <= 0.04045 else ((self.r + 0.055) / 1.055) ** 2.4
+        g = self.g / 12.92 if self.g <= 0.04045 else ((self.g + 0.055) / 1.055) ** 2.4
+        b = self.b / 12.92 if self.b <= 0.04045 else ((self.b + 0.055) / 1.055) ** 2.4
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
     @property
-    def saturation(self):
+    def saturation(self) -> float:
+        """The HSV saturation.
+
+        Achromatic black has zero saturation.
+
+        """
         maxval = max(self.r, self.g, self.b)
         minval = min(self.r, self.g, self.b)
+        if maxval == 0.0:
+            return 0.0
         return (maxval - minval) / maxval
 
     @property
-    def contrast(self):
+    def contrast(self) -> Self:
+        """A darker or lighter color that contrasts with this color."""
         return self.darkened(25) if self.is_light else self.lightened(50)
 
     # --------------------------------------------------------------------------
@@ -332,120 +324,120 @@ class Color(Data):
     # --------------------------------------------------------------------------
 
     @classmethod
-    def from_rgb255(cls, r, g, b):  # type: (int, int, int) -> Color
+    def from_rgb255(cls, r: int, g: int, b: int) -> Self:
         """Construct a color from RGB255 components.
 
         Parameters
         ----------
-        r : int & valuerange[0, 255]
-            Red component.
-        g : int & valuerange[0, 255]
-            Green component.
-        b : int & valuerange[0, 255]
-            Blue component.
+        r
+            Red component in the range `[0, 255]`.
+        g
+            Green component in the range `[0, 255]`.
+        b
+            Blue component in the range `[0, 255]`.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(r / 255, g / 255, b / 255)
 
     @classmethod
-    def from_hls(cls, hue, luminance, saturation):  # type: (float, float, float) -> Color
+    def from_hls(cls, hue: float, luminance: float, saturation: float) -> Self:
         """Construct a color from Hue, Lightness, and Saturation.
 
         Parameters
         ----------
-        hue : float
+        hue
             Hue.
-        lightness : float
+        luminance
             Lightness.
-        saturation : float
+        saturation
             Saturation.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         References
         ----------
-        https://en.wikipedia.org/wiki/HSL_and_HSV
+        - [HSL and HSV](https://en.wikipedia.org/wiki/HSL_and_HSV)
 
         """
         r, g, b = colorsys.hls_to_rgb(hue, luminance, saturation)
         return cls(r, g, b)
 
     @classmethod
-    def from_hsv(cls, h, s, v):  # type: (float, float, float) -> Color
+    def from_hsv(cls, h: float, s: float, v: float) -> Self:
         """Construct a color from Hue, Saturation, and Value.
 
         Parameters
         ----------
-        h : float
+        h
             Hue.
-        s : float
+        s
             Saturation.
-        v : float
+        v
             Value.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         References
         ----------
-        https://en.wikipedia.org/wiki/HSL_and_HSV
+        - [HSL and HSV](https://en.wikipedia.org/wiki/HSL_and_HSV)
 
         """
         r, g, b = colorsys.hsv_to_rgb(h, s, v)
         return cls(r, g, b)
 
     @classmethod
-    def from_yiq(cls, y, i, q):  # type: (float, float, float) -> Color
+    def from_yiq(cls, y: float, i: float, q: float) -> Self:
         """Construct a color from components in the YIQ color space.
 
         Parameters
         ----------
-        y : float
+        y
             Luma.
-        i : float
+        i
             Orange-blue chroma.
-        q : float
+        q
             Purple-green chroma.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         References
         ----------
-        https://en.wikipedia.org/wiki/YIQ
+        - [YIQ](https://en.wikipedia.org/wiki/YIQ)
 
         """
         r, g, b = colorsys.yiq_to_rgb(y, i, q)
         return cls(r, g, b)
 
     @classmethod
-    def from_yuv(cls, y, u, v):  # type: (float, float, float) -> Color
+    def from_yuv(cls, y: float, u: float, v: float) -> Self:
         """Construct a color from components in the YUV color space.
 
         Parameters
         ----------
-        y : float
+        y
             Luma.
-        u : float
+        u
             Blue projection chroma.
-        v : float
+        v
             Red projection chroma.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         References
         ----------
-        https://en.wikipedia.org/wiki/YUV
+        - [YUV](https://en.wikipedia.org/wiki/YUV)
 
         """
         r = y + 1.140 * v
@@ -454,17 +446,17 @@ class Color(Data):
         return cls(r, g, b)
 
     @classmethod
-    def from_number(cls, number):  # type: (float) -> Color
+    def from_number(cls, number: float) -> Self:
         """Construct a color from a single number in the range 0-1.
 
         Parameters
         ----------
-        number : float
+        number
             Number in the range 0-1, representing the color.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         if number == 0.0:
@@ -492,41 +484,45 @@ class Color(Data):
     from_i = from_number
 
     @classmethod
-    def from_hex(cls, value):  # type: (str) -> Color
+    def from_hex(cls, value: str) -> Self:
         """Construct a color from a hexadecimal color value.
 
         Parameters
         ----------
-        value : str
+        value
             The hexadecimal color.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
-        value = value.lstrip("#").lower()
-        r = HEX_DEC[value[0:2]]
-        g = HEX_DEC[value[2:4]]
-        b = HEX_DEC[value[4:6]]
+        if not cls._is_hex(value):
+            raise ValueError("A hexadecimal color should contain three or six hexadecimal digits.")
+        value = value.removeprefix("#").lower()
+        if len(value) == 3:
+            value = "".join(character * 2 for character in value)
+        r = int(value[0:2], 16)
+        g = int(value[2:4], 16)
+        b = int(value[4:6], 16)
         return cls(r / 255.0, g / 255.0, b / 255.0)
 
     @classmethod
-    def from_name(cls, name):  # type: (str) -> Color
+    def from_name(cls, name: str) -> Self:
         """Construct a color from a name in the extended color table of HTML/CSS/SVG.
 
         Parameters
         ----------
-        name : str
+        name
             The color name. The name is case-insensitive.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         References
         ----------
-        https://www.w3.org/TR/css-color-3/#svg-color
+        - [CSS Color Module Level 3](https://www.w3.org/TR/css-color-3/#svg-color)
 
         """
         rgb255 = HTML_TO_RGB255.get(name.lower())
@@ -535,356 +531,304 @@ class Color(Data):
         return cls.from_rgb255(*rgb255)
 
     @classmethod
-    def from_unknown(cls, unknown):
+    def from_unknown(cls, unknown: ColorInput) -> Union[Self, None]:
         """Construct a color from an unknown input.
 
         Parameters
         ----------
-        unknown : str | tuple[int, int, int] | tuple[float, float, float] | :class:`compas.colors.Color`
+        unknown
             The color input.
 
         Returns
         -------
-        :class:`compas.colors.Color` | None
-
-        Raises
-        ------
-        :class:`ColorError`
-
-        """
-        if not unknown:
-            return
-
-        if isinstance(unknown, cls):
-            return unknown
-
-        if Color._is_rgb255(unknown):
-            return cls.from_rgb255(*list(unknown))
-
-        if Color._is_hex(unknown):
-            return cls.from_hex(unknown)
-
-        if Color._is_rgb1(unknown):
-            return cls(*list(unknown))
-
-        if isinstance(unknown, basestring):
-            return cls.from_name(unknown)
-
-        raise ColorError
-
-    @staticmethod
-    def coerce(color):
-        """Coerce a color input into a color.
-
-        Parameters
-        ----------
-        color : str | tuple[int, int, int] | tuple[float, float, float] | :class:`compas.colors.Color`
-            The color input.
-
-        Returns
-        -------
-        :class:`compas.colors.Color` | None
+        Self | None
 
         Raises
         ------
         ColorError
 
         """
-        if not color:
-            return
-        if isinstance(color, Color):
-            return color
-        if Color._is_rgb255(color):
-            return Color.from_rgb255(*list(color))
-        if Color._is_hex(color):
-            return Color.from_hex(color)
-        if Color._is_rgb1(color):
-            return Color(*list(color))
-        raise ColorError
+        if unknown is None:
+            return None
 
-    @staticmethod
-    def _is_rgb1(color):
-        """Verify that the color is in the RGB 1 color space.
+        if isinstance(unknown, cls):
+            return unknown
 
-        Returns
-        -------
-        bool
+        if isinstance(unknown, Color):
+            return cls(unknown.r, unknown.g, unknown.b, unknown.a)
 
-        """
-        return color and all(isinstance(c, float) and (c >= 0 and c <= 1) for c in color)
+        if cls._is_rgb255(unknown):
+            return cls.from_rgb255(unknown[0], unknown[1], unknown[2])
 
-    @staticmethod
-    def _is_rgb255(color):
-        """Verify that the color is in the RGB 255 color space.
+        if cls._is_hex(unknown):
+            return cls.from_hex(unknown)
 
-        Returns
-        -------
-        bool
+        if cls._is_rgb1(unknown):
+            return cls(unknown[0], unknown[1], unknown[2])
 
-        """
-        return color and all(isinstance(c, int) and (c >= 0 and c <= 255) for c in color)
+        if isinstance(unknown, str):
+            return cls.from_name(unknown)
 
-    @staticmethod
-    def _is_hex(color):
-        """Verify that the color is in hexadecimal format.
-
-        Returns
-        -------
-        bool
-
-        """
-        if isinstance(color, basestring):
-            match = re.search(r"^#(?:[0-9a-fA-F]{3}){1,2}$", color)
-            if match:
-                return True
-            return False
-        return False
-
-    # --------------------------------------------------------------------------
-    # Presets
-    # --------------------------------------------------------------------------
+        raise ColorError(f"Cannot convert {unknown!r} to a color.")
 
     @classmethod
-    def white(cls):
+    def coerce(cls, color: ColorInput) -> Union[Self, None]:
+        """Coerce a color input into a color.
+
+        Parameters
+        ----------
+        color
+            The color input.
+
+        Returns
+        -------
+        Self | None
+
+        Raises
+        ------
+        ColorError
+
+        """
+        return cls.from_unknown(color)
+
+    @classmethod
+    def white(cls) -> Self:
         """Construct the color white.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(1.0, 1.0, 1.0)
 
     @classmethod
-    def black(cls):
+    def black(cls) -> Self:
         """Construct the color black.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(0.0, 0.0, 0.0)
 
     @classmethod
-    def grey(cls):
+    def grey(cls) -> Self:
         """Construct the color grey.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(0.5, 0.5, 0.5)
 
     @classmethod
-    def red(cls):
+    def red(cls) -> Self:
         """Construct the color red.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(1.0, 0.0, 0.0)
 
     @classmethod
-    def orange(cls):
+    def orange(cls) -> Self:
         """Construct the color orange.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(1.0, 0.5, 0.0)
 
     @classmethod
-    def yellow(cls):
+    def yellow(cls) -> Self:
         """Construct the color yellow.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(1.0, 1.0, 0.0)
 
     @classmethod
-    def lime(cls):
+    def lime(cls) -> Self:
         """Construct the color lime (or chartreuse green).
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(0.5, 1.0, 0.0)
 
     @classmethod
-    def green(cls):
+    def green(cls) -> Self:
         """Construct the color green.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(0.0, 1.0, 0.0)
 
     @classmethod
-    def mint(cls):
+    def mint(cls) -> Self:
         """Construct the color mint (or spring green).
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(0.0, 1.0, 0.5)
 
     @classmethod
-    def cyan(cls):
+    def cyan(cls) -> Self:
         """Construct the color cyan.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(0.0, 1.0, 1.0)
 
     @classmethod
-    def azure(cls):
+    def azure(cls) -> Self:
         """Construct the color azure.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(0.0, 0.5, 1.0)
 
     @classmethod
-    def blue(cls):
+    def blue(cls) -> Self:
         """Construct the color blue.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(0.0, 0.0, 1.0)
 
     @classmethod
-    def violet(cls):
+    def violet(cls) -> Self:
         """Construct the color violet.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(0.5, 0.0, 1.0)
 
     @classmethod
-    def magenta(cls):
+    def magenta(cls) -> Self:
         """Construct the color magenta.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(1.0, 0.0, 1.0)
 
     @classmethod
-    def pink(cls):
+    def pink(cls) -> Self:
         """Construct the color pink.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(1.0, 0.0, 0.5)
 
-    # --------------------------------------------------------------------------
-    # Other presets
-    # --------------------------------------------------------------------------
-
     @classmethod
-    def maroon(cls):
+    def maroon(cls) -> Self:
         """Construct the color maroon.
+
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(0.5, 0.0, 0.0)
 
     @classmethod
-    def brown(cls):
+    def brown(cls) -> Self:
         """Construct the color brown.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(0.5, 0.25, 0.0)
 
     @classmethod
-    def olive(cls):
+    def olive(cls) -> Self:
         """Construct the color olive.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(0.5, 0.5, 0.0)
 
     @classmethod
-    def teal(cls):
+    def teal(cls) -> Self:
         """Construct the color teal.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(0.0, 0.5, 0.5)
 
     @classmethod
-    def navy(cls):
+    def navy(cls) -> Self:
         """Construct the color navy.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(0.0, 0.0, 0.5)
 
     @classmethod
-    def purple(cls):
+    def purple(cls) -> Self:
         """Construct the color purple.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(0.5, 0.0, 0.5)
 
     @classmethod
-    def silver(cls):
+    def silver(cls) -> Self:
         """Construct the color silver.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         return cls(0.75, 0.75, 0.75)
@@ -901,17 +845,13 @@ class Color(Data):
     # Methods
     # --------------------------------------------------------------------------
 
-    def lighten(self, factor=10):
+    def lighten(self, factor: float = 10.0) -> None:
         """Lighten the color.
 
         Parameters
         ----------
-        factor : float, optional
+        factor
             Percentage of lightness increase.
-
-        Returns
-        -------
-        None
 
         Raises
         ------
@@ -930,17 +870,17 @@ class Color(Data):
         self.g = g
         self.b = b
 
-    def lightened(self, factor=10):
+    def lightened(self, factor: float = 10.0) -> Self:
         """Return a lightened copy of the color.
 
         Parameters
         ----------
-        factor : float, optional
+        factor
             Percentage of lightness increase.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         Raises
         ------
@@ -952,17 +892,13 @@ class Color(Data):
         color.lighten(factor=factor)
         return color
 
-    def darken(self, factor=10):
+    def darken(self, factor: float = 10.0) -> None:
         """Darken the color.
 
         Parameters
         ----------
-        factor : float, optional
+        factor
             Percentage of lightness reduction.
-
-        Returns
-        -------
-        None
 
         Raises
         ------
@@ -981,17 +917,17 @@ class Color(Data):
         self.g = g
         self.b = b
 
-    def darkened(self, factor=10):
+    def darkened(self, factor: float = 10.0) -> Self:
         """Return a darkened copy of the color.
 
         Parameters
         ----------
-        factor : float, optional
+        factor
             Percentage of lightness reduction.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         Raises
         ------
@@ -1003,41 +939,31 @@ class Color(Data):
         color.darken(factor=factor)
         return color
 
-    def invert(self):
-        """Invert the current color wrt to the RGB color circle.
-
-        Returns
-        -------
-        None
-
-        """
+    def invert(self) -> None:
+        """Invert the current color wrt to the RGB color circle."""
         self.r = 1.0 - self.r
         self.g = 1.0 - self.g
         self.b = 1.0 - self.b
 
-    def inverted(self):
+    def inverted(self) -> Self:
         """Return an inverted copy of the color.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         """
         color = self.copy()
         color.invert()
         return color
 
-    def saturate(self, factor=10):
+    def saturate(self, factor: float = 10.0) -> None:
         """Saturate the color by a given percentage.
 
         Parameters
         ----------
-        factor : float, optional
+        factor
             Percentage of saturation increase.
-
-        Returns
-        -------
-        None
 
         Raises
         ------
@@ -1056,17 +982,17 @@ class Color(Data):
         self.g = g
         self.b = b
 
-    def saturated(self, factor=10):
+    def saturated(self, factor: float = 10.0) -> Self:
         """Return a saturated copy of the color.
 
         Parameters
         ----------
-        factor : float, optional
+        factor
             Percentage of saturation increase.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         Raises
         ------
@@ -1078,17 +1004,13 @@ class Color(Data):
         color.saturate(factor=factor)
         return color
 
-    def desaturate(self, factor=10):
+    def desaturate(self, factor: float = 10.0) -> None:
         """Desaturate the color by a given percentage.
 
         Parameters
         ----------
-        factor : float, optional
+        factor
             Percentage of saturation reduction.
-
-        Returns
-        -------
-        None
 
         Raises
         ------
@@ -1107,17 +1029,17 @@ class Color(Data):
         self.g = g
         self.b = b
 
-    def desaturated(self, factor=10):
+    def desaturated(self, factor: float = 10.0) -> Self:
         """Return a desaturated copy of the color.
 
         Parameters
         ----------
-        factor : float, optional
+        factor
             Percentage of saturation reduction.
 
         Returns
         -------
-        :class:`compas.colors.Color`
+        Self
 
         Raises
         ------
@@ -1128,3 +1050,44 @@ class Color(Data):
         color = self.copy()
         color.desaturate(factor=factor)
         return color
+
+    # --------------------------------------------------------------------------
+    # Private helpers
+    # --------------------------------------------------------------------------
+
+    @staticmethod
+    def _is_rgb1(color: object) -> TypeGuard[Sequence[float]]:
+        """Verify that the color is in the RGB 1 color space.
+
+        Returns
+        -------
+        bool
+
+        """
+        if not isinstance(color, Sequence) or isinstance(color, str) or len(color) != 3:
+            return False
+        return all(isinstance(c, (int, float)) and not isinstance(c, bool) and c >= 0 and c <= 1 for c in color)
+
+    @staticmethod
+    def _is_rgb255(color: object) -> TypeGuard[Sequence[int]]:
+        """Verify that the color is in the RGB 255 color space.
+
+        Returns
+        -------
+        bool
+
+        """
+        if not isinstance(color, Sequence) or isinstance(color, str) or len(color) != 3:
+            return False
+        return all(isinstance(c, int) and not isinstance(c, bool) and 0 <= c <= 255 for c in color)
+
+    @staticmethod
+    def _is_hex(color: object) -> TypeGuard[str]:
+        """Verify that the color is in hexadecimal format.
+
+        Returns
+        -------
+        bool
+
+        """
+        return isinstance(color, str) and re.fullmatch(r"#?(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})", color) is not None
