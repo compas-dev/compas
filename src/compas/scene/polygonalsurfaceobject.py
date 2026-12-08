@@ -6,60 +6,35 @@ from ._indexed_surfaceobject import _INDEXED_SURFACE_STATE_FIELDS
 from ._indexed_surfaceobject import _IndexedSurfaceObject
 
 
-class PolygonalSurfaceObject(_IndexedSurfaceObject):
-    """Represent an indexed polygonal surface with independent display channels.
-
-    Parameters
-    ----------
-    show_vertices, show_edges, show_faces
-        Whether to draw each configured component set.
-    vertex_color, edge_color, face_color
-        The default colors or per-component overrides for the three channels.
-    vertex_size, edge_width
-        Vertex marker size and edge width in logical pixels.
-    use_vertex_colors
-        Whether to use vertex colors in the fill.
-    vertex_keys, edge_keys, face_keys
-        The selected component indices. An empty sequence selects all components of that kind.
-    kwargs
-        Shared scene-object settings, including color and visibility.
+class _PolygonalBoundaryObject(_IndexedSurfaceObject):
+    """Resolve visibility against an indexed polygonal boundary.
 
     Examples
     --------
     >>> from compas.geometry import Box
-    >>> from compas.scene import Scene
-    >>> surface = Box(1).to_polygonal_surface()
-    >>> occurrence = Scene().add(surface, show_edges=True, edge_keys=[(0, 1)])
-    >>> occurrence.surface is surface
-    True
-    >>> occurrence.selected_edges()
-    [(0, 1)]
+    >>> PolygonalSurfaceObject(item=Box(1).to_polygonal_surface()).selected_faces()
+    [0, 1, 2, 3, 4, 5]
 
     """
 
-    __scene_state_namespace__ = "compas.scene.PolygonalSurfaceObject"
-    __scene_state_fields__ = _INDEXED_SURFACE_STATE_FIELDS
-
     @property
     def surface(self) -> PolygonalSurface:
-        """Return the original indexed surface bound to the occurrence.
+        """Return the indexed boundary that supplies the occurrence's topology.
 
         Returns
         -------
         PolygonalSurface
-            The bound surface in item coordinates.
+            The concrete occurrence's polygonal surface.
 
         Examples
         --------
-        >>> surface = PolygonalSurface([[0, 0, 0], [1, 0, 0], [0, 1, 0]], [[0, 1, 2]])
+        >>> from compas.geometry import Box
+        >>> surface = Box(1).to_polygonal_surface()
         >>> PolygonalSurfaceObject(item=surface).surface is surface
         True
 
         """
-        surface = self.item
-        if not isinstance(surface, PolygonalSurface):
-            raise TypeError(f"PolygonalSurfaceObject {self.name!r} requires a PolygonalSurface binding.")
-        return surface
+        raise NotImplementedError
 
     def selected_vertices(self) -> list[int]:
         """Return the valid selected vertex indices in drawing order.
@@ -117,3 +92,59 @@ class PolygonalSurfaceObject(_IndexedSurfaceObject):
         """
         indices = range(len(self.surface.faces))
         return [key for key in self.face_keys if key in indices] if self.face_keys else list(indices)
+
+
+class PolygonalSurfaceObject(_PolygonalBoundaryObject):
+    """Represent an indexed polygonal surface with independent display channels.
+
+    Parameters
+    ----------
+    show_vertices, show_edges, show_faces
+        Whether to draw each configured component set.
+    vertex_color, edge_color, face_color
+        The default colors or per-component overrides for the three channels.
+    vertex_size, edge_width
+        Vertex marker size and edge width in logical pixels.
+    use_vertex_colors
+        Whether to use vertex colors in the fill.
+    vertex_keys, edge_keys, face_keys
+        The selected component indices. An empty sequence selects all components of that kind.
+    kwargs
+        Shared scene-object settings, including color and visibility.
+
+    Examples
+    --------
+    >>> from compas.geometry import Box
+    >>> from compas.scene import Scene
+    >>> surface = Box(1).to_polygonal_surface()
+    >>> occurrence = Scene().add(surface, show_edges=True, edge_keys=[(0, 1)])
+    >>> occurrence.surface is surface
+    True
+    >>> occurrence.selected_edges()
+    [(0, 1)]
+
+    """
+
+    __scene_state_namespace__ = "compas.scene.PolygonalSurfaceObject"
+    __scene_state_fields__ = _INDEXED_SURFACE_STATE_FIELDS
+
+    @property
+    def surface(self) -> PolygonalSurface:
+        """Return the original indexed surface bound to the occurrence.
+
+        Returns
+        -------
+        PolygonalSurface
+            The bound surface in item coordinates.
+
+        Examples
+        --------
+        >>> surface = PolygonalSurface([[0, 0, 0], [1, 0, 0], [0, 1, 0]], [[0, 1, 2]])
+        >>> PolygonalSurfaceObject(item=surface).surface is surface
+        True
+
+        """
+        surface = self.item
+        if not isinstance(surface, PolygonalSurface):
+            raise TypeError(f"PolygonalSurfaceObject {self.name!r} requires a PolygonalSurface binding.")
+        return surface

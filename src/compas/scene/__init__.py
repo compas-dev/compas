@@ -24,6 +24,7 @@ from .surfaceobject import SurfaceObject
 from .frameobject import FrameObject
 from .planeobject import PlaneObject
 from .pointobject import PointObject
+from .pointcloudobject import PointcloudObject
 from .arcobject import ArcObject
 from .circleobject import CircleObject
 from .curveobject import CurveObject
@@ -32,6 +33,8 @@ from .hyperbolaobject import HyperbolaObject
 from .parabolaobject import ParabolaObject
 from .lineobject import LineObject
 from .polygonobject import PolygonObject
+from .planarregionobject import PlanarRegionObject
+from .polyhedronobject import PolyhedronObject
 from .polygonalsurfaceobject import PolygonalSurfaceObject
 from .polylineobject import PolylineObject
 from .vectorobject import VectorObject
@@ -66,6 +69,7 @@ from compas.geometry import Surface
 from compas.geometry import Frame
 from compas.geometry import Plane
 from compas.geometry import Point
+from compas.geometry import Pointcloud
 from compas.geometry import Arc
 from compas.geometry import Circle
 from compas.geometry import Bezier
@@ -76,6 +80,8 @@ from compas.geometry import Hyperbola
 from compas.geometry import Parabola
 from compas.geometry import Line
 from compas.geometry import Polygon
+from compas.geometry import PlanarRegion
+from compas.geometry import Polyhedron
 from compas.geometry import PolygonalSurface
 from compas.geometry import Polyline
 from compas.geometry import Vector
@@ -94,6 +100,7 @@ def register_scene_objects_base() -> None:
     register_sceneobject_type(Frame, FrameObject)
     register_sceneobject_type(Plane, PlaneObject)
     register_sceneobject_type(Point, PointObject)
+    register_sceneobject_type(Pointcloud, PointcloudObject)
     register_sceneobject_type(Arc, ArcObject)
     register_sceneobject_type(Circle, CircleObject)
     register_sceneobject_type(Bezier, CurveObject)
@@ -104,6 +111,8 @@ def register_scene_objects_base() -> None:
     register_sceneobject_type(Parabola, ParabolaObject)
     register_sceneobject_type(Line, LineObject)
     register_sceneobject_type(Polygon, PolygonObject)
+    register_sceneobject_type(PlanarRegion, PlanarRegionObject)
+    register_sceneobject_type(Polyhedron, PolyhedronObject)
     register_sceneobject_type(PolygonalSurface, PolygonalSurfaceObject)
     register_sceneobject_type(Polyline, PolylineObject)
     register_sceneobject_type(Vector, VectorObject)
@@ -130,6 +139,7 @@ __all__ = [
     "FrameObject",
     "PlaneObject",
     "PointObject",
+    "PointcloudObject",
     "ArcObject",
     "CircleObject",
     "CurveObject",
@@ -138,6 +148,8 @@ __all__ = [
     "ParabolaObject",
     "LineObject",
     "PolygonObject",
+    "PlanarRegionObject",
+    "PolyhedronObject",
     "PolygonalSurfaceObject",
     "PolylineObject",
     "VectorObject",

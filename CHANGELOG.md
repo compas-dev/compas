@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* Added stable Scene bindings and display settings for `PlanarRegion`, `Polyhedron`, and `Pointcloud`.
+
 * Allow a Core scene to use an externally owned item store shared by reference.
 
 * Added `BrepObject` with independent scene settings for trimmed faces, topological edges, and vertices.

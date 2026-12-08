@@ -49,6 +49,9 @@ needs additional backend-neutral settings:
 - `MeshObject` stores `hide_coplanar_edges` and `use_vertex_colors` in addition
   to its vertex, edge, and face settings.
 - `PolygonalSurfaceObject` provides the same component selection and styling using the original vertex, edge, and face indices of a `PolygonalSurface`.
+- `PolyhedronObject` styles the original indexed boundary of a `Polyhedron`.
+- `PlanarRegionObject` configures fill and the exterior and hole boundaries independently.
+- `PointcloudObject` exposes `show_points` and `point_size` for the cloud alongside its base color.
 
 These settings describe durable presentation intent. A visualisation backend
 decides how to draw them; changing the backend does not change the scene-object
