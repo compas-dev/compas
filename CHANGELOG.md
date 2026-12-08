@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* Added `CITATION.cff` with the concept DOI and the authors from `AUTHORS.md`, so GitHub's "Cite this repository" and Zenodo use proper citation metadata.
 * Restored `invoke release` to start release preparation from a local checkout.
 * Added optional sibling indices when inserting scene objects and tree nodes.
 * Added `compas.scene.register_scene_context_detector` so `Scene()` detects the
