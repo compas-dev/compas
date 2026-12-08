@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* Allow a Core scene to use an externally owned item store shared by reference.
+
 * Added `BrepObject` with independent scene settings for trimmed faces, topological edges, and vertices.
 
 * Added `CurveObject` scene support for Bézier, line, and NURBS curves with editable sampling resolution, stroke, and endpoint settings.

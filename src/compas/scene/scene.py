@@ -56,6 +56,19 @@ class Scene(Data):
         Scene name.
     context
         Optional default runtime visualization context.
+    item_store
+        Optional external dictionary keyed by item GUID. The scene uses it directly and leaves
+        unreferenced items in it. By default the scene manages its own bindings.
+
+    Examples
+    --------
+    >>> from compas.geometry import Point
+    >>> items = {}
+    >>> scene = Scene(item_store=items)
+    >>> point = Point(1, 2, 3)
+    >>> occurrence = scene.add(point)
+    >>> items[point.guid] is occurrence.item
+    True
 
     """
 
@@ -204,6 +217,7 @@ class Scene(Data):
         name: str = "Scene",
         context: Union[str, None] = None,
         *,
+        item_store: Union[dict[UUID, Data], None] = None,
         _detect_context: bool = True,
         _objects: Union[dict[UUID, SceneObject], None] = None,
         _root: Union[SceneNode, None] = None,
@@ -212,6 +226,7 @@ class Scene(Data):
         super().__init__(name=name)
         self.context = context if context is not None or not _detect_context else detect_current_context()
         self._items: dict[UUID, Data] = {}
+        self._owns_items = True
         self._objects: dict[UUID, SceneObject] = _objects or {}
         self._annotations: list[SceneAnnotation] = list(_annotations or [])
         self._annotation_index: dict[UUID, SceneAnnotation] = {}
@@ -235,6 +250,8 @@ class Scene(Data):
                 raise ValueError(f"Duplicate scene element GUID: {entry.guid}.")
             self._annotation_index[entry.guid] = entry
             entry._scene = self
+        if item_store is not None:
+            self.attach_item_store(item_store)
 
     def __str__(self) -> str:
         return str(self.tree)
@@ -275,7 +292,22 @@ class Scene(Data):
 
     @property
     def item_store(self) -> Mapping[UUID, Data]:
-        """Return read-only runtime item bindings."""
+        """Return a read-only view of the active item store.
+
+        An external store can also contain items that have no occurrence in this scene.
+
+        Returns
+        -------
+        Mapping[UUID, Data]
+            The items keyed by GUID.
+
+        Examples
+        --------
+        >>> scene = Scene()
+        >>> scene.item_store == {}
+        True
+
+        """
         return MappingProxyType(self._items)
 
     @property
@@ -295,6 +327,64 @@ class Scene(Data):
         from compas.files.gltf.gltf_conversions import scene_to_gltf
 
         return scene_to_gltf(self)
+
+    def attach_item_store(self, item_store: Union[dict[UUID, Data], None] = None) -> dict[UUID, Data]:
+        """Give a document or another caller responsibility for item lifetime.
+
+        Existing items are reused by identity and merged into the supplied dictionary.
+        Existing references may resolve to items already present in that dictionary.
+        The scene shares the dictionary and leaves item removal to its owner.
+
+        Parameters
+        ----------
+        item_store
+            The external dictionary. Omit it to hand over the scene's existing
+            dictionary or get back the external dictionary already attached.
+
+        Returns
+        -------
+        dict[UUID, Data]
+            The actual dictionary now shared with the caller.
+
+        Raises
+        ------
+        ValueError
+            If a different external dictionary is already attached, an item GUID
+            collides with a distinct item, or an annotation's presentation is invalid.
+        TypeError
+            If a reference resolves to an item from the wrong scene domain.
+
+        Examples
+        --------
+        >>> from compas.geometry import Point
+        >>> scene = Scene()
+        >>> point = Point(1, 2, 3)
+        >>> occurrence = scene.add(point)
+        >>> items = scene.attach_item_store()
+        >>> scene.remove(occurrence)
+        >>> items[point.guid] is point
+        True
+
+        """
+        if not self._owns_items and item_store is not None and item_store is not self._items:
+            raise ValueError("The scene already uses a different external item store.")
+        if item_store is not None and item_store is not self._items:
+            for guid, item in self._items.items():
+                if guid in item_store and item_store[guid] is not item:
+                    raise ValueError(f"A different data item with GUID {guid} is already bound.")
+            for obj in self._objects.values():
+                guid = obj.item_guid
+                if guid is not None and guid in item_store:
+                    self._validate_spatial_binding(item_store[guid])
+            entries = [(entry, item_store[entry.item_guid]) for entry in self._annotations if entry.item_guid in item_store]
+            for entry, item in entries:
+                self._validate_annotation_binding(entry, item)
+            item_store.update(self._items)
+            self._items = item_store
+            for entry, item in entries:
+                self._normalize_annotation_presentation(entry, item)
+        self._owns_items = False
+        return self._items
 
     def bind(self, item: Data) -> None:
         """Bind an independently loaded item to every matching scene reference.
@@ -357,13 +447,13 @@ class Scene(Data):
             annotation style is incompatible with its item.
 
         """
-        staged = dict(self._items)
+        staged: dict[UUID, Data] = {}
         references = self._referenced_item_guids()
         annotation_items: list[tuple[SceneAnnotation, Data]] = []
         for item in items:
             if item.guid not in references:
                 raise KeyError(f"Scene does not reference item {item.guid}.")
-            existing = staged.get(item.guid)
+            existing = staged.get(item.guid, self._items.get(item.guid))
             if existing is not None and existing is not item:
                 raise ValueError(f"A different data item with GUID {item.guid} is already bound.")
             if any(obj.item_guid == item.guid for obj in self._objects.values()):
@@ -373,7 +463,7 @@ class Scene(Data):
                     self._validate_annotation_binding(entry, item)
                     annotation_items.append((entry, item))
             staged[item.guid] = item
-        self._items = staged
+        self._items.update(staged)
         for entry, item in annotation_items:
             self._normalize_annotation_presentation(entry, item)
 
@@ -450,8 +540,11 @@ class Scene(Data):
         """
         if not isinstance(sceneobject, SceneObject):
             raise TypeError("Expected a SceneObject.")
-        if sceneobject._item is not None:
-            self._validate_spatial_binding(sceneobject._item)
+        item = sceneobject._item
+        if item is None and sceneobject.item_guid is not None:
+            item = self._items.get(sceneobject.item_guid)
+        if item is not None:
+            self._validate_spatial_binding(item)
         if sceneobject.scene is not None:
             raise ValueError("The scene object already belongs to a scene.")
         if sceneobject.guid in self._objects or sceneobject.guid in self._annotation_index:
@@ -482,7 +575,35 @@ class Scene(Data):
         object_type: type[SceneObject] = SceneObject,
         **kwargs: Any,
     ) -> SceneObject:
-        """Create and attach an unresolved stable scene object."""
+        """Create a scene object that resolves its item by GUID.
+
+        Parameters
+        ----------
+        item_guid
+            Identifier in the item store.
+        name
+            The occurrence name.
+        parent
+            Parent object or node. Defaults to the root group.
+        object_type
+            The scene-object class constructed for the reference.
+        **kwargs
+            Presentation settings passed to the scene-object constructor.
+
+        Returns
+        -------
+        SceneObject
+            The attached occurrence, which can resolve as soon as its item is available.
+
+        Examples
+        --------
+        >>> from compas.geometry import Point
+        >>> point = Point(1, 2, 3)
+        >>> scene = Scene(item_store={point.guid: point})
+        >>> scene.add_reference(point.guid, name="Marker").item is point
+        True
+
+        """
         return self.add_object(object_type(item_guid=item_guid, name=name, **kwargs), parent=parent)
 
     def add_group(self, name: str, parent: Union[SceneObject, SceneNode, None] = None, **kwargs: Any) -> Group:
@@ -674,8 +795,8 @@ class Scene(Data):
     def remove_annotation(self, entry: Union[SceneAnnotation, UUID]) -> None:
         """Remove an annotation entry while preserving its identity and state.
 
-        Runtime context resources are cleared and an unreferenced item binding
-        is pruned. The independently owned annotation item is not deleted.
+        Runtime context resources are cleared. A standalone scene releases an
+        unused binding. An external store retains the annotation item.
 
         Parameters
         ----------
@@ -883,6 +1004,15 @@ class Scene(Data):
         return object_guids | {entry.item_guid for entry in self._annotations}
 
     def _prune_items(self) -> None:
+        """Release unused bindings from a scene-managed item store.
+
+        Examples
+        --------
+        >>> Scene()._prune_items()
+
+        """
+        if not self._owns_items:
+            return
         for guid in set(self._items) - self._referenced_item_guids():
             del self._items[guid]
 

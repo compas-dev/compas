@@ -542,3 +542,72 @@ def test_migrate_unversioned_tree_with_embedded_graph_and_shared_items():
     assert first.show_nodes and first.node_keys == ["a"] and first.node_size == 7
     assert not first.show_edges and first.edge_keys == []
     assert migrated.__data__["version"] == Scene.SCHEMA_VERSION
+
+
+def test_external_item_store_is_shared_and_controls_lifetime():
+    item = Box(1)
+    replacement = Box(2)
+    store = {}
+    first = Scene(item_store=store)
+    second = Scene(item_store=store)
+    occurrence = first.add(item)
+    reference = second.add_reference(item.guid, name="Shared")
+
+    first.replace_item(occurrence, replacement)
+    first.clear(clear_context=False)
+    second.remove(reference)
+
+    assert first.item_store == second.item_store == {item.guid: item, replacement.guid: replacement}
+    assert store[item.guid] is item
+    assert reference.item is item
+
+
+def test_attach_external_store_merges_and_resolves_items_without_copying():
+    existing = Box(1)
+    external = Box(2)
+    scene = Scene()
+    bound = scene.add(existing)
+    reference = scene.add_reference(external.guid, name="External")
+    store = {external.guid: external}
+
+    assert scene.attach_item_store(store) is store
+    assert scene.attach_item_store() is store
+    assert store[existing.guid] is bound.item is existing
+    assert reference.item is external
+    with pytest.raises(ValueError, match="different external item store"):
+        scene.attach_item_store({})
+
+
+def test_external_store_attachment_and_binding_validate_before_writes():
+    item = Box(1)
+    duplicate = item.copy(copy_guid=True)
+    missing = Box(2)
+    scene = Scene()
+    scene.add(item)
+    scene.add_reference(missing.guid, name="Reference")
+
+    with pytest.raises(ValueError, match="different data item"):
+        scene.attach_item_store({item.guid: duplicate})
+    assert scene.item_store == {item.guid: item}
+
+    store = scene.attach_item_store({})
+    with pytest.raises(KeyError, match="does not reference"):
+        scene.bind_many([missing, Box(3)])
+    assert store == {item.guid: item}
+
+    scene.bind_many([missing])
+    assert store[missing.guid] is missing
+
+
+def test_external_store_checks_existing_reference_domains_and_normalizes_annotations():
+    dimension = DistanceDimension(PointAnchor([0, 0, 0]), PointAnchor([1, 0, 0]))
+    scene = Scene()
+    entry = scene.add_annotation_reference(dimension.guid, name="Dimension")
+    assert entry.style is None
+
+    scene.attach_item_store({dimension.guid: dimension})
+    assert entry.item is dimension
+    assert isinstance(entry.style, DimensionStyle)
+    assert isinstance(entry.layout, DistanceDimensionLayout)
+    with pytest.raises(TypeError, match="Annotation items belong"):
+        scene.add_reference(dimension.guid, name="Invalid spatial reference")
