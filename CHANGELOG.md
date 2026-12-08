@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Changed
+
+### Removed
+
+
+## [3.0.0] 2026-12-08
+
+### Added
+
 * Restored `invoke release` to start release preparation from a local checkout.
 * Added optional sibling indices when inserting scene objects and tree nodes.
 * Added `compas.scene.register_scene_context_detector` so `Scene()` detects the
