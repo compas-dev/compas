@@ -31,6 +31,7 @@ Multiple scene objects can be created for the same COMPAS data object, each with
 Core provides stable semantic scene-object types for data whose visualisation
 needs additional backend-neutral settings:
 
+- `BrepObject` keeps the original BRep bound to the scene. It displays trimmed faces by default and stores independent opt-in edge and vertex display settings. These channels refer to the BRep's topology.
 - `ShapeObject` and `SurfaceObject` store the `u_resolution` and `v_resolution` discretization
   counts used to display analytic shapes and parametric surfaces. These counts
   are editable for producer axes that affect the polygonal representation;

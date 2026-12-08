@@ -13,6 +13,7 @@ from compas.datastructures import VolMesh
 from compas.geometry import Arc
 from compas.geometry import Bezier
 from compas.geometry import Box
+from compas.geometry import Brep
 from compas.geometry import Capsule
 from compas.geometry import Circle
 from compas.geometry import Cone
@@ -36,6 +37,7 @@ from compas.geometry import Torus
 from compas.geometry import Translation
 from compas.geometry import Vector
 from compas.scene import ArcObject
+from compas.scene import BrepObject
 from compas.scene import CircleObject
 from compas.scene import CurveObject
 from compas.scene import EllipseObject
@@ -115,6 +117,7 @@ def test_scene_add_returns_a_stable_semantic_type():
         (Box(1).to_polygonal_surface(), PolygonalSurfaceObject),
         (Polyline([[0, 0, 0], [1, 0, 0]]), PolylineObject),
         (Box(), ShapeObject),
+        (Brep(), BrepObject),
         (PlanarSurface(), SurfaceObject),
         (Frame.worldXY(), FrameObject),
         (Plane.worldXY(), PlaneObject),
@@ -124,6 +127,24 @@ def test_scene_add_returns_a_stable_semantic_type():
 def test_sceneobject_type_dispatch_is_exact_and_context_independent(item, sceneobject_type):
     assert get_sceneobject_cls(item) is sceneobject_type
     assert type(Scene(context="Viewer").add(item)) is sceneobject_type
+
+
+def test_brep_object_settings_round_trip_with_shared_binding():
+    brep = Brep()
+    scene = Scene()
+    filled = scene.add(brep)
+    topology = scene.add(brep, show_fill=False, show_edges=True, vertex_color=Color.red())
+    topology.update_editable_attribute("show_vertices", True)
+    topology.update_editable_attribute("edge_width", 2.5)
+
+    assert type(filled) is BrepObject
+    assert filled.show_fill and not filled.show_edges and not filled.show_vertices
+    restored = Scene.from_jsonstring(scene.to_jsonstring())
+    restored.bind(brep)
+    other = restored.object(topology.guid)
+    assert other.brep is restored.object(filled.guid).brep is brep
+    assert other.show_edges and other.show_vertices and not other.show_fill
+    assert other.edge_width == 2.5 and other.vertex_color == Color.red()
 
 
 def test_semantic_fields_are_not_added_to_generic_geometry_objects():

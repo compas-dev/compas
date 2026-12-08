@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* Added `BrepObject` with independent scene settings for trimmed faces, topological edges, and vertices.
+
 * Added `CurveObject` scene support for Bézier, line, and NURBS curves with editable sampling resolution, stroke, and endpoint settings.
 
 * Added Core scene migration for the version 7 display settings schema, including legacy settings and unversioned scene trees with embedded items.
