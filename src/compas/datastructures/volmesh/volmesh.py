@@ -128,12 +128,29 @@ class VolMesh(Datastructure):
 
     @property
     def __data__(self) -> dict[str, Any]:
+        """Serialize the topology and the identifiers used by scene selections.
+
+        Returns
+        -------
+        dict[str, Any]
+            The vertex, half-face, and cell data with their original keys.
+
+        Examples
+        --------
+        >>> volmesh = VolMesh.from_meshgrid(nx=1)
+        >>> len(volmesh.__data__["halfface"])
+        6
+
+        """
         _cell: dict[Cell, list[list[Vertex]]] = {}
+        owners: dict[Halfface, Cell] = {}
         for c in self._cell:
             faces = []
             for u in sorted(self._cell[c]):
                 for v in sorted(self._cell[c][u]):
-                    faces.append(self._halfface[self._cell[c][u][v]])
+                    halfface = self._cell[c][u][v]
+                    owners[halfface] = c
+                    faces.append(self._halfface[halfface])
             _cell[c] = faces
 
         return {
@@ -144,6 +161,7 @@ class VolMesh(Datastructure):
             "default_cell_attributes": self.default_cell_attributes,
             "vertex": {str(vertex): attr for vertex, attr in self._vertex.items()},
             "cell": {str(cell): faces for cell, faces in _cell.items()},
+            "halfface": {str(key): {"vertices": vertices, "cell": owners.get(key)} for key, vertices in self._halfface.items()},
             "edge_data": self._edge_data,
             "face_data": self._face_data,
             "cell_data": {str(cell): attr for cell, attr in self._cell_data.items()},
@@ -154,6 +172,26 @@ class VolMesh(Datastructure):
 
     @classmethod
     def __from_data__(cls, data: dict[str, Any]) -> Self:
+        """Restore keyed topology or read a legacy cell-loop payload.
+
+        Parameters
+        ----------
+        data
+            Serialized VolMesh topology and attributes.
+
+        Returns
+        -------
+        Self
+            The restored volumetric mesh, preserving stored half-face keys.
+
+        Examples
+        --------
+        >>> volmesh = VolMesh.from_meshgrid(nx=1)
+        >>> copy = VolMesh.__from_data__(volmesh.__data__)
+        >>> list(copy.halffaces()) == list(volmesh.halffaces())
+        True
+
+        """
         volmesh = cls(
             default_vertex_attributes=data.get("default_vertex_attributes"),
             default_edge_attributes=data.get("default_edge_attributes"),
@@ -171,8 +209,17 @@ class VolMesh(Datastructure):
         for key, attr in iter(vertex.items()):
             volmesh.add_vertex(key=key, attr_dict=attr)
 
-        for ckey, faces in iter(cell.items()):
-            volmesh.add_cell(faces, ckey=ckey, attr_dict=cell_data.get(ckey))
+        halffaces = data.get("halfface")
+        if halffaces is None:
+            for ckey, faces in cell.items():
+                volmesh.add_cell(faces, ckey=ckey, attr_dict=cell_data.get(ckey))
+        else:
+            for ckey in cell:
+                volmesh.add_cell([], ckey=ckey, attr_dict=cell_data.get(ckey))
+            for key, record in halffaces.items():
+                halfface = volmesh.add_halfface(record["vertices"], fkey=key)
+                if record["cell"] is not None:
+                    volmesh._attach_halfface(halfface, record["cell"])
 
         for edge in edge_data:
             volmesh._edge_data[edge] = edge_data[edge] or {}
@@ -975,16 +1022,32 @@ class VolMesh(Datastructure):
             self.cell_attribute(ckey, name, value)
 
         for vertices in faces:
-            fkey = self.add_halfface(vertices)
-            vertices = self.halfface_vertices(fkey)
-
-            for u, v, w in uvw_from_vertices(vertices):
-                if u not in self._cell[ckey]:
-                    self._cell[ckey][u] = {}
-                self._cell[ckey][u][v] = fkey
-                self._plane[u][v][w] = ckey
+            self._attach_halfface(self.add_halfface(vertices), ckey)
 
         return ckey
+
+    def _attach_halfface(self, halfface: Halfface, cell: Cell) -> None:
+        """Record membership of an existing half-face in a cell.
+
+        Parameters
+        ----------
+        halfface
+            The half-face whose ordered vertices define its oriented plane entries.
+        cell
+            The cell that owns the half-face.
+
+        Examples
+        --------
+        >>> volmesh = VolMesh.from_meshgrid(nx=1)
+        >>> face = volmesh.cell_faces(0)[0]
+        >>> volmesh._attach_halfface(face, 0)
+        >>> volmesh.halfface_cell(face)
+        0
+
+        """
+        for u, v, w in uvw_from_vertices(self.halfface_vertices(halfface)):
+            self._cell[cell].setdefault(u, {})[v] = halfface
+            self._plane[u][v][w] = cell
 
     # --------------------------------------------------------------------------
     # Modifiers

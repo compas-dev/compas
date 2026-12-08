@@ -65,6 +65,36 @@ def test_volmesh_data_preserves_cell_attributes():
     assert other.__data__ == data
 
 
+def test_volmesh_data_preserves_half_face_keys_and_adjacency():
+    volmesh = VolMesh.from_meshgrid(2, 1, 1, 2, 1, 1)
+    shared = next(face for face in volmesh.faces() if volmesh.halfface_opposite_halfface(face) is not None)
+    opposite = volmesh.halfface_opposite_halfface(shared)
+    for key, xyz in enumerate(([4, 0, 0], [4, 1, 0], [4, 1, 1]), start=30):
+        volmesh.add_vertex(key, x=xyz[0], y=xyz[1], z=xyz[2])
+    loose = volmesh.add_halfface([30, 31, 32], fkey=100)
+
+    other = VolMesh.__from_data__(json.loads(json.dumps(volmesh.__data__)))
+
+    assert list(other.halffaces()) == list(volmesh.halffaces())
+    assert {key: other.halfface_vertices(key) for key in other.halffaces()} == {key: volmesh.halfface_vertices(key) for key in volmesh.halffaces()}
+    assert other.halfface_opposite_halfface(shared) == opposite
+    assert other.halfface_opposite_halfface(opposite) == shared
+    assert other.halfface_cell(loose) is None
+    assert other.add_halfface([30, 31, 32]) == 101
+
+
+def test_volmesh_loads_legacy_cell_loop_data():
+    volmesh = VolMesh.from_meshgrid(2, 1, 1, 2, 1, 1)
+    legacy = json.loads(json.dumps(volmesh.__data__))
+    del legacy["halfface"]
+
+    other = VolMesh.__from_data__(legacy)
+
+    assert list(other.cells()) == list(volmesh.cells())
+    assert other.number_of_faces() == volmesh.number_of_faces()
+    assert other.number_of_edges() == volmesh.number_of_edges()
+
+
 def test_volmesh_constructors_preserve_subclass():
     class CustomVolMesh(VolMesh):
         pass
