@@ -8,6 +8,9 @@ copyright: Copyright &copy; 2013 - 2027, ETH Zurich; Copyright &copy; 2017 - 202
 
 extra:
   homepage: https://compas-dev.github.io/compas/
+  version:
+    provider: mike
+    default: latest
 
 theme:
   name: material
