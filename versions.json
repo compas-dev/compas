@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.0.0",
+    "title": "3.0.0",
+    "aliases": [
+      "latest"
+    ]
+  },
+  {
     "version": "2.16.0",
     "title": "2.16.0 (legacy)",
     "aliases": []
