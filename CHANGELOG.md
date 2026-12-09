@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Renamed the documentation's Reference section to API Reference.
 * Removed the "Referenced by", "Used by", "Returned by" and "Raised by" backlink lists from the API reference.
 * Changed the documentation copyright notice to COMPAS Association only, matching `LICENSE`.
+* Changed `compas.__copyright__` to COMPAS Association 2017-2026 and updated the end year in `LICENSE`.
 
 ### Removed
 
