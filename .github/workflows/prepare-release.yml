@@ -25,7 +25,7 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: compas-dev/compas-actions/release-pr@5c64e6e2b576a1232d28fed47d9478ca8eb63b2d # v2 candidate
+      - uses: compas-dev/compas-actions/release-pr@v2
         with:
           release-type: ${{ inputs.release-type }}
           github-token: ${{ github.token }}
