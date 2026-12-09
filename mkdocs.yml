@@ -36,7 +36,8 @@ theme:
   font:
     text: Roboto
     code: Roboto Mono
-  logo: assets/images/COMPAS.png
+  logo: assets/images/compas_icon_white.svg
+  favicon: assets/images/favicon.png
   features:
     - content.code.copy
     - content.footnote.tooltips
