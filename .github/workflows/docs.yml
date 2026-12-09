@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
     branches: [main, remove-future, initiative/repository-modernisation]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Released version to (re)deploy from main, such as 3.0.0
+        required: true
 
 permissions:
   contents: read
@@ -15,10 +20,28 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
-      - uses: compas-dev/compas-actions/docs@5c64e6e2b576a1232d28fed47d9478ca8eb63b2d # v2 candidate
+      - uses: compas-dev/compas-actions/docs@v2
         with:
+          python-version: "3.12"
+          extras: docs
+          dependency-groups: ""
+          config-file: mkdocs.yml
+          strict: true
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: compas-dev/compas-actions/docs@v2
+        with:
+          deploy: true
+          version: ${{ inputs.version }}
+          github-token: ${{ github.token }}
           python-version: "3.12"
           extras: docs
           dependency-groups: ""

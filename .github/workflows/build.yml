@@ -20,7 +20,7 @@ jobs:
     outputs:
       is-release: ${{ steps.release.outputs.is-release }}
     steps:
-      - uses: compas-dev/compas-actions/release-check@5c64e6e2b576a1232d28fed47d9478ca8eb63b2d # v2 candidate
+      - uses: compas-dev/compas-actions/release-check@v2
         id: release
 
   build:
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: compas-dev/compas-actions/setup-python@5c64e6e2b576a1232d28fed47d9478ca8eb63b2d # v2 candidate
+      - uses: compas-dev/compas-actions/setup-python@v2
         with:
           python-version: ${{ matrix.python }}
           extras: dev
@@ -112,10 +112,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: compas-dev/compas-actions/setup-python@5c64e6e2b576a1232d28fed47d9478ca8eb63b2d # v2 candidate
+      - uses: compas-dev/compas-actions/setup-python@v2
         with:
           python-version: "3.12"
-          frozen: "true"
+          locked: "true"
           dependency-groups: ""
           extras: dev
       - name: Resolve minimum supported NumPy
