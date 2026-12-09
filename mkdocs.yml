@@ -178,7 +178,7 @@ nav:
       - Point in Box: examples/point-in-box.md
       - Quad Mesh Planarisation: examples/quadmesh-planarisation.md
       - Color Maps: examples/color-maps.md
-  - Reference:
+  - API Reference:
       - Overview: reference/index.md
       - compas: reference/compas.md
       - compas.colors: reference/compas.colors.md
