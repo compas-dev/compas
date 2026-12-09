@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Enabled the documentation version selector, which reads the `versions.json` written by `mike`.
 * Changed the documentation logo to the COMPAS icon, replacing a screenshot, and added the COMPAS favicon.
 * Renamed the documentation's Reference section to API Reference.
+* Removed the "Referenced by", "Used by", "Returned by" and "Raised by" backlink lists from the API reference.
 
 ### Removed
 
