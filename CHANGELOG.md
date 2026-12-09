@@ -9,17 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-### Changed
-
-### Removed
-
-* Removed the documentation examples that drew with `compas_viewer`. They needed the viewer for type checking, which broke the release build.
-
-
-## [3.0.0] 2026-12-08
-
-### Added
-
 * Added optional sibling indices when inserting scene objects and tree nodes.
 * Added `compas.scene.register_scene_context_detector` so `Scene()` detects the
   running visualisation context again when several are registered in one
@@ -149,6 +138,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+* Removed the documentation examples that drew with `compas_viewer`.
 * Removed the sample data files from the release distributions. `compas.get()` falls back to their remote URLs.
 * Removed the private `compas._typing` module and its ambiguous coordinate and tuple-valued mesh aliases.
 * Removed implicit and misspelled tessellation conversions, scalar resolution overrides, and implicit quad splitting in favor of explicit producer controls, named triangulators, and result types.
