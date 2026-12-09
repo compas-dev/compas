@@ -4,7 +4,7 @@ site_url: https://compas.dev/compas/
 repo_name: compas-dev/compas
 repo_url: https://github.com/compas-dev/compas/
 
-copyright: Copyright &copy; 2013 - 2027, ETH Zurich; Copyright &copy; 2017 - 2026, COMPAS Association
+copyright: Copyright &copy; 2017 - 2026, COMPAS Association
 
 extra:
   homepage: https://compas-dev.github.io/compas/
