@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 * Changed the workflows to use `compas-actions` v2 by major tag, and added a manual `docs` run to redeploy a released version.
+* Restored the Point in Box, Quad Mesh Planarisation and Color Maps examples in the documentation, with their code listings fixed.
 
 ### Removed
 
