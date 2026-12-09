@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+* Removed the documentation examples that drew with `compas_viewer`. They needed the viewer for type checking, which broke the release build.
+
 
 ## [3.0.0] 2026-12-08
 
