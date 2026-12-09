@@ -9,7 +9,7 @@ box = Box(2)
 pcl = Pointcloud.from_bounds(x=10, y=10, z=5, n=1000)
 
 box.rotate(math.radians(30))
-box.translate(pcl.centroid())
+box.translate(pcl.centroid)
 
 scene = Scene()
 scene.clear()

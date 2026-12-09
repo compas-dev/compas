@@ -125,12 +125,14 @@ class Sphere(Shape):
         diameter = 2.0 * self.radius
         return Box(diameter, diameter, diameter, frame=self.frame.copy())
 
+    @property
     def area(self) -> float:
-        """Compute the surface area of the sphere."""
+        """The surface area of the sphere."""
         return 4 * pi * self.radius**2
 
+    @property
     def volume(self) -> float:
-        """Compute the volume enclosed by the sphere."""
+        """The volume enclosed by the sphere."""
         return 4.0 / 3.0 * pi * self.radius**3
 
     # ==========================================================================

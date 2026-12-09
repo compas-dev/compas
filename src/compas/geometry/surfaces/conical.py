@@ -168,13 +168,15 @@ class ConicalSurface(Surface):
             raise ValueError("The height of a cone should be larger than zero.")
         self._height = float(height)
 
+    @property
     def area(self) -> float:
-        """Compute the lateral area of the cone, excluding its circular base."""
+        """The lateral area of the cone, excluding its circular base."""
         slant_height = sqrt(self.radius**2 + self.height**2)
         return pi * self.radius * slant_height
 
+    @property
     def volume(self) -> float:
-        """Compute the volume of the corresponding cone with a circular base."""
+        """The volume of the corresponding cone with a circular base."""
         return pi * self.radius**2 * self.height / 3.0
 
     @property

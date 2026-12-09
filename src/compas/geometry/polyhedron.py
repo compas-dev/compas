@@ -313,6 +313,23 @@ class Polyhedron(Geometry):
         return [polygon.plane for polygon in self.polygons]
 
     @property
+    def area(self) -> float:
+        """The area of the polygonal boundary."""
+        return sum(polygon.area for polygon in self.polygons)
+
+    @property
+    def volume(self) -> RealInput:
+        """The volume enclosed by the polyhedron."""
+        return self._volume
+
+    @property
+    def centroid(self) -> Point:
+        """The center of mass of the polyhedron."""
+        vertices, faces = self.to_vertices_and_faces()
+        x, y, z = centroid_polyhedron((vertices, faces))
+        return Point(x, y, z)
+
+    @property
     def is_convex(self) -> bool:
         """Whether the polyhedron is convex."""
         for plane in self.planes:
@@ -591,20 +608,6 @@ class Polyhedron(Geometry):
 
         """
         return self.boundary.obb
-
-    def area(self) -> float:
-        """Compute the area of the polygonal boundary."""
-        return sum(polygon.area() for polygon in self.polygons)
-
-    def volume(self) -> RealInput:
-        """Compute the volume enclosed by the polyhedron."""
-        return self._volume
-
-    def centroid(self) -> Point:
-        """Compute the center of mass of the polyhedron."""
-        vertices, faces = self.to_vertices_and_faces()
-        x, y, z = centroid_polyhedron((vertices, faces))
-        return Point(x, y, z)
 
     def boolean_union(self, other: "Polyhedron") -> Self:
         """Compute the boolean union of this polyhedron and another.

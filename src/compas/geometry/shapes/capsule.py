@@ -160,15 +160,17 @@ class Capsule(Shape):
         """
         raise NotImplementedError("The continuous minimum-volume OBB of a capsule is not implemented.")
 
+    @property
     def volume(self) -> float:
-        """Compute the volume of the capsule."""
+        """The volume of the capsule."""
         # cylinder plus 2 half spheres
         cylinder = self.radius**2 * pi * self.height
         caps = 4.0 / 3.0 * pi * self.radius**3
         return cylinder + caps
 
+    @property
     def area(self) -> float:
-        """Compute the surface area of the capsule."""
+        """The surface area of the capsule."""
         # cylinder minus caps plus 2 half spheres
         cylinder = self.radius * 2 * pi * self.height
         caps = 4 * pi * self.radius**2

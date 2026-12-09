@@ -449,13 +449,10 @@
   minimum-box helpers are now private.
 - Added type annotations and MkDocs-compatible documentation to the raw
   bounding-box functions, including precise overloads for the private helpers.
-- Standardized computed geometric measurements as methods. `area()`,
-  `volume()`, and `centroid()` now use the same call syntax across geometry,
-  datastructures, polygonal regions and surfaces, analytic shapes and surfaces,
-  point clouds, polyhedra, and Brep interfaces.
-- Kept structural vector attributes such as `Frame.normal` and `Plane.normal`
-  as properties because they describe object state. Standardized computed
-  normals as methods: `Polygon.normal()` now matches `Mesh.normal()`.
+- Standardized whole-object geometric measurements such as `area`, `volume`,
+  `centroid`, `normal`, and `length` as properties across geometry and
+  datastructures. Use `Mesh.compute_volume()` to override the copy and
+  face orientation defaults used by `Mesh.volume`.
 
 ## Iteration utilities
 

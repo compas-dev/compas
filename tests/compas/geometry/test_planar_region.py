@@ -21,8 +21,8 @@ def test_planar_region_triangulates_holes(region):
     assert len(vertices) == 8
     assert len(triangles) == 8
     assert {index for triangle in triangles for index in triangle} == set(range(8))
-    assert region.to_polygonal_surface().area() == pytest.approx(region.area())
-    assert region.area() == pytest.approx(12.0)
+    assert region.to_polygonal_surface().area == pytest.approx(region.area)
+    assert region.area == pytest.approx(12.0)
 
 
 def test_planar_region_accepts_same_winding_for_hole():
@@ -31,7 +31,7 @@ def test_planar_region_accepts_same_winding_for_hole():
         holes=[[[1, 1, 0], [3, 1, 0], [3, 3, 0], [1, 3, 0]]],
     )
 
-    assert region.to_polygonal_surface().area() == pytest.approx(12.0)
+    assert region.to_polygonal_surface().area == pytest.approx(12.0)
 
 
 def test_planar_region_copies_boundaries():
@@ -54,7 +54,7 @@ def test_planar_region_transformation(region):
 
     assert region.outer.points[0] == [1, 2, 3]
     assert region.holes[0].points[0] == [2, 3, 3]
-    assert region.area() == pytest.approx(12.0)
+    assert region.area == pytest.approx(12.0)
 
 
 def test_planar_region_rejects_non_coplanar_boundaries():

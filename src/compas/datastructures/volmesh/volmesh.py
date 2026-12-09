@@ -1100,15 +1100,9 @@ class VolMesh(Datastructure):
     # VolMesh geometry
     # --------------------------------------------------------------------------
 
+    @property
     def centroid(self) -> Point:
-        """Compute the centroid of the volmesh.
-
-        Returns
-        -------
-        :class:`compas.geometry.Point`
-            The point at the centroid.
-
-        """
+        """The arithmetic mean of the vertex coordinates as a new point."""
         x, y, z = centroid_points([self.vertex_coordinates(vertex) for vertex in self.vertices()])
         return Point(x, y, z)
 

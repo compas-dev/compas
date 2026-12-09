@@ -171,12 +171,14 @@ class Cylinder(Shape):
         """
         raise NotImplementedError("The continuous minimum-volume OBB of a cylinder is not implemented.")
 
+    @property
     def area(self) -> float:
-        """Compute the total surface area, including both bases."""
+        """The total surface area, including both bases."""
         return 2 * pi * self.radius**2 + 2 * pi * self.radius * self.height
 
+    @property
     def volume(self) -> float:
-        """Compute the volume enclosed by the cylinder."""
+        """The volume enclosed by the cylinder."""
         return pi * self.radius**2 * self.height
 
     # ==========================================================================

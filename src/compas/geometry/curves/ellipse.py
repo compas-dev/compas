@@ -208,8 +208,9 @@ class Ellipse(Conic):
         p2 = self.frame.point + self.frame.xaxis * -d2
         return Line.from_point_and_vector(p2, self.frame.yaxis)
 
+    @property
     def area(self) -> float:
-        """Compute the area enclosed by the ellipse."""
+        """The area enclosed by the ellipse."""
         return pi * self.major * self.minor
 
     @property

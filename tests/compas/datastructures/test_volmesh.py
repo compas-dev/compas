@@ -2,6 +2,7 @@ import pytest
 import json
 import compas
 from compas.datastructures import VolMesh
+from compas.geometry import Point
 from compas.geometry import Scale
 
 # ==============================================================================
@@ -17,6 +18,11 @@ def halfface():
 # ==============================================================================
 # Basics
 # ==============================================================================
+
+
+def test_volmesh_centroid(halfface):
+    assert halfface.centroid == Point(0.5, 0.5, 0.5)
+
 
 # ==============================================================================
 # Constructors

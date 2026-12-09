@@ -159,12 +159,14 @@ class ToroidalSurface(Surface):
             raise ValueError("The pipe radius of a ring torus should be smaller than its axis radius.")
         self._radius_pipe = float(radius)
 
+    @property
     def area(self) -> float:
-        """Compute the surface area of the torus."""
+        """The surface area of the torus."""
         return 4.0 * pi**2 * self.radius_axis * self.radius_pipe
 
+    @property
     def volume(self) -> float:
-        """Compute the volume enclosed by the torus."""
+        """The volume enclosed by the torus."""
         return 2.0 * pi**2 * self.radius_axis * self.radius_pipe**2
 
     @property
