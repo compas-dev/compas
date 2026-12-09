@@ -147,12 +147,14 @@ class Torus(Shape):
         """
         raise NotImplementedError("The continuous minimum-volume OBB of a torus is not implemented.")
 
+    @property
     def area(self) -> float:
-        """Compute the surface area of the torus."""
+        """The surface area of the torus."""
         return (2 * pi * self.radius_pipe) * (2 * pi * self.radius_axis)
 
+    @property
     def volume(self) -> float:
-        """Compute the volume enclosed by the torus."""
+        """The volume enclosed by the torus."""
         return (pi * self.radius_pipe**2) * (2 * pi * self.radius_axis)
 
     # ==========================================================================

@@ -33,8 +33,8 @@ def test_polyhedron_is_closed_solid():
     assert polyhedron.is_closed
     assert polyhedron.boundary.is_manifold
     assert polyhedron.boundary.is_oriented
-    assert polyhedron.volume() > 0.0
-    assert polyhedron.centroid() == Point(0.0, 0.0, 0.0)
+    assert polyhedron.volume > 0.0
+    assert polyhedron.centroid == Point(0.0, 0.0, 0.0)
 
 
 def test_polyhedron_data_roundtrip():
@@ -44,7 +44,7 @@ def test_polyhedron_data_roundtrip():
 
     assert reconstructed.vertices == polyhedron.vertices
     assert reconstructed.faces == polyhedron.faces
-    assert reconstructed.volume() == pytest.approx(polyhedron.volume())
+    assert reconstructed.volume == pytest.approx(polyhedron.volume)
 
 
 def test_polyhedron_rejects_open_boundary():
@@ -64,16 +64,16 @@ def test_polyhedron_normalizes_inward_orientation():
     outward = Polyhedron.from_platonicsolid(4)
     inward = Polyhedron(outward.vertices, [face[::-1] for face in outward.faces])
 
-    assert inward.volume() == pytest.approx(outward.volume())
-    assert inward.volume() > 0.0
+    assert inward.volume == pytest.approx(outward.volume)
+    assert inward.volume > 0.0
 
 
 def test_polyhedron_transform_updates_cached_volume():
     polyhedron = Polyhedron.from_platonicsolid(6)
-    initial = polyhedron.volume()
+    initial = polyhedron.volume
     polyhedron.transform(Scale.from_factors([2.0, 3.0, 4.0]))
 
-    assert polyhedron.volume() == pytest.approx(initial * 24.0)
+    assert polyhedron.volume == pytest.approx(initial * 24.0)
 
 
 def test_polyhedron_rejects_collapsing_transform_without_mutation():

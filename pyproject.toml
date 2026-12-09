@@ -131,7 +131,7 @@ doctest_optionflags = [
 # ============================================================================
 
 [tool.bumpversion]
-current_version = "2.16.0"
+current_version = "3.0.0"
 message = "Bump version to {new_version}"
 commit = true
 tag = true
@@ -183,5 +183,5 @@ docstring-code-format = true
 docstring-code-line-length = "dynamic"
 
 [tool.pyright]
-include = ["src/compas", "docs/assets/examples"]
+include = ["src/compas"]
 pythonVersion = "3.9"

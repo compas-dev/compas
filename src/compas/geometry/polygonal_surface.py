@@ -62,7 +62,7 @@ class PolygonalSurface(Geometry):
     ... )
     >>> surface.is_closed
     False
-    >>> surface.area()
+    >>> surface.area
     1.0
 
     """
@@ -201,6 +201,11 @@ class PolygonalSurface(Geometry):
         _, _, _, oriented = self._analyze_topology()
         return oriented
 
+    @property
+    def area(self) -> float:
+        """The sum of the polygonal face areas."""
+        return sum(polygon.area for polygon in self.polygons)
+
     # =============================================================================
     # Constructors
     # =============================================================================
@@ -303,12 +308,8 @@ class PolygonalSurface(Geometry):
         return Mesh.from_vertices_and_faces(vertices, faces)
 
     # =============================================================================
-    # Methods
+    # Bounding boxes
     # =============================================================================
-
-    def area(self) -> float:
-        """Compute the sum of the polygonal face areas."""
-        return sum(polygon.area() for polygon in self.polygons)
 
     @property
     def aabb(self) -> "Box":

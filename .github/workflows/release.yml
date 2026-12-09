@@ -19,7 +19,7 @@ jobs:
       version: ${{ steps.release.outputs.version }}
       tag: ${{ steps.release.outputs.tag }}
     steps:
-      - uses: compas-dev/compas-actions/release-check@5c64e6e2b576a1232d28fed47d9478ca8eb63b2d # v2 candidate
+      - uses: compas-dev/compas-actions/release-check@v2
         id: release
 
   build:
@@ -31,12 +31,19 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         python: ["3.9", "3.12", "3.13", "3.14"]
+        # Python 3.9 has no build for Ubuntu 26.04, the current ubuntu-latest.
+        exclude:
+          - os: ubuntu-latest
+            python: "3.9"
+        include:
+          - os: ubuntu-24.04
+            python: "3.9"
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: compas-dev/compas-actions/setup-python@5c64e6e2b576a1232d28fed47d9478ca8eb63b2d # v2 candidate
+      - uses: compas-dev/compas-actions/setup-python@v2
         with:
           python-version: ${{ matrix.python }}
           extras: dev
@@ -63,7 +70,7 @@ jobs:
     if: needs.release-change.outputs.is-release == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: compas-dev/compas-actions/prepare-release@5c64e6e2b576a1232d28fed47d9478ca8eb63b2d # v2 candidate
+      - uses: compas-dev/compas-actions/prepare-release@v2
         with:
           python-version: "3.12"
           import-modules: compas
@@ -96,7 +103,7 @@ jobs:
       actions: read
       contents: write
     steps:
-      - uses: compas-dev/compas-actions/github-release@5c64e6e2b576a1232d28fed47d9478ca8eb63b2d # v2 candidate
+      - uses: compas-dev/compas-actions/github-release@v2
         with:
           github-token: ${{ github.token }}
           tag-name: ${{ needs.release-change.outputs.tag }}
@@ -109,7 +116,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: compas-dev/compas-actions/docs@5c64e6e2b576a1232d28fed47d9478ca8eb63b2d # v2 candidate
+      - uses: compas-dev/compas-actions/docs@v2
         with:
           deploy: true
           version: ${{ needs.release-change.outputs.version }}

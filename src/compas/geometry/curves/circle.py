@@ -137,8 +137,9 @@ class Circle(Conic):
         """The diameter of the circle."""
         return 2 * self.radius
 
+    @property
     def area(self) -> float:
-        """Compute the area enclosed by the circle."""
+        """The area enclosed by the circle."""
         return pi * (self.radius**2)
 
     @property

@@ -9,36 +9,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Changed
+
+* Changed the workflows to use `compas-actions` v2 by major tag, and added a manual `docs` run to redeploy a released version.
+
+### Removed
+
+
+## [3.0.0] 2026-12-09
+
+### Added
+
 * Added stable `BoxObject` scene settings with optional corner markers, size, and color.
-
 * Added stable Scene bindings and display settings for `PlanarRegion`, `Polyhedron`, and `Pointcloud`.
-
 * Allow a Core scene to use an externally owned item store shared by reference.
-
 * Added `BrepObject` with independent scene settings for trimmed faces, topological edges, and vertices.
-
 * Added `CurveObject` scene support for Bézier, line, and NURBS curves with editable sampling resolution, stroke, and endpoint settings.
-
 * Added Core scene migration for the version 7 display settings schema, including legacy settings and unversioned scene trees with embedded items.
-
 * Added `PolygonalSurfaceObject` with independent vertex, edge, and face settings for indexed polygonal surfaces.
-
 * Exposed editable frame and plane display sizes and vector anchors.
-
 * Added stable `ParabolaObject` and `HyperbolaObject` scene types with finite display spans and optional endpoint markers.
-
 * Added a stable `EllipseObject` with independently editable stroke and center marker settings.
-
 * Added a stable `ArcObject` with shared color and visibility, editable stroke width, and optional endpoint markers.
-
 * Added stable `PolylineObject` and `PolygonObject` scene types with editable stroke settings and independent polygon fill and perimeter controls.
-
 * Added a stable `LineObject` with shared color and visibility and an editable stroke width.
-
 * Added a stable `CircleObject` with independently editable stroke and center marker settings.
-
 * Added a backend-neutral `PointObject` using shared color and visibility and an editable marker size in logical pixels.
-
 * Added optional sibling indices when inserting scene objects and tree nodes.
 * Added `compas.scene.register_scene_context_detector` so `Scene()` detects the
   running visualisation context again when several are registered in one
@@ -78,6 +74,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Added parameter-derived continuous AABBs for analytic shapes and surfaces, minimum-volume OBBs where established, and certified conservative control-net bounds for positive-weight NURBS surfaces.
 * Added `LineCurve` as the finite linear implementation of the shared parametric `Curve` API while keeping `Line` as a lightweight geometry primitive.
 * Added pluggable line, plane, curve, surface, and BRep intersection operations returning `IntersectionResult`.
+* Added `read_ply_arrays()` and `write_ply_arrays()` to read and write PLY elements with scalar properties as NumPy structured arrays, without creating a Python object per value.
+* Added `GaussianSplats` for 3D Gaussian splatting, with NumPy-backed positions, scales, rotations, opacities, and spherical harmonic colors, reading and writing of the PLY layout of the reference implementation, selection, and similarity transformations that rotate the view-dependent colors with the splats.
+* Added `read_spz()` and `write_spz()`, and `GaussianSplats.from_spz()` and `GaussianSplats.to_spz()`, for Gaussian splats in the SPZ format, versions 2 and 3 with the standard library and version 4 with Zstandard.
 
 ### Changed
 
@@ -136,8 +135,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Added explicit scene-object cache invalidation for mutations of underlying data.
 * Removed the obsolete IronPython-era vendored mapping ABCs in favor of `collections.abc`.
 * Standardized geometry and datastructure bounding volumes as fresh-computation `aabb` and `obb` properties returning `Box`, and removed the redundant `compute_aabb()` and `compute_obb()` API.
-* Standardized computed `area()`, `volume()`, and `centroid()` quantities as methods across geometry, datastructures, and Brep interfaces.
-* Changed computed polygon normals to `Polygon.normal()`, matching other computed measurement methods while retaining state-like `Frame.normal` and `Plane.normal` properties.
+* Standardized whole-object measurements such as `area`, `volume`, `centroid`, `normal`, and `length` as properties across geometry and datastructures.
+* Moved the configurable mesh volume calculation to `Mesh.compute_volume()`. The `Mesh.volume` property uses the default calculation on a copy.
 * Removed the redundant `Polygon.bounding_box` alias in favor of the canonical `Polygon.aabb` property.
 * Consolidated bounding-box algorithms in `bbox.py`, replaced `_numpy` public names with canonical unsuffixed functions, made numerical imports lazy, and modernized their annotations and documentation.
 * Consolidated best-fit algorithms in `bestfit.py`, removed `_numpy` public names, made numerical imports lazy, switched the canonical plane fit to PCA, and standardized fitted radii as scalar floats.
@@ -169,6 +168,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+* Removed the documentation examples that drew with `compas_viewer`.
 * Removed the sample data files from the release distributions. `compas.get()` falls back to their remote URLs.
 * Removed the private `compas._typing` module and its ambiguous coordinate and tuple-valued mesh aliases.
 * Removed implicit and misspelled tessellation conversions, scalar resolution overrides, and implicit quad splitting in favor of explicit producer controls, named triangulators, and result types.

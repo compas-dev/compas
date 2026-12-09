@@ -87,11 +87,11 @@ def test_polygon__setitem__():
 def test_polygon_normal_direction():
     points = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]]
     polygon = Polygon(points)
-    assert polygon.normal().dot([0, 0, 1]) > 0
+    assert polygon.normal.dot([0, 0, 1]) > 0
 
     points = [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]]
     polygon = Polygon(points)
-    assert polygon.normal().dot([0, 0, 1]) < 0
+    assert polygon.normal.dot([0, 0, 1]) < 0
 
 
 @pytest.mark.parametrize(

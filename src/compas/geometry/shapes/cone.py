@@ -168,14 +168,16 @@ class Cone(Shape):
         """
         raise NotImplementedError("The continuous minimum-volume OBB of a cone is not implemented.")
 
+    @property
     def area(self) -> float:
-        """Compute the total surface area, including the base."""
+        """The total surface area, including the base."""
         r = self.radius
         h = self.height
         return pi * r * (r + sqrt(h**2 + r**2))
 
+    @property
     def volume(self) -> float:
-        """Compute the volume enclosed by the cone."""
+        """The volume enclosed by the cone."""
         r = self.radius
         h = self.height
         return pi * r**2 * (h / 3)

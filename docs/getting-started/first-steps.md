@@ -34,7 +34,7 @@ box = Box(1, 1, 1)
 pcl = Pointcloud.from_bounds(x=10, y=10, z=10, n=100)
 
 box.rotate([0, 0, 1], 45)
-box.translate(pcl.centroid())
+box.translate(pcl.centroid)
 
 scene = Scene()
 scene.add(box)

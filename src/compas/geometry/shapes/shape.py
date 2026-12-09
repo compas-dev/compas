@@ -82,6 +82,16 @@ class Shape(Geometry):
         """The transformation from world XY to the shape frame."""
         return Transformation.from_frame(self.frame)
 
+    @property
+    def area(self) -> float:
+        """The surface area of the shape."""
+        raise NotImplementedError
+
+    @property
+    def volume(self) -> float:
+        """The volume enclosed by the shape."""
+        raise NotImplementedError
+
     # =============================================================================
     # Discretisation
     # =============================================================================
@@ -253,14 +263,6 @@ class Shape(Geometry):
     # =============================================================================
     # Methods
     # =============================================================================
-
-    def area(self) -> float:
-        """Compute the surface area of the shape."""
-        raise NotImplementedError
-
-    def volume(self) -> float:
-        """Compute the volume enclosed by the shape."""
-        raise NotImplementedError
 
     def contains_point(self, point: PointLike) -> bool:
         """Verify if a point is inside the shape.

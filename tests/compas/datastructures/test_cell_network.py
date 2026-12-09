@@ -52,6 +52,10 @@ def example_cell_network():
     return network
 
 
+def test_cell_network_centroid(example_cell_network):
+    assert example_cell_network.centroid == Point(0.875, 0.5, 0.875)
+
+
 def test_cell_network_data(example_cell_network):
     ds = example_cell_network
 
@@ -284,7 +288,7 @@ def test_cell_network_face_queries_and_geometry(example_cell_network):
 
     assert list(network.faces_where({"tags": "selected", "group": "wall"})) == [face]
     assert list(network.faces_where_predicate(lambda item, attr: item == face)) == [face]
-    assert network.face_polygon(face).area() == network.face_area(face)
+    assert network.face_polygon(face).area == network.face_area(face)
     assert network.face_plane(face).point == network.face_centroid(face)
     assert len(network.face_edges(face)) == len(network.face_vertices(face))
 
