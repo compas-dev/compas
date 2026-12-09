@@ -183,5 +183,5 @@ docstring-code-format = true
 docstring-code-line-length = "dynamic"
 
 [tool.pyright]
-include = ["src/compas", "docs/assets/examples"]
+include = ["src/compas"]
 pythonVersion = "3.9"
