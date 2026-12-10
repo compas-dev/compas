@@ -87,6 +87,10 @@
       
     </div>
     
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
     
       
 
@@ -94,7 +98,7 @@
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href="https://compas-dev.github.io/compas/" title="COMPAS" class="md-header__button md-logo" aria-label="COMPAS" data-md-component="logo">
       
-  <img src="../../assets/images/COMPAS.png" alt="logo">
+  <img src="../../assets/images/compas_icon_white.svg" alt="logo">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -282,7 +286,7 @@
           
   
   
-  Reference
+  API Reference
 
         </a>
       </li>
@@ -334,7 +338,7 @@
   <label class="md-nav__title" for="__drawer">
     <a href="https://compas-dev.github.io/compas/" title="COMPAS" class="md-nav__button md-logo" aria-label="COMPAS" data-md-component="logo">
       
-  <img src="../../assets/images/COMPAS.png" alt="logo">
+  <img src="../../assets/images/compas_icon_white.svg" alt="logo">
 
     </a>
     COMPAS
@@ -1517,6 +1521,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/point-in-box/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Point in Box
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/quadmesh-planarisation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quad Mesh Planarisation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/color-maps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Color Maps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1559,7 +1647,7 @@
   <span class="md-ellipsis">
     
   
-    Reference
+    API Reference
   
 
     
@@ -1575,7 +1663,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Reference
+    API Reference
   
 
           </label>
@@ -2358,7 +2446,6 @@
 
         <p>Topological algorithms for traversal, connectivity, and combinatorics.</p>
 
-          
 
 
 
@@ -2394,7 +2481,6 @@
 
     <div class="doc doc-contents ">
 
-          
     </div>
 
 </div>
@@ -2548,7 +2634,6 @@ Examples of valid adjacency dicts are</p>
 <li><a href="https://en.wikipedia.org/wiki/A*_search_algorithm">A* search algorithm</a></li>
 </ul>
 </details>
-          
 
     </div>
 
@@ -2662,7 +2747,6 @@ Examples of valid adjacency dicts are</p>
 <li><a href="https://en.wikipedia.org/wiki/A*_search_algorithm">A* search algorithm</a></li>
 </ul>
 </details>
-          
 
     </div>
 
@@ -2772,7 +2856,6 @@ the list of nodes to visit.</p>
 and by visiting the nodes at the start of the list first, the graph is
 traversed in <em>breadth-first</em> order.</p>
 </details>
-          
 
     </div>
 
@@ -2890,7 +2973,6 @@ Examples of valid adjacency dicts are</p>
   <summary>Notes</summary>
   <p>Due to the nature of the search, the first path returned is the shortest.</p>
 </details>
-          
 
     </div>
 
@@ -3003,7 +3085,6 @@ Examples of valid adjacency dicts are</p>
       </tbody>
     </table>
 
-          
 
     </div>
 
@@ -3100,7 +3181,6 @@ Examples of valid adjacency dicts are</p>
       </tbody>
     </table>
 
-          
 
     </div>
 
@@ -3189,7 +3269,6 @@ with each component a list of connected nodes.</p>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="go">[[0, 1, 2], [3]]</span>
 </span></code></pre></div>
 
-          
 
     </div>
 
@@ -3306,7 +3385,6 @@ stack, the entire structure has been traversed.</p>
 <p>Note that this returns a depth-first spanning tree of a connected component
 of the graph.</p>
 </details>
-          
 
     </div>
 
@@ -3419,7 +3497,6 @@ Examples of valid adjacency dicts are</p>
       </tbody>
     </table>
 
-          
 
     </div>
 
@@ -3555,7 +3632,6 @@ Examples of valid adjacency dicts are</p>
 For a directed graph, set the weights of the reversed edges to <code>+inf</code>.
 For an undirected graph, add the same weight for an edge in both directions.</p>
 </details>
-          
 
     </div>
 
@@ -3630,7 +3706,6 @@ For an undirected graph, add the same weight for an edge in both directions.</p>
       </tbody>
     </table>
 
-          
 
     </div>
 
@@ -3771,7 +3846,6 @@ The premise is that the faces don't have unified cycle directions yet,
 and therefore cannot be used to construct the adjacency structure. The algorithm is thus
 purely geometrical, but uses a spatial indexing tree to speed up the search.</p>
 </details>
-          
 
     </div>
 
@@ -3851,7 +3925,6 @@ purely geometrical, but uses a spatial indexing tree to speed up the search.</p>
   <summary>Notes</summary>
   <p>The input list is consumed while the faces are assembled.</p>
 </details>
-          
 
     </div>
 
@@ -3964,7 +4037,6 @@ Examples of valid adjacency dicts are</p>
       </tbody>
     </table>
 
-          
 
     </div>
 
@@ -4121,7 +4193,6 @@ work properly. When in doubt, run this function on your mesh.</p>
   <p>The cycles of the faces will be aligned with the cycle direction of the root face.
 If no root face is specified, the first face in the list will be used.</p>
 </details>
-          
 
     </div>
 
@@ -4204,7 +4275,6 @@ to a list of adjacent/connected nodes.</p>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="go">{0: [1, 2, 3, 4], 1: [0], 2: [0], 3: [0], 4: [0]}</span>
 </span></code></pre></div>
 
-          
 
     </div>
 
@@ -4280,7 +4350,6 @@ to a list of adjacent/connected nodes.</p>
       </tbody>
     </table>
 
-          
 
     </div>
 
@@ -4399,7 +4468,6 @@ Algorithms</em></a>.&#160;<a class="footnote-backref" href="#compas.topology.ver
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="go">False</span>
 </span></code></pre></div>
 
-          
 
     </div>
 
@@ -4487,7 +4555,7 @@ Algorithms</em></a>.&#160;<a class="footnote-backref" href="#compas.topology.ver
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Copyright &copy; 2013 - 2027, ETH Zurich; Copyright &copy; 2017 - 2026, COMPAS Association
+      Copyright &copy; 2017 - 2026, COMPAS Association
     </div>
   
   
@@ -4511,7 +4579,7 @@ Algorithms</em></a>.&#160;<a class="footnote-backref" href="#compas.topology.ver
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.copy", "content.footnote.tooltips", "navigation.expand", "navigation.footer", "navigation.sections", "navigation.top", "navigation.tabs", "search.highlight", "search.suggest", "toc.follow"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.copy", "content.footnote.tooltips", "navigation.expand", "navigation.footer", "navigation.sections", "navigation.top", "navigation.tabs", "search.highlight", "search.suggest", "toc.follow"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>

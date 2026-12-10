@@ -2,226 +2,238 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://compas.dev/compas/3.0.0/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/background/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/background/code/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/background/documentation/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/background/dtypes/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/background/extension-points/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/background/extensions/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/background/plugins/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/background/setup/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/background/typing/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/background/workflow/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/examples/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
+         <loc>https://compas.dev/compas/3.0.0/examples/color-maps/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
+         <loc>https://compas.dev/compas/3.0.0/examples/point-in-box/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
+         <loc>https://compas.dev/compas/3.0.0/examples/quadmesh-planarisation/</loc>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/advanced.hashtree/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/advanced.pluggables/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/advanced.serialisation/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/advanced.tessellation/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/advanced.tolerance/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/basics.colors/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/basics.datastructures.cellnetwork/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/basics.datastructures.cells/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/basics.datastructures.graphs/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/basics.datastructures/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/basics.datastructures.meshes/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/basics.datastructures.trees/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/basics.datastructures.volmeshes/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/basics.geometry.curves_and_surfaces/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/basics.geometry.distance_and_membership/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/basics.geometry.gaussian_splats/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/basics.geometry.intersections/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/basics.geometry/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/basics.geometry.planes_and_frames/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/basics.geometry.points_and_vectors/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/basics.geometry.polygons_and_polyhedrons/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/basics.geometry.solids/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/basics.geometry.transformations/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/basics.visualisation/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/citing/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/first-steps/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/installation/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/license/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/migration/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/releases/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/getting-started/whats-next/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/reference/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/reference/compas.colors/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/reference/compas.data/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/reference/compas.datastructures/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/reference/compas.files/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/reference/compas.geometry/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/reference/compas.itertools/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/reference/compas.linalg/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/reference/compas/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/reference/compas.plugins/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/reference/compas.scene/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/reference/compas.tolerance/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
     <url>
          <loc>https://compas.dev/compas/3.0.0/reference/compas.topology/</loc>
-         <lastmod>2026-12-09</lastmod>
+         <lastmod>2026-12-10</lastmod>
     </url>
 </urlset>
