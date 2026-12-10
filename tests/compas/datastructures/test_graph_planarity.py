@@ -58,6 +58,20 @@ def test_edges_with_shared_node_do_not_cross():
     assert graph.find_crossings() == []
 
 
+def test_edge_ending_on_nonadjacent_edge_crosses():
+    graph = Graph()
+    graph.add_node(0, x=0.0, y=0.0)
+    graph.add_node(1, x=1.0, y=0.0)
+    graph.add_node(2, x=1.0, y=1.0)
+    graph.add_node(3, x=1.0, y=-1.0)
+    graph.add_edge(0, 1)
+    graph.add_edge(2, 3)
+
+    assert graph.is_crossed()
+    assert graph.count_crossings() == 1
+    assert not graph.is_planar_embedding()
+
+
 def test_is_xy_empty_graph():
     assert Graph().is_xy()
 

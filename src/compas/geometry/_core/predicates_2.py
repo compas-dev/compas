@@ -10,6 +10,7 @@ from compas.geometry import distance_point_point_xy
 from compas.tolerance import TOL
 from compas.typing import PointLike
 from compas.typing import PointsLike
+from compas.typing import RealInput
 
 # =============================================================================
 # =============================================================================
@@ -26,6 +27,14 @@ from compas.typing import PointsLike
 # =============================================================================
 # =============================================================================
 # =============================================================================
+
+
+def _orientation_xy(a: PointLike, b: PointLike, c: PointLike) -> RealInput:
+    ab_x = b[0] - a[0]
+    ab_y = b[1] - a[1]
+    ac_x = c[0] - a[0]
+    ac_y = c[1] - a[1]
+    return ab_x * ac_y - ab_y * ac_x
 
 
 def is_ccw_xy(a: PointLike, b: PointLike, c: PointLike, colinear: bool = False) -> Union[bool, np.bool_]:
@@ -76,13 +85,10 @@ def is_ccw_xy(a: PointLike, b: PointLike, c: PointLike, colinear: bool = False) 
     True
 
     """
-    ab_x = b[0] - a[0]
-    ab_y = b[1] - a[1]
-    ac_x = c[0] - a[0]
-    ac_y = c[1] - a[1]
+    orientation = _orientation_xy(a, b, c)
     if colinear:
-        return ab_x * ac_y - ab_y * ac_x >= 0
-    return ab_x * ac_y - ab_y * ac_x > 0
+        return orientation >= 0
+    return orientation > 0
 
 
 def is_colinear_xy(a: Sequence[float], b: Sequence[float], c: Sequence[float]) -> bool:
@@ -556,6 +562,14 @@ def is_intersection_line_line_xy(l1: Sequence[Sequence[float]], l2: Sequence[Seq
     raise NotImplementedError
 
 
+def _intervals_overlap(a: RealInput, b: RealInput, c: RealInput, d: RealInput) -> Union[bool, np.bool_]:
+    if b < a:
+        a, b = b, a
+    if d < c:
+        c, d = d, c
+    return a <= d and c <= b
+
+
 def is_intersection_segment_segment_xy(ab: PointsLike, cd: PointsLike) -> Union[bool, np.bool_]:
     """Determines if two segments, ab and cd, intersect.
 
@@ -576,12 +590,19 @@ def is_intersection_segment_segment_xy(ab: PointsLike, cd: PointsLike) -> Union[
 
     Notes
     -----
-    The segments intersect if both of the following conditions are true:
-
-    * `c` is on the left of `ab`, and `d` is on the right, or vice versa.
-    * `d` is on the left of `ac`, and on the right of `bc`, or vice versa.
+    The segments include their endpoints. Touching at a single point and
+    overlapping along a colinear interval both count as intersections.
 
     """
     a, b = ab
     c, d = cd
-    return is_ccw_xy(a, c, d) != is_ccw_xy(b, c, d) and is_ccw_xy(a, b, c) != is_ccw_xy(a, b, d)
+    ab_c = _orientation_xy(a, b, c)
+    ab_d = _orientation_xy(a, b, d)
+    cd_a = _orientation_xy(c, d, a)
+    cd_b = _orientation_xy(c, d, b)
+
+    if ab_c == ab_d == cd_a == cd_b == 0:
+        # Colinear segments also need overlapping extents on both axes.
+        return _intervals_overlap(a[0], b[0], c[0], d[0]) and _intervals_overlap(a[1], b[1], c[1], d[1])
+
+    return (ab_c <= 0 <= ab_d or ab_d <= 0 <= ab_c) and (cd_a <= 0 <= cd_b or cd_b <= 0 <= cd_a)
