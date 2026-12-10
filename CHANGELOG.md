@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 * Changed the workflows to use `compas-actions` v2 by major tag, and added a manual `docs` run to redeploy a released version.
+* Perspective projection constructors now raise `ValueError` for a zero-length plane normal or a center of projection on the plane.
 
 ### Removed
 

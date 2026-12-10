@@ -1102,20 +1102,32 @@ def matrix_from_perspective_projection(plane: PointsLike, center_of_projection: 
     list[list[RealInput]]
         A 4-by-4 transformation matrix.
 
+    Raises
+    ------
+    ValueError
+        If the plane normal has zero length or the center of projection lies
+        on the plane within the absolute tolerance.
+
     Examples
     --------
     >>> point = [0, 0, 0]
     >>> normal = [0, 0, 1]
     >>> plane = (point, normal)
-    >>> center_of_projection = [1, 1, 0]
+    >>> center_of_projection = [1, 1, 1]
     >>> P = matrix_from_perspective_projection(plane, center_of_projection)
 
     """
     point, normal = plane
-    T = identity_matrix(4)
+    if TOL.is_zero(length_vector(normal)):
+        raise ValueError("The plane normal must have nonzero length.")
     normal = normalize_vector(normal)
 
-    T[0][0] = T[1][1] = T[2][2] = dot_vectors(subtract_vectors(center_of_projection, point), normal)
+    distance = dot_vectors(subtract_vectors(center_of_projection, point), normal)
+    if TOL.is_zero(distance):
+        raise ValueError("The center of projection cannot lie on the projection plane.")
+
+    T = identity_matrix(4)
+    T[0][0] = T[1][1] = T[2][2] = distance
 
     for j in range(3):
         for i in range(3):
