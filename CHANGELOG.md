@@ -73,6 +73,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+* Fixed `is_coplanar` and `Polygon.is_planar` discarding points, using a triangle-area-dependent tolerance and rejecting noisy coplanar clouds.
 * Standardized `to_polyline()` for Circle, Arc, Ellipse, Parabola, Hyperbola,
   Bézier, NURBS, and LineCurve. The conversion validates ordered bounds and
   segment counts, preserves open endpoints, and closes full periodic seams.
