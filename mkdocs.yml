@@ -4,10 +4,13 @@ site_url: https://compas.dev/compas/
 repo_name: compas-dev/compas
 repo_url: https://github.com/compas-dev/compas/
 
-copyright: Copyright &copy; 2013 - 2027, ETH Zurich; Copyright &copy; 2017 - 2026, COMPAS Association
+copyright: Copyright &copy; 2017 - 2026, COMPAS Association
 
 extra:
   homepage: https://compas-dev.github.io/compas/
+  version:
+    provider: mike
+    default: latest
 
 theme:
   name: material
@@ -33,7 +36,8 @@ theme:
   font:
     text: Roboto
     code: Roboto Mono
-  logo: assets/images/COMPAS.png
+  logo: assets/images/compas_icon_white.svg
+  favicon: assets/images/favicon.png
   features:
     - content.code.copy
     - content.footnote.tooltips
@@ -92,7 +96,6 @@ plugins:
             - https://docs.python.org/3/objects.inv
           options:
             allow_inspection: true
-            backlinks: tree
             docstring_options:
               ignore_init_summary: true
               trim_doctest_flags: true
@@ -171,7 +174,10 @@ nav:
       - License: getting-started/license.md
   - Examples:
       - Overview: examples/index.md
-  - Reference:
+      - Point in Box: examples/point-in-box.md
+      - Quad Mesh Planarisation: examples/quadmesh-planarisation.md
+      - Color Maps: examples/color-maps.md
+  - API Reference:
       - Overview: reference/index.md
       - compas: reference/compas.md
       - compas.colors: reference/compas.colors.md

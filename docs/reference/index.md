@@ -1,4 +1,4 @@
-# Reference
+# API Reference
 
 The reference pages are generated directly from the public Python API and its docstrings.
 
