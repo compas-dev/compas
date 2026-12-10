@@ -562,6 +562,14 @@ def is_intersection_line_line_xy(l1: Sequence[Sequence[float]], l2: Sequence[Seq
     raise NotImplementedError
 
 
+def _intervals_overlap(a: RealInput, b: RealInput, c: RealInput, d: RealInput) -> Union[bool, np.bool_]:
+    if b < a:
+        a, b = b, a
+    if d < c:
+        c, d = d, c
+    return a <= d and c <= b
+
+
 def is_intersection_segment_segment_xy(ab: PointsLike, cd: PointsLike) -> Union[bool, np.bool_]:
     """Determines if two segments, ab and cd, intersect.
 
@@ -595,8 +603,6 @@ def is_intersection_segment_segment_xy(ab: PointsLike, cd: PointsLike) -> Union[
 
     if ab_c == ab_d == cd_a == cd_b == 0:
         # Colinear segments also need overlapping extents on both axes.
-        overlap_x = max(min(a[0], b[0]), min(c[0], d[0])) <= min(max(a[0], b[0]), max(c[0], d[0]))
-        overlap_y = max(min(a[1], b[1]), min(c[1], d[1])) <= min(max(a[1], b[1]), max(c[1], d[1]))
-        return overlap_x and overlap_y
+        return _intervals_overlap(a[0], b[0], c[0], d[0]) and _intervals_overlap(a[1], b[1], c[1], d[1])
 
     return (ab_c <= 0 <= ab_d or ab_d <= 0 <= ab_c) and (cd_a <= 0 <= cd_b or cd_b <= 0 <= cd_a)
