@@ -123,13 +123,19 @@ class Projection(Transformation):
         Self
             The constructed perspective projection.
 
+        Raises
+        ------
+        ValueError
+            If the plane normal has zero length or the center of projection lies
+            on the plane within the absolute tolerance.
+
         Examples
         --------
         >>> from compas.geometry import Plane
         >>> point = [0, 0, 0]
         >>> normal = [0, 0, 1]
         >>> plane = Plane(point, normal)
-        >>> center_of_projection = [1, 1, 0]
+        >>> center_of_projection = [1, 1, 1]
         >>> P = Projection.from_plane_and_point(plane, center_of_projection)
 
         """

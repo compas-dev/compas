@@ -266,13 +266,13 @@ def test_matrix_from_parallel_projection():
 def test_matrix_from_perspective_projection():
     point = [0, 0, 0]
     normal = [0, 0, 1]
-    perspective = [1, 1, 0]
+    perspective = [1, 1, 1]
     P = matrix_from_perspective_projection((point, normal), perspective)
     p = [
-        [0.0, 0.0, -1.0, 0.0],
-        [0.0, 0.0, -1.0, 0.0],
+        [1.0, 0.0, -1.0, 0.0],
+        [0.0, 1.0, -1.0, 0.0],
         [0.0, 0.0, 0.0, 0.0],
-        [0.0, 0.0, -1.0, 0.0],
+        [0.0, 0.0, -1.0, 1.0],
     ]
     assert TOL.is_allclose(P, p)
 
