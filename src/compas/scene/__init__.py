@@ -41,6 +41,7 @@ from .polylineobject import PolylineObject
 from .vectorobject import VectorObject
 from .volmeshobject import VolMeshObject
 from .group import Group
+from .annotationgroup import AnnotationGroup
 from .annotations import ArrowAnnotation
 from .annotations import ComponentAnchor
 from .annotations import DistanceDimension
@@ -162,6 +163,7 @@ __all__ = [
     "PointAnchor",
     "ComponentAnchor",
     "TextAnnotation",
+    "AnnotationGroup",
     "ArrowAnnotation",
     "DistanceDimension",
     "DistanceDimensionLayout",

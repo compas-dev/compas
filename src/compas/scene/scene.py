@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from collections.abc import Iterator
 from collections.abc import Mapping
+from dataclasses import replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 from typing import Any
@@ -25,6 +26,7 @@ from ._migration import _SCENE_SCHEMA_VERSION
 from ._migration import _migrate_fields
 from ._migration import _prepare_scene_data
 from ._scenenode import SceneNode
+from .annotationgroup import AnnotationGroup
 from .annotations import ArrowAnnotation
 from .annotations import DistanceDimension
 from .annotations import TextAnnotation
@@ -49,7 +51,8 @@ class Scene(Data):
 
     Referenced data items remain independently serializable and are bound by
     GUID. Spatial scene objects belong to the hierarchy. Annotation entries
-    belong to a separate flat collection. Visualization backends provide
+    belong to a separate collection and can be organized into named groups.
+    Visualization backends provide
     context-keyed `draw` and `clear` operations without replacing durable
     scene types.
 
@@ -80,13 +83,14 @@ class Scene(Data):
 
     @property
     def __data__(self) -> dict[str, Any]:
-        """Return stable scene objects plus hierarchy references."""
+        """Return the spatial hierarchy, annotation entries, and annotation groups."""
         return {
             "version": self.SCHEMA_VERSION,
             "name": self.name,
             "objects": [self._objects[node.object_guid] for node in self.tree.nodes],
             "hierarchy": self.root_node.__data__,
             "annotations": list(self._annotations),
+            "annotation_groups": [group._to_data() for group in self._annotation_groups],
         }
 
     @classmethod
@@ -113,16 +117,18 @@ class Scene(Data):
         legacy_root = data.get("root")
         if "version" not in data and isinstance(legacy_root, dict) and "settings" in legacy_root:
             return cls._from_legacy_tree(data)
+        version = data["version"]
+        if type(version) is not int or version not in {*_LEGACY_VERSIONS, cls.SCHEMA_VERSION}:
+            raise ValueError(f"Unsupported scene schema version: {version}.")
         expected = {"version", "name", "objects", "hierarchy", "annotations"}
+        if version >= 8:
+            expected.add("annotation_groups")
         unknown = set(data) - expected
         if unknown:
             raise ValueError("Unknown scene fields: {}.".format(", ".join(sorted(unknown))))
         missing = expected - set(data)
         if missing:
             raise ValueError("Missing scene fields: {}.".format(", ".join(sorted(missing))))
-        version = data["version"]
-        if type(version) is not int or version not in {*_LEGACY_VERSIONS, cls.SCHEMA_VERSION}:
-            raise ValueError(f"Unsupported scene schema version: {version}.")
         if not isinstance(data["name"], str):
             raise TypeError("Scene name should be a string.")
         if not isinstance(data["objects"], list) or not all(isinstance(obj, SceneObject) for obj in data["objects"]):
@@ -151,6 +157,9 @@ class Scene(Data):
             if entry.guid in objects:
                 raise ValueError(f"Scene GUID is shared by an object and annotation: {entry.guid}.")
             annotation_guids.add(entry.guid)
+        raw_groups = data.get("annotation_groups", [])
+        if not isinstance(raw_groups, list):
+            raise TypeError("Scene annotation groups should be a list.")
         root = SceneNode.__from_data__(data["hierarchy"])
         return cls(
             data["name"],
@@ -159,6 +168,7 @@ class Scene(Data):
             _objects=objects,
             _root=root,
             _annotations=data["annotations"],
+            _annotation_groups=tuple(AnnotationGroup._from_data(group) for group in raw_groups),
         )
 
     @classmethod
@@ -225,6 +235,7 @@ class Scene(Data):
         _objects: Union[dict[UUID, SceneObject], None] = None,
         _root: Union[SceneNode, None] = None,
         _annotations: Union[list[SceneAnnotation], None] = None,
+        _annotation_groups: tuple[AnnotationGroup, ...] = (),
     ) -> None:
         super().__init__(name=name)
         self.context = context if context is not None or not _detect_context else detect_current_context()
@@ -254,6 +265,7 @@ class Scene(Data):
                 raise ValueError(f"Duplicate scene element GUID: {entry.guid}.")
             self._annotation_index[entry.guid] = entry
             entry._scene = self
+        self.annotation_groups = _annotation_groups
         if item_store is not None:
             self.attach_item_store(item_store)
 
@@ -293,6 +305,68 @@ class Scene(Data):
 
         """
         return tuple(self._annotations)
+
+    @property
+    def annotation_groups(self) -> tuple[AnnotationGroup, ...]:
+        """Return the named groups in display order.
+
+        Assignment replaces all groups atomically. Each member must reference
+        an existing annotation entry and may belong to at most one group.
+
+        Returns
+        -------
+        tuple[AnnotationGroup, ...]
+            The immutable ordered group records.
+
+        Examples
+        --------
+        >>> scene = Scene()
+        >>> scene.annotation_groups = (AnnotationGroup("Dimensions"),)
+        >>> scene.annotation_groups[0].name
+        'Dimensions'
+
+        """
+        return self._annotation_groups
+
+    @annotation_groups.setter
+    def annotation_groups(self, groups: Iterable[AnnotationGroup]) -> None:
+        records = tuple(groups)
+        used_guids = self._objects.keys() | self._annotation_index.keys()
+        members: set[UUID] = set()
+        for group in records:
+            if not isinstance(group, AnnotationGroup):
+                raise TypeError("Expected an AnnotationGroup.")
+            if group.guid in used_guids:
+                raise ValueError(f"Duplicate scene element GUID: {group.guid}.")
+            used_guids.add(group.guid)
+            for guid in group.members:
+                if guid not in self._annotation_index:
+                    raise ValueError(f"Annotation group member {guid} does not belong to the scene.")
+                if guid in members:
+                    raise ValueError(f"Annotation {guid} belongs to multiple groups.")
+                members.add(guid)
+        self._annotation_groups = records
+
+    @property
+    def visible_annotations(self) -> tuple[SceneAnnotation, ...]:
+        """Return entries whose own visibility and group visibility allow drawing.
+
+        Returns
+        -------
+        tuple[SceneAnnotation, ...]
+            Visible entries in the scene's annotation order.
+
+        Examples
+        --------
+        >>> scene = Scene()
+        >>> label = scene.add_annotation(TextAnnotation("North", (0, 0, 0)))
+        >>> scene.annotation_groups = (AnnotationGroup("Notes", (label.guid,), show=False),)
+        >>> len(scene.visible_annotations)
+        0
+
+        """
+        hidden = {guid for group in self._annotation_groups if not group.show for guid in group.members}
+        return tuple(entry for entry in self._annotations if entry.show and entry.guid not in hidden)
 
     @property
     def item_store(self) -> Mapping[UUID, Data]:
@@ -590,7 +664,7 @@ class Scene(Data):
             self._validate_spatial_binding(item)
         if sceneobject.scene is not None:
             raise ValueError("The scene object already belongs to a scene.")
-        if sceneobject.guid in self._objects or sceneobject.guid in self._annotation_index:
+        if sceneobject.guid in self._objects or sceneobject.guid in self._annotation_index or any(group.guid == sceneobject.guid for group in self._annotation_groups):
             raise ValueError(f"Scene object {sceneobject.guid} is already stored.")
         parent_node = self._parent_node(parent)
         node = SceneNode(sceneobject.guid)
@@ -652,6 +726,35 @@ class Scene(Data):
     def add_group(self, name: str, parent: Union[SceneObject, SceneNode, None] = None, **kwargs: Any) -> Group:
         """Create and attach a stable group object."""
         return cast(Group, self.add_object(Group(name=name, **kwargs), parent=parent))
+
+    def add_annotation_group(self, name: str, members: Iterable[UUID] = (), *, show: bool = True) -> AnnotationGroup:
+        """Append a named group for existing annotation entries.
+
+        Parameters
+        ----------
+        name
+            The group's display name.
+        members
+            Stable GUIDs of ungrouped annotation entries.
+        show
+            Whether the group allows its members to be displayed.
+
+        Returns
+        -------
+        AnnotationGroup
+            The new group record.
+
+        Examples
+        --------
+        >>> scene = Scene()
+        >>> label = scene.add_annotation(TextAnnotation("North", (0, 0, 0)))
+        >>> scene.add_annotation_group("Notes", [label.guid]).members == (label.guid,)
+        True
+
+        """
+        group = AnnotationGroup(name, tuple(members), show)
+        self.annotation_groups = (*self.annotation_groups, group)
+        return group
 
     def add_annotation(
         self,
@@ -737,7 +840,7 @@ class Scene(Data):
             raise TypeError("Expected a SceneAnnotation.")
         if entry.scene is not None:
             raise ValueError("The scene annotation already belongs to a scene.")
-        if entry.guid in self._objects or entry.guid in self._annotation_index:
+        if entry.guid in self._objects or entry.guid in self._annotation_index or any(group.guid == entry.guid for group in self._annotation_groups):
             raise ValueError(f"Scene annotation {entry.guid} is already stored.")
         bound_item = entry._item or self._items.get(entry.item_guid)
         if bound_item is not None:
@@ -838,7 +941,7 @@ class Scene(Data):
     def remove_annotation(self, entry: Union[SceneAnnotation, UUID]) -> None:
         """Remove an annotation entry while preserving its identity and state.
 
-        Runtime context resources are cleared. A standalone scene releases an
+        Membership and runtime resources are cleared. A standalone scene releases an
         unused binding. An external store retains the annotation item.
 
         Parameters
@@ -862,6 +965,10 @@ class Scene(Data):
                 self.clear_annotation(annotation, context=context_name)
         self._annotations.remove(annotation)
         del self._annotation_index[annotation.guid]
+        self._annotation_groups = tuple(
+            replace(group, members=tuple(guid for guid in group.members if guid != annotation.guid)) if annotation.guid in group.members else group
+            for group in self._annotation_groups
+        )
         annotation._item = cast(
             Union[TextAnnotation, ArrowAnnotation, DistanceDimension, None],
             self._items.get(annotation.item_guid),
@@ -976,19 +1083,32 @@ class Scene(Data):
         self._resources.get(context_name, {}).pop(entry.guid, None)
 
     def draw(self, context: Union[str, None] = None, runtime: Union[object, None] = None) -> list[object]:
-        """Draw all visible spatial objects and annotation entries."""
+        """Draw visible spatial objects and annotation entries.
+
+        Parameters
+        ----------
+        context
+            Visualization context. The scene default is used when omitted.
+        runtime
+            Optional context-specific runtime passed to each handler.
+
+        Returns
+        -------
+        list[object]
+            The backend-specific results in drawing order.
+
+        """
         context_name = self._context_name(context)
         drawn: list[object] = []
         for sceneobject in self.objects:
             if sceneobject.show:
                 drawn.extend(self.draw_object(sceneobject, context=context_name, runtime=runtime))
-        for entry in self.annotations:
-            if entry.show:
-                drawn.extend(self.draw_annotation(entry, context=context_name, runtime=runtime))
+        for entry in self.visible_annotations:
+            drawn.extend(self.draw_annotation(entry, context=context_name, runtime=runtime))
         return drawn
 
     def clear(self, clear_scene: bool = True, clear_context: bool = True, context: Union[str, None] = None, runtime: Union[object, None] = None) -> None:
-        """Clear durable scene content and/or transient context resources."""
+        """Clear durable scene content and annotation groups, transient resources, or both."""
         if clear_context:
             contexts = [context] if context is not None else ([self.context] if self.context is not None else list(self._resources))
             for context_name in contexts:
@@ -999,6 +1119,7 @@ class Scene(Data):
                     if entry.guid in self._resources.get(context_name, {}):
                         self.clear_annotation(entry, context=context_name, runtime=runtime)
         if clear_scene:
+            self._annotation_groups = ()
             for child in tuple(self.root_node.children):
                 self.remove(child)
             for entry in self.annotations:

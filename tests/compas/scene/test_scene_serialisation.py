@@ -72,7 +72,7 @@ def test_scene_serialization_separates_objects_from_hierarchy():
     box = scene.add(Box(), name="Box")
     data = scene.__data__
 
-    assert data["version"] == Scene.SCHEMA_VERSION == 7
+    assert data["version"] == Scene.SCHEMA_VERSION == 8
     assert [obj.guid for obj in data["objects"]] == [scene.root.guid, box.guid]
     assert data["annotations"] == []
     assert data["hierarchy"] == {
@@ -98,6 +98,7 @@ def test_scene_serialization_keeps_ordered_annotations_outside_hierarchy():
 def test_scene_schema_before_v4_is_a_clean_break():
     data = Scene().__data__
     data["version"] = 3
+    del data["annotation_groups"]
 
     with pytest.raises(ValueError, match="Unsupported scene schema version: 3"):
         Scene.__from_data__(data)
@@ -112,6 +113,7 @@ def test_scene_schema_v4_distance_annotation_migrates_layout_on_binding():
     legacy_entry = SceneAnnotation.__from_data__(legacy_entry_data)
     scene_data = Scene().__data__
     scene_data["version"] = 4
+    del scene_data["annotation_groups"]
     scene_data["annotations"] = [legacy_entry]
 
     restored = Scene.__from_data__(scene_data)
@@ -130,6 +132,7 @@ def test_scene_schema_v4_text_annotation_keeps_layout_none_on_binding():
     legacy_entry = SceneAnnotation.__from_data__(legacy_entry_data)
     scene_data = Scene().__data__
     scene_data["version"] = 4
+    del scene_data["annotation_groups"]
     scene_data["annotations"] = [legacy_entry]
 
     restored = Scene.__from_data__(scene_data)
@@ -144,6 +147,7 @@ def test_real_schema_v4_json_migrates_unversioned_annotation_payload_before_bind
     scene.add_annotation(dimension)
     payload = json.loads(scene.to_jsonstring())
     payload["data"]["version"] = 4
+    del payload["data"]["annotation_groups"]
     entry_data = payload["data"]["annotations"][0]["data"]
     del entry_data["version"]
     del entry_data["layout"]
@@ -172,6 +176,7 @@ def test_schema_v6_json_rejects_unversioned_legacy_annotation_shape():
     scene.add_annotation(dimension)
     payload = json.loads(scene.to_jsonstring())
     payload["data"]["version"] = 6
+    del payload["data"]["annotation_groups"]
     entry_data = payload["data"]["annotations"][0]["data"]
     del entry_data["version"]
     del entry_data["layout"]
@@ -186,6 +191,7 @@ def test_scene_schema_v5_migrates_legacy_dimension_style_without_changing_appear
     scene.add_annotation(dimension, style=DimensionStyle(line_width=4.5))
     payload = json.loads(scene.to_jsonstring())
     payload["data"]["version"] = 5
+    del payload["data"]["annotation_groups"]
     entry_data = payload["data"]["annotations"][0]["data"]
     entry_data["version"] = 2
     style_data = entry_data["style"]["data"]
@@ -204,6 +210,7 @@ def test_scene_schema_v6_rejects_legacy_dimension_style():
     scene.add_annotation(dimension)
     payload = json.loads(scene.to_jsonstring())
     payload["data"]["version"] = 6
+    del payload["data"]["annotation_groups"]
     style_data = payload["data"]["annotations"][0]["data"]["style"]["data"]
     del style_data["version"]
     del style_data["extension_line_width"]
@@ -477,6 +484,7 @@ def test_mesh_migrates_saved_component_lists_and_round_trips_hidden_subsets():
     with pytest.raises(ValueError, match="Invalid scene-state field"):
         migrate_scene(legacy)
     legacy["data"]["version"] = 6
+    del legacy["data"]["annotation_groups"]
     restored = migrate_scene(legacy).object(target.guid)
     assert restored.show_vertices is True and restored.vertex_keys == [0]
     assert restored.show_edges is True and restored.edge_keys == [(0, 1)]
@@ -505,6 +513,7 @@ def test_migrate_scene_preserves_geometry_settings_and_ids(version):
     plane = scene.add(Plane.worldXY(), parent=group)
     vector = scene.add(Vector(1, 0, 0), parent=group)
     data = json.loads(scene.to_jsonstring())
+    del data["data"]["annotation_groups"]
     if version is None:
         del data["data"]["version"]
     else:

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* Named scene annotation groups with group visibility and persistent membership.
+
 ### Changed
 
 * Changed the workflows to use `compas-actions` v2 by major tag, and added a manual `docs` run to redeploy a released version.

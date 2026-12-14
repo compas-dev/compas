@@ -140,7 +140,7 @@ topology or geometric boundaries. Triangles generated for rendering and
 parametric isocurves have their own meanings.
 
 Core uses the same names in the Python API, editable declarations, and saved
-scene settings. The scene payload stores `version`, currently 7. Loading a
+scene settings. The scene payload stores `version`, currently 8. Loading a
 version 4, 5, or 6 scene translates legacy setting names and separates any
 saved component lists from visibility. A missing version identifies an
 older scene. Core also accepts the unversioned tree layout with embedded
@@ -353,7 +353,12 @@ entry without deleting its independently owned item.
 
 ## Saving Scenes and Data
 
-A serialized scene contains its hierarchy, ordered annotation collection,
+Use `scene.add_annotation_group(name, members)` to organize annotations by
+their entry GUIDs. A hidden group suppresses its members while retaining each
+entry's own visibility. Groups are stored in the scene and carry no spatial
+transformation.
+
+A serialized scene contains its hierarchy, ordered annotation collection, annotation groups,
 presentation state, and references to data objects by GUID. It does not embed
 or own those data objects. Serialize the data separately when it should outlive
 the current Python process.

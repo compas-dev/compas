@@ -8,8 +8,8 @@ if TYPE_CHECKING:
     from .scene import Scene
 
 
-_SCENE_SCHEMA_VERSION = 7
-_LEGACY_VERSIONS = {4, 5, 6}
+_SCENE_SCHEMA_VERSION = 8
+_LEGACY_VERSIONS = {4, 5, 6, 7}
 _GEOMETRY_NAMESPACE = "compas.scene.GeometryObject"
 _GEOMETRY_FIELDS = {"show_points", "show_lines", "show_surfaces", "pointcolor", "linecolor", "surfacecolor", "pointsize", "linewidth"}
 _INDEXED_FIELDS = {
@@ -123,7 +123,7 @@ def _prepare_scene_data(data: dict[str, Any]) -> dict[str, Any]:
         version = data["version"]
         if type(version) is not int or version not in {*_LEGACY_VERSIONS, _SCENE_SCHEMA_VERSION}:
             raise ValueError(f"Unsupported scene schema version: {version}.")
-        if version == _SCENE_SCHEMA_VERSION:
+        if version >= 7:
             return data
     elif "root" in data:
         return data
