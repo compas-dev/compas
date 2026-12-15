@@ -4,8 +4,6 @@ from importlib import import_module
 from typing import Any
 from typing import Union
 
-import numpy as np
-
 from .data import Data
 from .exceptions import DecoderError
 
@@ -106,6 +104,8 @@ class DataEncoder(json.JSONEncoder):
             The serialized object.
 
         """
+        import numpy as np
+
         from compas.datastructures.attributes import AttributeView
 
         if hasattr(o, "__jsondump__"):

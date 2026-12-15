@@ -1,7 +1,5 @@
 from math import pi
 
-from typing import get_type_hints
-
 import numpy as np
 import pytest
 from scipy.sparse import isspmatrix_coo
@@ -65,7 +63,8 @@ def test_trimesh_gaussian_curvature_does_not_mutate_numpy_buffers():
 
 
 def test_trimesh_gaussian_curvature_uses_structural_mesh_contract():
-    assert get_type_hints(trimesh_gaussian_curvature)["mesh"] == VerticesFaces
+    annotations = trimesh_gaussian_curvature.__annotations__
+    assert annotations["mesh"] == VerticesFaces
 
 
 def test_unsupported_curvature_operations_are_not_public():

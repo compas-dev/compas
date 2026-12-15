@@ -7,22 +7,18 @@ from typing import Union
 from typing import cast
 from typing import overload
 
-from numpy import abs
-from numpy import array
-from numpy import asarray
-from numpy import tile
-from numpy.typing import ArrayLike
-from numpy.typing import NDArray
 from typing_extensions import TypeAlias
 
 if TYPE_CHECKING:
+    from numpy.typing import ArrayLike
+    from numpy.typing import NDArray
     from scipy.sparse import coo_matrix
     from scipy.sparse import csc_matrix
     from scipy.sparse import csr_matrix
     from scipy.sparse import spmatrix
 
 
-MatrixResult: TypeAlias = Union[list[list[float]], NDArray[Any], "spmatrix"]
+MatrixResult: TypeAlias = Union[list[list[float]], "NDArray[Any]", "spmatrix"]
 SparseFormat = Literal["csr", "csc", "coo"]
 
 
@@ -31,7 +27,7 @@ def _return_matrix(M: Any, rtype: Literal["list"]) -> list[list[float]]: ...
 
 
 @overload
-def _return_matrix(M: Any, rtype: Literal["array"]) -> NDArray[Any]: ...
+def _return_matrix(M: Any, rtype: Literal["array"]) -> "NDArray[Any]": ...
 
 
 @overload
@@ -71,7 +67,7 @@ def _return_matrix(M: Any, rtype: str) -> MatrixResult:
 
 
 @overload
-def adjacency_matrix(adjacency: Sequence[Sequence[int]], rtype: Literal["array"] = "array") -> NDArray[Any]: ...
+def adjacency_matrix(adjacency: Sequence[Sequence[int]], rtype: Literal["array"] = "array") -> "NDArray[Any]": ...
 
 
 @overload
@@ -111,7 +107,7 @@ def adjacency_matrix(adjacency: Sequence[Sequence[int]], rtype: str = "array") -
 
 
 @overload
-def face_matrix(face_vertices: Sequence[Sequence[int]], rtype: Literal["array"] = "array", normalize: bool = False) -> NDArray[Any]: ...
+def face_matrix(face_vertices: Sequence[Sequence[int]], rtype: Literal["array"] = "array", normalize: bool = False) -> "NDArray[Any]": ...
 
 
 @overload
@@ -144,6 +140,7 @@ def face_matrix(face_vertices: Sequence[Sequence[int]], rtype: str = "array", no
         Constructed face matrix.
 
     """
+    from numpy import array
     from scipy.sparse import coo_matrix
 
     if normalize:
@@ -160,7 +157,7 @@ def face_matrix(face_vertices: Sequence[Sequence[int]], rtype: str = "array", no
 
 
 @overload
-def degree_matrix(adjacency: Sequence[Sequence[int]], rtype: Literal["array"] = "array") -> NDArray[Any]: ...
+def degree_matrix(adjacency: Sequence[Sequence[int]], rtype: Literal["array"] = "array") -> "NDArray[Any]": ...
 
 
 @overload
@@ -205,7 +202,7 @@ def degree_matrix(adjacency: Sequence[Sequence[int]], rtype: str = "array") -> M
 
 
 @overload
-def connectivity_matrix(edges: Sequence[Sequence[int]], rtype: Literal["array"] = "array") -> NDArray[Any]: ...
+def connectivity_matrix(edges: Sequence[Sequence[int]], rtype: Literal["array"] = "array") -> "NDArray[Any]": ...
 
 
 @overload
@@ -269,6 +266,7 @@ def connectivity_matrix(edges: Sequence[Sequence[int]], rtype: str = "array") ->
            [-1.,  0.,  0.,  1.]])
 
     """
+    from numpy import array
     from scipy.sparse import coo_matrix
 
     m = len(edges)
@@ -287,7 +285,7 @@ def connectivity_matrix(edges: Sequence[Sequence[int]], rtype: str = "array") ->
 # change this to a procedural approach
 # constructing (fundamental) matrices should not involve matrix operations
 @overload
-def laplacian_matrix(edges: Sequence[Sequence[int]], normalize: bool = False, rtype: Literal["array"] = "array") -> NDArray[Any]: ...
+def laplacian_matrix(edges: Sequence[Sequence[int]], normalize: bool = False, rtype: Literal["array"] = "array") -> "NDArray[Any]": ...
 
 
 @overload
@@ -354,22 +352,22 @@ def laplacian_matrix(edges: Sequence[Sequence[int]], normalize: bool = False, rt
 
 
 @overload
-def equilibrium_matrix(C: ArrayLike, xyz: ArrayLike, free: Sequence[int], rtype: Literal["array"] = "array") -> NDArray[Any]: ...
+def equilibrium_matrix(C: "ArrayLike", xyz: "ArrayLike", free: Sequence[int], rtype: Literal["array"] = "array") -> "NDArray[Any]": ...
 
 
 @overload
-def equilibrium_matrix(C: ArrayLike, xyz: ArrayLike, free: Sequence[int], rtype: Literal["list"]) -> list[list[float]]: ...
+def equilibrium_matrix(C: "ArrayLike", xyz: "ArrayLike", free: Sequence[int], rtype: Literal["list"]) -> list[list[float]]: ...
 
 
 @overload
-def equilibrium_matrix(C: ArrayLike, xyz: ArrayLike, free: Sequence[int], rtype: SparseFormat) -> "spmatrix": ...
+def equilibrium_matrix(C: "ArrayLike", xyz: "ArrayLike", free: Sequence[int], rtype: SparseFormat) -> "spmatrix": ...
 
 
 @overload
-def equilibrium_matrix(C: ArrayLike, xyz: ArrayLike, free: Sequence[int], rtype: str) -> MatrixResult: ...
+def equilibrium_matrix(C: "ArrayLike", xyz: "ArrayLike", free: Sequence[int], rtype: str) -> MatrixResult: ...
 
 
-def equilibrium_matrix(C: ArrayLike, xyz: ArrayLike, free: Sequence[int], rtype: str = "array") -> MatrixResult:
+def equilibrium_matrix(C: "ArrayLike", xyz: "ArrayLike", free: Sequence[int], rtype: str = "array") -> MatrixResult:
     r"""Construct the equilibrium matrix of a structural system.
 
     Parameters
@@ -418,6 +416,7 @@ def equilibrium_matrix(C: ArrayLike, xyz: ArrayLike, free: Sequence[int], rtype:
            [-1.,  1.,  1.]])
 
     """
+    from numpy import asarray
     from scipy.sparse import csr_matrix
     from scipy.sparse import diags
     from scipy.sparse import vstack as svstack
@@ -426,7 +425,7 @@ def equilibrium_matrix(C: ArrayLike, xyz: ArrayLike, free: Sequence[int], rtype:
     # Keep the concrete sparse matrix separate from the general ArrayLike input.
     C_ = csr_matrix(C)
     xy = xyz[:, :2]
-    uv = cast(NDArray[Any], C_.dot(xy))
+    uv = cast("NDArray[Any]", C_.dot(xy))
     # SciPy's overload does not accept the supported sequence-of-offsets form.
     offsets = cast(Any, [0])
     U = diags([uv[:, 0].flatten()], offsets)
@@ -440,11 +439,11 @@ def equilibrium_matrix(C: ArrayLike, xyz: ArrayLike, free: Sequence[int], rtype:
 
 def mass_matrix(
     Ct: "spmatrix",
-    ks: NDArray[Any],
-    q: Union[NDArray[Any], float] = 0,
+    ks: "NDArray[Any]",
+    q: Union["NDArray[Any]", float] = 0,
     c: float = 1,
     tiled: bool = True,
-) -> NDArray[Any]:
+) -> "NDArray[Any]":
     r"""Creates a graph's nodal mass matrix.
 
     Parameters
@@ -479,6 +478,9 @@ def mass_matrix(
     $$
 
     """
+    from numpy import abs
+    from numpy import tile
+
     # SciPy's sparse base type omits the NumPy ufunc support of concrete matrices.
     m = c * abs(cast(Any, Ct)).dot(ks + q)
     if tiled:

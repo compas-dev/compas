@@ -1,16 +1,17 @@
 import sys
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 from typing import Any
 
-from numpy.linalg import cond
-from numpy.typing import NDArray
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
 # ==============================================================================
 # Solving
 # ==============================================================================
 
 
-def solve_with_known(A: NDArray[Any], b: NDArray[Any], x: NDArray[Any], known: Sequence[int]) -> NDArray[Any]:
+def solve_with_known(A: "NDArray[Any]", b: "NDArray[Any]", x: "NDArray[Any]", known: Sequence[int]) -> "NDArray[Any]":
     r"""Solve a system of linear equations with part of solution known.
 
     Parameters
@@ -38,6 +39,7 @@ def solve_with_known(A: NDArray[Any], b: NDArray[Any], x: NDArray[Any], known: S
     $$
 
     """
+    from numpy.linalg import cond
     from scipy.linalg import cho_factor
     from scipy.linalg import cho_solve
     from scipy.linalg import lstsq
@@ -56,7 +58,7 @@ def solve_with_known(A: NDArray[Any], b: NDArray[Any], x: NDArray[Any], known: S
     return x
 
 
-def spsolve_with_known(A: Any, b: NDArray[Any], x: NDArray[Any], known: Sequence[int]) -> NDArray[Any]:
+def spsolve_with_known(A: Any, b: "NDArray[Any]", x: "NDArray[Any]", known: Sequence[int]) -> "NDArray[Any]":
     r"""Solve (sparse) a system of linear equations with part of solution known.
 
     Parameters

@@ -6,7 +6,6 @@ from operator import index as integer_index
 from typing import TYPE_CHECKING
 from typing import Union
 
-import numpy as np
 from typing_extensions import Self
 
 from compas.geometry import Geometry
@@ -135,11 +134,13 @@ class PolygonalSurface(Geometry):
 
     @faces.setter
     def faces(self, faces: IndexGroupsLike) -> None:
+        from numpy import bool_
+
         copied = []
         for face in faces:
             copied_face = []
             for value in face:
-                if isinstance(value, (bool, np.bool_)):
+                if isinstance(value, (bool, bool_)):
                     raise TypeError("Polygonal-surface face indices should be integers.")
                 try:
                     copied_face.append(integer_index(value))

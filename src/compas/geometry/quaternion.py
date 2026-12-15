@@ -7,7 +7,6 @@ from typing import SupportsFloat
 from typing import Union
 from typing import overload
 
-import numpy as np
 from typing_extensions import Self
 
 from compas.geometry import Geometry
@@ -24,6 +23,8 @@ from compas.typing import CoordinateProtocol
 from compas.typing import RealInput
 
 if TYPE_CHECKING:
+    import numpy as np
+
     from compas.geometry import Frame
 
 
@@ -244,7 +245,7 @@ class Quaternion(Geometry, CoordinateProtocol[float]):
         return quaternion_norm(self)
 
     @property
-    def is_unit(self) -> Union[bool, np.bool_]:
+    def is_unit(self) -> Union[bool, "np.bool_"]:
         """Whether the quaternion has unit length within the tolerance."""
         return quaternion_is_unit(self)
 

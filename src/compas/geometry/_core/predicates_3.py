@@ -1,9 +1,8 @@
 from collections.abc import Sequence
 from itertools import chain
+from typing import TYPE_CHECKING
 from typing import Any
 from typing import Union
-
-import numpy as np
 
 from compas.geometry import area_triangle
 from compas.geometry import centroid_points
@@ -22,6 +21,9 @@ from compas.typing import PointLike
 from compas.typing import PointsLike
 from compas.typing import VectorLike
 
+if TYPE_CHECKING:
+    import numpy as np
+
 # =============================================================================
 # =============================================================================
 # =============================================================================
@@ -39,7 +41,7 @@ from compas.typing import VectorLike
 # =============================================================================
 
 
-def is_colinear(a: PointLike, b: PointLike, c: PointLike, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+def is_colinear(a: PointLike, b: PointLike, c: PointLike, tol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
     """Determine if three points are colinear.
 
     Parameters
@@ -69,7 +71,7 @@ def is_colinear(a: PointLike, b: PointLike, c: PointLike, tol: Union[float, None
     return TOL.is_zero(area_triangle([a, b, c]), tol)
 
 
-def is_colinear_line_line(line1: Sequence[Sequence[float]], line2: Sequence[Sequence[float]], tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+def is_colinear_line_line(line1: Sequence[Sequence[float]], line2: Sequence[Sequence[float]], tol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
     """Determine if two lines are colinear.
 
     Parameters
@@ -165,7 +167,7 @@ def is_coplanar(points: PointsLike, tol: Union[float, None] = None) -> bool:
 # =============================================================================
 
 
-def is_parallel_vector_vector(u: VectorLike, v: VectorLike, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+def is_parallel_vector_vector(u: VectorLike, v: VectorLike, tol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
     """Determine if two vectors are parallel.
 
     Parameters
@@ -207,7 +209,7 @@ def is_parallel_vector_vector(u: VectorLike, v: VectorLike, tol: Union[float, No
     return TOL.is_zero(length_vector(cross_vectors(u, v)), tol)
 
 
-def is_parallel_line_line(line1: Sequence[Sequence[float]], line2: Sequence[Sequence[float]], tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+def is_parallel_line_line(line1: Sequence[Sequence[float]], line2: Sequence[Sequence[float]], tol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
     """Determine if two lines are parallel.
 
     Parameters
@@ -240,7 +242,7 @@ def is_parallel_line_line(line1: Sequence[Sequence[float]], line2: Sequence[Sequ
     return is_parallel_vector_vector(ab, cd, tol)
 
 
-def is_parallel_plane_plane(plane1: Sequence[Sequence[float]], plane2: Sequence[Sequence[float]], tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+def is_parallel_plane_plane(plane1: Sequence[Sequence[float]], plane2: Sequence[Sequence[float]], tol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
     """Determine if two planes are parallel.
 
     Parameters
@@ -268,7 +270,7 @@ def is_parallel_plane_plane(plane1: Sequence[Sequence[float]], plane2: Sequence[
     return is_parallel_vector_vector(plane1[1], plane2[1], tol)
 
 
-def is_perpendicular_vector_vector(u: VectorLike, v: VectorLike, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+def is_perpendicular_vector_vector(u: VectorLike, v: VectorLike, tol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
     """Determine if two vectors are perpendicular.
 
     Parameters
@@ -304,7 +306,7 @@ def is_perpendicular_vector_vector(u: VectorLike, v: VectorLike, tol: Union[floa
     return TOL.is_zero(dot_vectors(u, v), tol)
 
 
-def is_perpendicular_line_line(line1: Sequence[Sequence[float]], line2: Sequence[Sequence[float]], tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+def is_perpendicular_line_line(line1: Sequence[Sequence[float]], line2: Sequence[Sequence[float]], tol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
     """Determine if two lines are perpendicular.
 
     Parameters
@@ -336,7 +338,7 @@ def is_perpendicular_line_line(line1: Sequence[Sequence[float]], line2: Sequence
     return is_perpendicular_vector_vector(ab, cd, tol)
 
 
-def is_perpendicular_plane_plane(plane1: Sequence[Sequence[float]], plane2: Sequence[Sequence[float]], tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+def is_perpendicular_plane_plane(plane1: Sequence[Sequence[float]], plane2: Sequence[Sequence[float]], tol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
     """Determine if two planes are perpendicular.
 
     Parameters
@@ -482,7 +484,7 @@ def is_polyhedron_convex(polyhedron: Sequence[Any]) -> bool:
 # =============================================================================
 
 
-def is_point_on_plane(point: PointLike, plane: PointsLike, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+def is_point_on_plane(point: PointLike, plane: PointsLike, tol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
     """Determine if a point lies on a plane.
 
     Parameters
@@ -522,7 +524,7 @@ def is_point_on_plane(point: PointLike, plane: PointsLike, tol: Union[float, Non
 # =============================================================================
 
 
-def is_point_on_line(point: PointLike, line: PointsLike, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+def is_point_on_line(point: PointLike, line: PointsLike, tol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
     """Determine if a point lies on a line.
 
     Parameters
@@ -613,7 +615,7 @@ def is_point_on_polyline(point: PointLike, polyline: PointsLike, tol: Union[floa
     return False
 
 
-def is_point_on_circle(point: Sequence[float], circle: Sequence[Any], tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+def is_point_on_circle(point: Sequence[float], circle: Sequence[Any], tol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
     """Determine if a point lies on a circle.
 
     Parameters
@@ -672,7 +674,7 @@ def is_point_on_circle(point: Sequence[float], circle: Sequence[Any], tol: Union
 # =============================================================================
 
 
-def is_point_in_circle(point: PointLike, circle: Sequence[Any], tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+def is_point_in_circle(point: PointLike, circle: Sequence[Any], tol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
     """Determine if a point lies in a circle.
 
     Parameters
@@ -772,7 +774,7 @@ def is_point_in_polygon(point: Sequence[float], polygon: Sequence[Sequence[float
 # =============================================================================
 
 
-def is_point_in_sphere(point: Sequence[float], sphere: Sequence[Any], tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+def is_point_in_sphere(point: Sequence[float], sphere: Sequence[Any], tol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
     """Determine if a point lies in a sphere.
 
     Parameters
@@ -838,7 +840,7 @@ def is_point_in_polyhedron(point: Sequence[float], polyhedron: Sequence[Any], to
     return all(is_point_behind_plane(point, plane, tol=tol) for plane in planes)
 
 
-def is_point_infrontof_plane(point: Sequence[float], plane: Sequence[Sequence[float]], tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+def is_point_infrontof_plane(point: Sequence[float], plane: Sequence[Sequence[float]], tol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
     """Determine if a point lies in front of a plane.
 
     Parameters
@@ -860,7 +862,7 @@ def is_point_infrontof_plane(point: Sequence[float], plane: Sequence[Sequence[fl
     return TOL.is_positive(dot_vectors(subtract_vectors(point, plane[0]), plane[1]), tol)
 
 
-def is_point_behind_plane(point: PointLike, plane: PointsLike, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+def is_point_behind_plane(point: PointLike, plane: PointsLike, tol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
     """Determine if a point lies behind a plane.
 
     Parameters

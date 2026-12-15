@@ -6,8 +6,6 @@ from typing import Generic
 from typing import TypeVar
 from typing import Union
 
-import numpy as np
-
 from compas.typing import IndexGroupsLike
 from compas.typing import PointGroupsLike
 from compas.typing import PointsLike
@@ -146,6 +144,8 @@ class Tessellation(Generic[VerticesBuffer, TrianglesBuffer]):
     # =============================================================================
 
     def _validate(self) -> None:
+        from numpy import bool_
+
         vertex_count = len(self.vertices)
         self._validate_coordinates(self.vertices, "vertex", 3)
 
@@ -153,7 +153,7 @@ class Tessellation(Generic[VerticesBuffer, TrianglesBuffer]):
             if len(triangle) != 3:
                 raise ValueError("A tessellation triangle requires exactly three indices.")
             for index in triangle:
-                if isinstance(index, (bool, np.bool_)):
+                if isinstance(index, (bool, bool_)):
                     raise TypeError("Tessellation triangle indices should be integers.")
                 try:
                     checked_index = integer_index(index)
@@ -177,11 +177,13 @@ class Tessellation(Generic[VerticesBuffer, TrianglesBuffer]):
 
     @staticmethod
     def _validate_coordinates(coordinates: PointsLike, name: str, dimension: int) -> None:
+        from numpy import bool_
+
         for coordinate in coordinates:
             if len(coordinate) != dimension:
                 raise ValueError(f"A tessellation {name} requires exactly {dimension} coordinates.")
             for value in coordinate:
-                if isinstance(value, (bool, np.bool_)):
+                if isinstance(value, (bool, bool_)):
                     raise TypeError(f"Tessellation {name} coordinates should be real numbers.")
                 try:
                     finite = isfinite(value)

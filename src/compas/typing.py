@@ -1,6 +1,7 @@
 from collections.abc import Iterator
 from collections.abc import Sequence
 from os import PathLike
+from typing import TYPE_CHECKING
 from typing import Any
 from typing import Protocol
 from typing import SupportsIndex
@@ -9,9 +10,11 @@ from typing import Union
 from typing import overload
 from typing import runtime_checkable
 
-import numpy as np
-from numpy.typing import NDArray
 from typing_extensions import TypeAlias
+
+if TYPE_CHECKING:
+    import numpy as np
+    from numpy.typing import NDArray
 
 __all__ = [
     "CoordinateProtocol",
@@ -43,14 +46,14 @@ __all__ = [
 
 FilePath: TypeAlias = Union[str, PathLike[str]]
 
-RealInput: TypeAlias = Union[int, float, np.integer[Any], np.floating[Any]]
-IntegralInput: TypeAlias = Union[int, np.integer[Any]]
+RealInput: TypeAlias = Union[int, float, "np.integer[Any]", "np.floating[Any]"]
+IntegralInput: TypeAlias = Union[int, "np.integer[Any]"]
 
-NumericArray: TypeAlias = NDArray[Union[np.integer[Any], np.floating[Any]]]
-FloatingArray: TypeAlias = NDArray[np.floating[Any]]
-IntegerArray: TypeAlias = NDArray[np.integer[Any]]
-Float64Array: TypeAlias = NDArray[np.float64]
-Int32Array: TypeAlias = NDArray[np.int32]
+NumericArray: TypeAlias = "NDArray[Union[np.integer[Any], np.floating[Any]]]"
+FloatingArray: TypeAlias = "NDArray[np.floating[Any]]"
+IntegerArray: TypeAlias = "NDArray[np.integer[Any]]"
+Float64Array: TypeAlias = "NDArray[np.float64]"
+Int32Array: TypeAlias = "NDArray[np.int32]"
 
 
 T_co = TypeVar("T_co", bound=RealInput, covariant=True)

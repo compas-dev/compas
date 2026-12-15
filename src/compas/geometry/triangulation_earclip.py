@@ -1,8 +1,6 @@
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
-import numpy as np  # pyright: ignore[reportMissingImports]
-
 from compas.linalg import cross_vectors
 from compas.linalg import length_vector
 from compas.linalg import subtract_vectors
@@ -74,6 +72,8 @@ def _earclip_boundaries(outer: "Polygon", holes: Sequence["Polygon"] = ()) -> tu
     vertices of each hole. Triangle indices refer to this flattened list.
 
     """
+    import numpy as np
+
     from compas.geometry import Frame
     from compas.geometry import Transformation
 
