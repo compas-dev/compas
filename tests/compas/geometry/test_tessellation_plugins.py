@@ -1,7 +1,6 @@
 import subprocess
 import sys
 from types import SimpleNamespace
-from typing import get_type_hints
 
 import numpy as np
 import pytest
@@ -77,8 +76,8 @@ def test_geodistance_dispatches_raw_buffers(monkeypatch):
     ],
 )
 def test_libigl_backed_contracts_use_structural_triangle_meshes(operation):
-    hints = get_type_hints(operation)
-    assert hints["mesh"] == VerticesFaces
+    annotations = operation.__annotations__
+    assert annotations["mesh"] == VerticesFaces
 
 
 @pytest.mark.parametrize(
@@ -133,10 +132,10 @@ def test_ray_mesh_intersection_dispatches_raw_buffers(monkeypatch):
     [boolean_union_mesh_mesh, boolean_difference_mesh_mesh, boolean_intersection_mesh_mesh],
 )
 def test_boolean_contracts_use_structural_triangle_meshes(operation):
-    hints = get_type_hints(operation)
-    assert hints["A"] == VerticesFaces
-    assert hints["B"] == VerticesFaces
-    assert hints["return"] == VerticesFaces
+    annotations = operation.__annotations__
+    assert annotations["A"] == VerticesFaces
+    assert annotations["B"] == VerticesFaces
+    assert annotations["return"] == VerticesFaces
 
 
 def test_boolean_plugin_receives_and_returns_raw_mesh(monkeypatch):
@@ -201,10 +200,10 @@ def test_boolean_plugin_accepts_empty_result(monkeypatch):
     ],
 )
 def test_natural_result_contracts_use_structural_triangle_meshes(operation, parameters):
-    hints = get_type_hints(operation)
+    annotations = operation.__annotations__
     for parameter in parameters:
-        assert hints[parameter] == VerticesFaces
-    assert hints["return"] == PointGroupsLike
+        assert annotations[parameter] == VerticesFaces
+    assert annotations["return"] == PointGroupsLike
 
 
 def test_mesh_intersection_dispatches_raw_buffers(monkeypatch):
@@ -249,9 +248,9 @@ def test_mesh_slice_dispatches_raw_buffers(monkeypatch):
     [trimesh_remesh, trimesh_remesh_constrained, trimesh_remesh_along_isoline],
 )
 def test_remesh_contracts_use_structural_triangle_meshes(operation):
-    hints = get_type_hints(operation)
-    assert hints["mesh"] == VerticesFaces
-    assert hints["return"] == VerticesFaces
+    annotations = operation.__annotations__
+    assert annotations["mesh"] == VerticesFaces
+    assert annotations["return"] == VerticesFaces
 
 
 def test_remesh_dispatches_raw_buffers(monkeypatch):
