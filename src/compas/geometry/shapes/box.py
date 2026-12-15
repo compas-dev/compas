@@ -88,12 +88,14 @@ class Box(Shape):
 
     @classmethod
     def __from_data__(cls, data: dict) -> Self:
-        return cls(
+        box = cls(
             xsize=data["xsize"],
             ysize=data["ysize"],
             zsize=data["zsize"],
-            frame=Frame.__from_data__(data["frame"]),
         )
+        # The decoded frame is new, so it is adopted instead of copied by the setter.
+        box._frame = Frame.__from_data__(data["frame"])
+        return box
 
     def __init__(
         self,

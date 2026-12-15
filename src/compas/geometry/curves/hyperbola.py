@@ -71,13 +71,15 @@ class Hyperbola(Conic):
 
     @classmethod
     def __from_data__(cls, data: dict[str, Any]) -> Self:
-        return cls(
+        hyperbola = cls(
             major=data["major"],
             minor=data["minor"],
             # COMPAS 2 hyperbolas had no branch; their primary vertex was on the positive x-axis.
             branch=data.get("branch", 1),
-            frame=Frame.__from_data__(data["frame"]),
         )
+        # The decoded frame is new, so it is adopted instead of copied by the setter.
+        hyperbola._frame = Frame.__from_data__(data["frame"])
+        return hyperbola
 
     def __init__(
         self,

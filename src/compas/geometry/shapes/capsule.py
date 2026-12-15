@@ -64,11 +64,13 @@ class Capsule(Shape):
 
     @classmethod
     def __from_data__(cls, data: dict) -> Self:
-        return cls(
+        capsule = cls(
             radius=data["radius"],
             height=data["height"],
-            frame=Frame.__from_data__(data["frame"]),
         )
+        # The decoded frame is new, so it is adopted instead of copied by the setter.
+        capsule._frame = Frame.__from_data__(data["frame"])
+        return capsule
 
     def __init__(self, radius: float, height: float, frame: Union[Frame, None] = None, name: Union[str, None] = None) -> None:
         super().__init__(frame=frame, name=name)

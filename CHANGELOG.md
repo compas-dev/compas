@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Changed the documentation copyright notice to COMPAS Association only, matching `LICENSE`.
 * Changed `compas.__copyright__` to COMPAS Association 2017-2026 and updated the end year in `LICENSE`.
 * Updated the year range in the citation on the Citing page to 2017-2026.
+* Changed `__from_data__` of curves, shapes and analytic surfaces to keep the frame it decodes instead of copying it again through the `frame` setter. Loading them is about a third faster; assigning a frame still copies it.
 
 ### Removed
 
