@@ -1,21 +1,17 @@
 from collections.abc import Iterable
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 from typing import Any
 from typing import Union
 
-from numpy import asarray
-from numpy import cross
-from numpy import hstack
-from numpy import ones
-from numpy import tile
-from numpy import vectorize
-from numpy.typing import ArrayLike
-from numpy.typing import NDArray
-
 from compas.typing import RealInput
 
+if TYPE_CHECKING:
+    from numpy.typing import ArrayLike
+    from numpy.typing import NDArray
 
-def transform_points_numpy(points: ArrayLike, T: Union[Iterable[Iterable[RealInput]], ArrayLike]) -> NDArray[Any]:
+
+def transform_points_numpy(points: "ArrayLike", T: Union[Iterable[Iterable[RealInput]], "ArrayLike"]) -> "NDArray[Any]":
     """Transform multiple points with one Transformation using numpy.
 
     Parameters
@@ -39,12 +35,14 @@ def transform_points_numpy(points: ArrayLike, T: Union[Iterable[Iterable[RealInp
     >>> points_transformed = transform_points_numpy(points, T)
 
     """
+    from numpy import asarray
+
     T = asarray(T)
     points = homogenize_numpy(points, w=1.0)
     return dehomogenize_numpy(points.dot(T.T))
 
 
-def transform_vectors_numpy(vectors: ArrayLike, T: ArrayLike) -> NDArray[Any]:
+def transform_vectors_numpy(vectors: "ArrayLike", T: "ArrayLike") -> "NDArray[Any]":
     """Transform multiple vectors with one Transformation using numpy.
 
     Parameters
@@ -68,12 +66,14 @@ def transform_vectors_numpy(vectors: ArrayLike, T: ArrayLike) -> NDArray[Any]:
     >>> vectors_transformed = transform_vectors_numpy(vectors, T)
 
     """
+    from numpy import asarray
+
     T = asarray(T)
     vectors = homogenize_numpy(vectors, w=0.0)
     return dehomogenize_numpy(vectors.dot(T.T))
 
 
-def transform_frames_numpy(frames: Sequence[Sequence[Sequence[float]]], T: ArrayLike) -> NDArray[Any]:
+def transform_frames_numpy(frames: Sequence[Sequence[Sequence[float]]], T: "ArrayLike") -> "NDArray[Any]":
     """Transform multiple frames with one transformation using NumPy.
 
     Parameters
@@ -98,12 +98,14 @@ def transform_frames_numpy(frames: Sequence[Sequence[Sequence[float]]], T: Array
     >>> transformed_frames = transform_frames_numpy(frames, T)
 
     """
+    from numpy import asarray
+
     T = asarray(T)
     points_and_vectors = homogenize_and_flatten_frames_numpy(frames)
     return dehomogenize_and_unflatten_frames_numpy(points_and_vectors.dot(T.T))
 
 
-def world_to_local_coordinates_numpy(frame: ArrayLike, xyz: ArrayLike) -> NDArray[Any]:
+def world_to_local_coordinates_numpy(frame: "ArrayLike", xyz: "ArrayLike") -> "NDArray[Any]":
     """Convert global coordinates to local coordinates.
 
     Parameters
@@ -130,6 +132,8 @@ def world_to_local_coordinates_numpy(frame: ArrayLike, xyz: ArrayLike) -> NDArra
     True
 
     """
+    from numpy import asarray
+    from numpy import cross
     from scipy.linalg import solve
 
     frame = asarray(frame)
@@ -141,7 +145,7 @@ def world_to_local_coordinates_numpy(frame: ArrayLike, xyz: ArrayLike) -> NDArra
     return rst.T
 
 
-def local_to_world_coordinates_numpy(frame: ArrayLike, rst: ArrayLike) -> NDArray[Any]:
+def local_to_world_coordinates_numpy(frame: "ArrayLike", rst: "ArrayLike") -> "NDArray[Any]":
     """Convert local coordinates to global (world) coordinates.
 
     Parameters
@@ -171,6 +175,9 @@ def local_to_world_coordinates_numpy(frame: ArrayLike, rst: ArrayLike) -> NDArra
     True
 
     """
+    from numpy import asarray
+    from numpy import cross
+
     frame = asarray(frame)
     origin = frame[0]
     uvw = [frame[1], frame[2], cross(frame[1], frame[2])]
@@ -186,7 +193,7 @@ def local_to_world_coordinates_numpy(frame: ArrayLike, rst: ArrayLike) -> NDArra
 # ==============================================================================
 
 
-def homogenize_numpy(data: ArrayLike, w: float = 1.0) -> NDArray[Any]:
+def homogenize_numpy(data: "ArrayLike", w: float = 1.0) -> "NDArray[Any]":
     """Homogenize points or vectors.
 
     Parameters
@@ -211,12 +218,16 @@ def homogenize_numpy(data: ArrayLike, w: float = 1.0) -> NDArray[Any]:
     True
 
     """
+    from numpy import asarray
+    from numpy import hstack
+    from numpy import ones
+
     data = asarray(data)
     data = hstack((data, w * ones((data.shape[0], 1))))
     return data
 
 
-def dehomogenize_numpy(data: ArrayLike) -> NDArray[Any]:
+def dehomogenize_numpy(data: "ArrayLike") -> "NDArray[Any]":
     """Dehomogenizes points or vectors.
 
     Parameters
@@ -239,6 +250,9 @@ def dehomogenize_numpy(data: ArrayLike) -> NDArray[Any]:
 
     """
 
+    from numpy import asarray
+    from numpy import vectorize
+
     def func(a: float) -> float:
         return a if a else 1.0
 
@@ -250,7 +264,7 @@ def dehomogenize_numpy(data: ArrayLike) -> NDArray[Any]:
 
 def homogenize_and_flatten_frames_numpy(
     frames: Sequence[Sequence[Sequence[float]]],
-) -> NDArray[Any]:
+) -> "NDArray[Any]":
     """Homogenize a list of frames and flatten the 3D list into a 2D list using numpy.
 
     Parameters
@@ -273,13 +287,17 @@ def homogenize_and_flatten_frames_numpy(
     True
 
     """
+    from numpy import asarray
+    from numpy import hstack
+    from numpy import tile
+
     n = len(frames)
     frames_array = asarray(frames).reshape(n * 3, 3)
     extend = tile(asarray([1, 0, 0]).reshape(3, 1), (n, 1))
     return hstack((frames_array, extend))
 
 
-def dehomogenize_and_unflatten_frames_numpy(points_and_vectors: ArrayLike) -> NDArray[Any]:
+def dehomogenize_and_unflatten_frames_numpy(points_and_vectors: "ArrayLike") -> "NDArray[Any]":
     """Dehomogenize a list of vectors and unflatten the 2D list into a 3D list.
 
     Parameters

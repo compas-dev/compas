@@ -3,8 +3,6 @@ from typing import Generic
 from typing import TypeVar
 from typing import Union
 
-import numpy as np
-
 from compas.geometry import Plane
 from compas.geometry import intersection_segment_plane
 from compas.linalg.vectors import dot_vectors
@@ -14,6 +12,8 @@ from compas.linalg.vectors import subtract_vectors
 from .types import Vertex
 
 if TYPE_CHECKING:
+    import numpy as np
+
     from .mesh import Mesh
 
 MeshT = TypeVar("MeshT", bound="Mesh")
@@ -162,7 +162,7 @@ class IntersectionMeshPlane(Generic[MeshT]):
                 return True
         return False
 
-    def is_negative(self, key: Vertex) -> Union[bool, np.bool_]:
+    def is_negative(self, key: Vertex) -> Union[bool, "np.bool_"]:
         o = self.plane.point
         n = self.plane.normal
         if key in self.intersections:

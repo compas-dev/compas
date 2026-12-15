@@ -1,31 +1,24 @@
 import sys
 from collections.abc import Callable
+from typing import TYPE_CHECKING
 from typing import Any
 from typing import Literal
 from typing import Union
 from typing import cast
 from typing import overload
 
-from numpy import absolute
-from numpy import array
-from numpy import asarray
-from numpy import atleast_2d
-from numpy import bool_
-from numpy import cross
-from numpy import integer
-from numpy import nan_to_num
-from numpy import nonzero
-from numpy import sum
-from numpy.linalg import cond
-from numpy.typing import ArrayLike
-from numpy.typing import NDArray
+if TYPE_CHECKING:
+    from numpy import bool_
+    from numpy import integer
+    from numpy.typing import ArrayLike
+    from numpy.typing import NDArray
 
 # ==============================================================================
 # Fundamentals
 # ==============================================================================
 
 
-def nullspace(A: ArrayLike, tol: float = 0.001) -> NDArray[Any]:
+def nullspace(A: "ArrayLike", tol: float = 0.001) -> "NDArray[Any]":
     r"""Calculates the nullspace of the input matrix A.
 
     Parameters
@@ -62,6 +55,8 @@ def nullspace(A: ArrayLike, tol: float = 0.001) -> NDArray[Any]:
            [ 0.52381648]])
 
     """
+    from numpy import asarray
+    from numpy import atleast_2d
     from scipy.linalg import svd
 
     A = atleast_2d(asarray(A, dtype=float))
@@ -76,7 +71,7 @@ def nullspace(A: ArrayLike, tol: float = 0.001) -> NDArray[Any]:
     return null
 
 
-def rank(A: ArrayLike, tol: float = 0.001) -> integer[Any]:
+def rank(A: "ArrayLike", tol: float = 0.001) -> "integer[Any]":
     r"""Calculates the rank of the input matrix A.
 
     Parameters
@@ -102,25 +97,27 @@ def rank(A: ArrayLike, tol: float = 0.001) -> integer[Any]:
     2
 
     """
+    from numpy import asarray
+    from numpy import atleast_2d
     from scipy.linalg import svd
 
     A = atleast_2d(asarray(A, dtype=float))
     # SciPy's return type does not narrow to an array when compute_uv is False.
-    s = cast(NDArray[Any], svd(A, compute_uv=False))
+    s = cast("NDArray[Any]", svd(A, compute_uv=False))
     tol = s[0] * tol
     r = (s >= tol).sum()
     return r
 
 
 @overload
-def dof(A: ArrayLike, tol: float = 0.001, condition: Literal[False] = False) -> tuple[integer[Any], integer[Any]]: ...
+def dof(A: "ArrayLike", tol: float = 0.001, condition: Literal[False] = False) -> tuple["integer[Any]", "integer[Any]"]: ...
 
 
 @overload
-def dof(A: ArrayLike, tol: float, condition: Literal[True]) -> tuple[integer[Any], integer[Any], float]: ...
+def dof(A: "ArrayLike", tol: float, condition: Literal[True]) -> tuple["integer[Any]", "integer[Any]", float]: ...
 
 
-def dof(A: ArrayLike, tol: float = 0.001, condition: bool = False) -> Union[tuple[integer[Any], integer[Any]], tuple[integer[Any], integer[Any], float]]:
+def dof(A: "ArrayLike", tol: float = 0.001, condition: bool = False) -> Union[tuple["integer[Any]", "integer[Any]"], tuple["integer[Any]", "integer[Any]", float]]:
     r"""Returns the degrees-of-freedom of the input matrix A.
 
     Parameters
@@ -150,6 +147,10 @@ def dof(A: ArrayLike, tol: float = 0.001, condition: bool = False) -> Union[tupl
     True
 
     """
+    from numpy import asarray
+    from numpy import atleast_2d
+    from numpy.linalg import cond
+
     A = atleast_2d(asarray(A, dtype=float))
     r = rank(A, tol=tol)
     k = A.shape[1] - r
@@ -160,7 +161,7 @@ def dof(A: ArrayLike, tol: float = 0.001, condition: bool = False) -> Union[tupl
     return k, m
 
 
-def pivots(U: ArrayLike, tol: Union[float, None] = None) -> list[int]:
+def pivots(U: "ArrayLike", tol: Union[float, None] = None) -> list[int]:
     r"""Identify the pivots of input matrix U.
 
     Parameters
@@ -186,6 +187,11 @@ def pivots(U: ArrayLike, tol: Union[float, None] = None) -> list[int]:
     [0, 1]
 
     """
+    from numpy import absolute
+    from numpy import array
+    from numpy import atleast_2d
+    from numpy import nonzero
+
     if tol is None:
         tol = sys.float_info.epsilon
     U = atleast_2d(array(U, dtype=float))
@@ -198,7 +204,7 @@ def pivots(U: ArrayLike, tol: Union[float, None] = None) -> list[int]:
     return pivots
 
 
-def nonpivots(U: ArrayLike, tol: Union[float, None] = None) -> list[int]:
+def nonpivots(U: "ArrayLike", tol: Union[float, None] = None) -> list[int]:
     r"""Identify the non-pivots of input matrix U.
 
     Parameters
@@ -224,12 +230,15 @@ def nonpivots(U: ArrayLike, tol: Union[float, None] = None) -> list[int]:
     [2, 3]
 
     """
+    from numpy import asarray
+    from numpy import atleast_2d
+
     U = atleast_2d(asarray(U, dtype=float))
     cols = pivots(U, tol=tol)
     return list(set(range(U.shape[1])) - set(cols))
 
 
-def rref(A: ArrayLike, tol: Union[float, None] = None) -> Union[NDArray[Any], None]:
+def rref(A: "ArrayLike", tol: Union[float, None] = None) -> Union["NDArray[Any]", None]:
     r"""Reduced row-echelon form of matrix A.
 
     Parameters
@@ -249,6 +258,8 @@ def rref(A: ArrayLike, tol: Union[float, None] = None) -> Union[NDArray[Any], No
     A matrix is in reduced row-echelon form after Gauss-Jordan elimination.
 
     """
+    from numpy import asarray
+    from numpy import atleast_2d
     from scipy.linalg import qr
 
     A = atleast_2d(asarray(A, dtype=float))
@@ -258,7 +269,7 @@ def rref(A: ArrayLike, tol: Union[float, None] = None) -> Union[NDArray[Any], No
     # column pivoting ensures that the largest absolute value is used
     # as leading element
     # SciPy's return type does not narrow to the default two-array QR result.
-    _, U = cast(tuple[NDArray[Any], NDArray[Any]], qr(A))
+    _, U = cast("tuple[NDArray[Any], NDArray[Any]]", qr(A))
     lead_pos = 0
     num_rows, num_cols = U.shape
     for r in range(num_rows):
@@ -293,7 +304,7 @@ def rref(A: ArrayLike, tol: Union[float, None] = None) -> Union[NDArray[Any], No
 # ==============================================================================
 
 
-def chofactor(A: ArrayLike) -> tuple[NDArray[Any], bool_]:
+def chofactor(A: "ArrayLike") -> tuple["NDArray[Any]", "bool_"]:
     r"""Returns the Cholesky factorisation/decomposition matrix.
 
     Parameters
@@ -323,14 +334,15 @@ def chofactor(A: ArrayLike) -> tuple[NDArray[Any], bool_]:
            [ 0.,  0.,  3.]]), array(False))
 
     """
+    from numpy import asarray
     from scipy.linalg import cho_factor
 
     A = asarray(A, dtype=float)
     # SciPy's return type does not describe the NumPy boolean scalar precisely.
-    return cast(tuple[NDArray[Any], bool_], cho_factor(A))
+    return cast("tuple[NDArray[Any], bool_]", cho_factor(A))
 
 
-def lufactorized(A: Any) -> Callable[[ArrayLike], NDArray[Any]]:
+def lufactorized(A: Any) -> Callable[["ArrayLike"], "NDArray[Any]"]:
     r"""Return a function for solving a sparse linear system (LU decomposition).
 
     Parameters
@@ -359,12 +371,13 @@ def lufactorized(A: Any) -> Callable[[ArrayLike], NDArray[Any]]:
     array([ 1., -2., -2.])
 
     """
+    from numpy import asarray
     from scipy.sparse.linalg import factorized
 
     solve = factorized(A)
 
-    def solve_array(b: ArrayLike) -> NDArray[Any]:
-        return cast(NDArray[Any], solve(asarray(b, dtype=float)))
+    def solve_array(b: "ArrayLike") -> "NDArray[Any]":
+        return cast("NDArray[Any]", solve(asarray(b, dtype=float)))
 
     return solve_array
 
@@ -374,7 +387,7 @@ def lufactorized(A: Any) -> Callable[[ArrayLike], NDArray[Any]]:
 # ------------------------------------------------------------------------------
 
 
-def uvw_lengths(C: Any, X: ArrayLike) -> tuple[NDArray[Any], NDArray[Any]]:
+def uvw_lengths(C: Any, X: "ArrayLike") -> tuple["NDArray[Any]", "NDArray[Any]"]:
     r"""Calculates the lengths and co-ordinate differences.
 
     Parameters
@@ -405,7 +418,7 @@ def uvw_lengths(C: Any, X: ArrayLike) -> tuple[NDArray[Any], NDArray[Any]]:
     return uvw, normrow(uvw)
 
 
-def normrow(A: ArrayLike) -> NDArray[Any]:
+def normrow(A: "ArrayLike") -> "NDArray[Any]":
     """Calculates the 2-norm of each row of matrix A.
 
     Parameters
@@ -444,11 +457,15 @@ def normrow(A: ArrayLike) -> NDArray[Any]:
            [2.23606798]])
 
     """
+    from numpy import asarray
+    from numpy import atleast_2d
+    from numpy import sum
+
     A = atleast_2d(asarray(A, dtype=float))
     return (sum(A**2, axis=1) ** 0.5).reshape((-1, 1))
 
 
-def normalizerow(A: ArrayLike, do_nan_to_num: bool = True) -> NDArray[Any]:
+def normalizerow(A: "ArrayLike", do_nan_to_num: bool = True) -> "NDArray[Any]":
     """Normalise the rows of matrix A.
 
     Parameters
@@ -491,12 +508,14 @@ def normalizerow(A: ArrayLike, do_nan_to_num: bool = True) -> NDArray[Any]:
 
     """
     if do_nan_to_num:
+        from numpy import nan_to_num
+
         return nan_to_num(A / normrow(A))
     else:
         return A / normrow(A)
 
 
-def rot90(vectors: ArrayLike, axes: ArrayLike) -> NDArray[Any]:
+def rot90(vectors: "ArrayLike", axes: "ArrayLike") -> "NDArray[Any]":
     """Rotate an array of vectors through 90 degrees around an array of axes.
 
     Parameters
@@ -526,6 +545,9 @@ def rot90(vectors: ArrayLike, axes: ArrayLike) -> NDArray[Any]:
            [ 5.3748385 , -7.5247739 ,  4.2998708 ]])
 
     """
+    from numpy import asarray
+    from numpy import cross
+
     # NumPy's cross type accepts a narrower input contract than ArrayLike.
     vectors_array = asarray(vectors)
     axes_array = asarray(axes)

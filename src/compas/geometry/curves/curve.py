@@ -6,7 +6,6 @@ from typing import TypeVar
 from typing import Union
 from typing import overload
 
-import numpy as np
 from typing_extensions import Self
 
 from compas.geometry import Frame
@@ -22,6 +21,8 @@ from compas.typing import PointLike
 from .._typing import TransformationType
 
 if TYPE_CHECKING:
+    import numpy as np
+
     from compas.geometry import Point
     from compas.geometry import Polygon
     from compas.geometry import Polyline
@@ -184,12 +185,12 @@ class Curve(Geometry):
         raise NotImplementedError
 
     @property
-    def is_closed(self) -> Union[bool, np.bool_]:
+    def is_closed(self) -> Union[bool, "np.bool_"]:
         """Whether the curve is closed."""
         raise NotImplementedError
 
     @property
-    def is_periodic(self) -> Union[bool, np.bool_]:
+    def is_periodic(self) -> Union[bool, "np.bool_"]:
         """Whether the curve is periodic."""
         raise NotImplementedError
 

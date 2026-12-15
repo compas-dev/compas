@@ -4,7 +4,6 @@ from math import sqrt
 from typing import TYPE_CHECKING
 from typing import Union
 
-import numpy as np
 from typing_extensions import Self
 
 from compas.geometry import Geometry
@@ -22,6 +21,8 @@ from .point import Point
 from .vector import Vector
 
 if TYPE_CHECKING:
+    import numpy as np
+
     from compas.geometry import Frame
 
 
@@ -443,7 +444,7 @@ class Plane(Geometry):
     # Methods
     # ==========================================================================
 
-    def is_parallel(self, other: "Plane", tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+    def is_parallel(self, other: "Plane", tol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
         """Verify if this plane is parallel to another plane.
 
         Parameters
@@ -474,7 +475,7 @@ class Plane(Geometry):
         """
         return TOL.is_close(abs(self.normal.dot(other.normal)), 1, rtol=0, atol=tol)
 
-    def is_perpendicular(self, other: "Plane", tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+    def is_perpendicular(self, other: "Plane", tol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
         """Verify if this plane is perpendicular to another plane.
 
         Parameters
@@ -501,7 +502,7 @@ class Plane(Geometry):
         """
         return TOL.is_zero(self.normal.dot(other.normal), tol)
 
-    def contains_point(self, point: PointLike, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+    def contains_point(self, point: PointLike, tol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
         """Verify if a given point lies in the plane.
 
         Parameters

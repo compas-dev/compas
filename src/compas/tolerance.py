@@ -36,11 +36,11 @@ from collections.abc import Mapping
 from contextlib import contextmanager
 from decimal import Decimal
 from itertools import zip_longest
+from typing import TYPE_CHECKING
 from typing import Any
 from typing import Union
 from typing import cast
 
-import numpy as np
 from typing_extensions import Self
 from typing_extensions import TypeAlias
 from typing_extensions import TypeGuard
@@ -48,6 +48,9 @@ from typing_extensions import TypeGuard
 from compas.data import Data
 from compas.typing import PointLike
 from compas.typing import RealInput
+
+if TYPE_CHECKING:
+    import numpy as np
 
 ToleranceValue: TypeAlias = Union[str, float, int]
 NestedNumbers: TypeAlias = Iterable[Union[RealInput, "NestedNumbers"]]
@@ -556,7 +559,7 @@ class Tolerance(Data):
         """
         return rtol * abs(truevalue) + atol
 
-    def compare(self, a: RealInput, b: RealInput, rtol: float, atol: float) -> Union[bool, np.bool_]:
+    def compare(self, a: RealInput, b: RealInput, rtol: float, atol: float) -> Union[bool, "np.bool_"]:
         """Compare two values.
 
         Parameters
@@ -592,7 +595,7 @@ class Tolerance(Data):
         """
         return abs(a - b) <= self.tolerance(b, rtol, atol)
 
-    def is_zero(self, a: RealInput, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+    def is_zero(self, a: RealInput, tol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
         """Check if a value is close enough to zero to be considered zero.
 
         Parameters
@@ -621,7 +624,7 @@ class Tolerance(Data):
         tol = self.absolute if tol is None else tol
         return abs(a) <= tol
 
-    def is_positive(self, a: RealInput, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+    def is_positive(self, a: RealInput, tol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
         """Check if a value can be considered a strictly positive number.
 
         Parameters
@@ -650,7 +653,7 @@ class Tolerance(Data):
         tol = self.absolute if tol is None else tol
         return a > tol
 
-    def is_negative(self, a: RealInput, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+    def is_negative(self, a: RealInput, tol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
         """Check if a value can be considered a strictly negative number.
 
         Parameters
@@ -679,7 +682,7 @@ class Tolerance(Data):
         tol = self.absolute if tol is None else tol
         return a < -tol
 
-    def is_between(self, value: RealInput, minval: RealInput, maxval: RealInput, atol: Union[float, None] = None) -> Union[bool, np.bool_]:
+    def is_between(self, value: RealInput, minval: RealInput, maxval: RealInput, atol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
         """Check if a value is between two other values.
 
         Parameters
@@ -712,7 +715,7 @@ class Tolerance(Data):
         atol = self.absolute if atol is None else atol
         return minval - atol <= value <= maxval + atol
 
-    def is_close(self, a: RealInput, b: RealInput, rtol: Union[float, None] = None, atol: Union[float, None] = None) -> Union[bool, np.bool_]:
+    def is_close(self, a: RealInput, b: RealInput, rtol: Union[float, None] = None, atol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
         """Check if two values are close enough to be considered equal.
 
         Parameters

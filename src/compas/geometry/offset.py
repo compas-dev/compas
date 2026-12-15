@@ -1,9 +1,9 @@
 from collections.abc import Iterable
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 from typing import Any
 from typing import Union
 
-import numpy as np
 from typing_extensions import TypeAlias
 
 from compas.data.validators import is_item_iterable
@@ -26,6 +26,9 @@ from ._typing import LineType
 from ._typing import PolygonType
 from ._typing import PolylineType
 
+if TYPE_CHECKING:
+    import numpy as np
+
 _LineDistance: TypeAlias = Union[float, Sequence[float]]
 _OffsetDistance: TypeAlias = Union[float, Sequence[Union[float, Sequence[float]]]]
 
@@ -39,7 +42,7 @@ def intersect_lines(l1: LineType, l2: LineType, tol: Union[float, None]) -> Unio
 
 
 def intersect_lines_colinear(l1: LineType, l2: LineType, tol: Union[float, None]) -> Union[list[RealInput], None]:
-    def are_segments_colinear(l1: LineType, l2: LineType, tol: Union[float, None]) -> Union[bool, np.bool_]:
+    def are_segments_colinear(l1: LineType, l2: LineType, tol: Union[float, None]) -> Union[bool, "np.bool_"]:
         a, b = l1
         d, c = l2
         return is_colinear(a, b, c, tol)

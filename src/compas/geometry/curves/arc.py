@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING
 from typing import Any
 from typing import Union
 
-import numpy as np
 from typing_extensions import Self
 
 from compas.geometry import Circle
@@ -17,6 +16,8 @@ from compas.tolerance import TOL
 from .curve import Curve
 
 if TYPE_CHECKING:
+    import numpy as np
+
     from compas.geometry import Polyline
 
 PI2 = 2.0 * pi
@@ -217,17 +218,17 @@ class Arc(Curve):
         return self.diameter * pi
 
     @property
-    def is_circle(self) -> Union[bool, np.bool_]:
+    def is_circle(self) -> Union[bool, "np.bool_"]:
         """Whether the arc covers a complete circle."""
         return TOL.is_close(abs(self.angle), PI2)
 
     @property
-    def is_closed(self) -> Union[bool, np.bool_]:
+    def is_closed(self) -> Union[bool, "np.bool_"]:
         """Whether the arc covers a complete circle."""
         return self.is_circle
 
     @property
-    def is_periodic(self) -> Union[bool, np.bool_]:
+    def is_periodic(self) -> Union[bool, "np.bool_"]:
         """Whether the arc covers a complete circle."""
         return self.is_circle
 

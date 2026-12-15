@@ -1,8 +1,7 @@
 import math
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 from typing import Union
-
-import numpy as np
 
 from compas.tolerance import TOL
 from compas.typing import FloatSequenceLike
@@ -15,6 +14,9 @@ from .transformations import matrix_from_axis_and_angle
 from .transformations import matrix_from_euler_angles
 from .transformations import matrix_from_quaternion
 from .transformations import quaternion_from_matrix
+
+if TYPE_CHECKING:
+    import numpy as np
 
 
 def quaternion_norm(q: FloatSequenceLike) -> float:
@@ -76,7 +78,7 @@ def quaternion_unitize(q: Sequence[float]) -> list[float]:
     return [x / n for x in q]
 
 
-def quaternion_is_unit(q: FloatSequenceLike, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+def quaternion_is_unit(q: FloatSequenceLike, tol: Union[float, None] = None) -> Union[bool, "np.bool_"]:
     """Checks if a quaternion is unit-length.
 
     Parameters

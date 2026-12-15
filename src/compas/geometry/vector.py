@@ -4,8 +4,6 @@ from typing import SupportsFloat
 from typing import Union
 from typing import overload
 
-from numpy import floating
-from numpy import integer
 from typing_extensions import Self
 
 from compas.geometry import Geometry
@@ -237,6 +235,9 @@ class Vector(Geometry, CoordinateProtocol[float]):
         [2.0, 6.0, 12.0]
 
         """
+        from numpy import floating
+        from numpy import integer
+
         if isinstance(other, (int, float, integer, floating)):
             return Vector(self.x * other, self.y * other, self.z * other)
 
@@ -255,6 +256,9 @@ class Vector(Geometry, CoordinateProtocol[float]):
         [1.0, 2.0, 3.0]
 
         """
+        from numpy import floating
+        from numpy import integer
+
         if isinstance(other, (int, float, integer, floating)):
             return Vector(self.x / other, self.y / other, self.z / other)
 
