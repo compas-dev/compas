@@ -64,11 +64,13 @@ class Cylinder(Shape):
 
     @classmethod
     def __from_data__(cls, data: dict) -> Self:
-        return cls(
+        cylinder = cls(
             radius=data["radius"],
             height=data["height"],
-            frame=Frame.__from_data__(data["frame"]),
         )
+        # The decoded frame is new, so it is adopted instead of copied by the setter.
+        cylinder._frame = Frame.__from_data__(data["frame"])
+        return cylinder
 
     def __init__(self, radius: float, height: float, frame: Union[Frame, None] = None, name: Union[str, None] = None) -> None:
         super().__init__(frame=frame, name=name)

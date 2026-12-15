@@ -73,7 +73,10 @@ class Circle(Conic):
 
     @classmethod
     def __from_data__(cls, data: dict[str, Any]) -> Self:
-        return cls(radius=data["radius"], frame=Frame.__from_data__(data["frame"]))
+        circle = cls(radius=data["radius"])
+        # The decoded frame is new, so it is adopted instead of copied by the setter.
+        circle._frame = Frame.__from_data__(data["frame"])
+        return circle
 
     def __init__(self, radius: RealInput, frame: Union[Frame, None] = None, name: Union[str, None] = None) -> None:
         super().__init__(frame=frame, name=name)

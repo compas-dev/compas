@@ -57,11 +57,13 @@ class Torus(Shape):
 
     @classmethod
     def __from_data__(cls, data: dict) -> Self:
-        return cls(
+        torus = cls(
             radius_axis=data["radius_axis"],
             radius_pipe=data["radius_pipe"],
-            frame=Frame.__from_data__(data["frame"]),
         )
+        # The decoded frame is new, so it is adopted instead of copied by the setter.
+        torus._frame = Frame.__from_data__(data["frame"])
+        return torus
 
     def __init__(
         self,

@@ -54,10 +54,12 @@ class Sphere(Shape):
 
     @classmethod
     def __from_data__(cls, data: dict) -> Self:
-        return cls(
+        sphere = cls(
             radius=data["radius"],
-            frame=Frame.__from_data__(data["frame"]),
         )
+        # The decoded frame is new, so it is adopted instead of copied by the setter.
+        sphere._frame = Frame.__from_data__(data["frame"])
+        return sphere
 
     def __init__(self, radius: float, frame: Union[Frame, None] = None, name: Union[str, None] = None) -> None:
         super().__init__(frame=frame, name=name)

@@ -77,12 +77,14 @@ class Arc(Curve):
 
     @classmethod
     def __from_data__(cls, data: dict[str, Any]) -> Self:
-        return cls(
+        arc = cls(
             radius=data["radius"],
             start_angle=data["start_angle"],
             end_angle=data["end_angle"],
-            frame=Frame.__from_data__(data["frame"]),
         )
+        # The decoded frame is new, so it is adopted instead of copied by the setter.
+        arc._frame = Frame.__from_data__(data["frame"])
+        return arc
 
     # =============================================================================
     # Dunder methods

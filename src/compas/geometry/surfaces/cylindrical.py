@@ -60,10 +60,12 @@ class CylindricalSurface(Surface):
 
     @classmethod
     def __from_data__(cls, data: dict[str, Any]) -> Self:
-        return cls(
+        surface = cls(
             radius=data["radius"],
-            frame=Frame.__from_data__(data["frame"]),
         )
+        # The decoded frame is new, so it is adopted instead of copied by the setter.
+        surface._frame = Frame.__from_data__(data["frame"])
+        return surface
 
     def __init__(self, radius: float, frame: Union[Frame, None] = None, name: Union[str, None] = None) -> None:
         super().__init__(frame=frame, name=name)

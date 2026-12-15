@@ -58,7 +58,10 @@ class Parabola(Conic):
 
     @classmethod
     def __from_data__(cls, data: dict[str, Any]) -> Self:
-        return cls(focal=data["focal"], frame=Frame.__from_data__(data["frame"]))
+        parabola = cls(focal=data["focal"])
+        # The decoded frame is new, so it is adopted instead of copied by the setter.
+        parabola._frame = Frame.__from_data__(data["frame"])
+        return parabola
 
     def __init__(self, focal: float, frame: Union[Frame, None] = None, name: Union[str, None] = None) -> None:
         super().__init__(frame=frame, name=name)
