@@ -1,17 +1,29 @@
-from collections.abc import Iterator
-from collections.abc import Sequence
-from os import PathLike
-from typing import Any
-from typing import Protocol
-from typing import SupportsIndex
-from typing import TypeVar
-from typing import Union
-from typing import overload
-from typing import runtime_checkable
+"""Public scalar, array, and structural input types for COMPAS APIs."""
 
-import numpy as np
-from numpy.typing import NDArray
-from typing_extensions import TypeAlias
+from ._typing import CoordinateProtocol
+from ._typing import FilePath
+from ._typing import Float64Array
+from ._typing import FloatingArray
+from ._typing import FloatSequenceLike
+from ._typing import IndexGroupsLike
+from ._typing import IndexGroupsProtocol
+from ._typing import IndicesLike
+from ._typing import IndicesProtocol
+from ._typing import Int32Array
+from ._typing import IntegerArray
+from ._typing import IntegralInput
+from ._typing import NumericArray
+from ._typing import PointGroupsLike
+from ._typing import PointGroupsProtocol
+from ._typing import PointLike
+from ._typing import PointsLike
+from ._typing import PointsProtocol
+from ._typing import RayData
+from ._typing import RayMeshHit
+from ._typing import RealInput
+from ._typing import SphereData
+from ._typing import VectorLike
+from ._typing import VerticesFaces
 
 __all__ = [
     "CoordinateProtocol",
@@ -39,82 +51,3 @@ __all__ = [
     "VectorLike",
     "VerticesFaces",
 ]
-
-
-FilePath: TypeAlias = Union[str, PathLike[str]]
-
-RealInput: TypeAlias = Union[int, float, np.integer[Any], np.floating[Any]]
-IntegralInput: TypeAlias = Union[int, np.integer[Any]]
-
-NumericArray: TypeAlias = NDArray[Union[np.integer[Any], np.floating[Any]]]
-FloatingArray: TypeAlias = NDArray[np.floating[Any]]
-IntegerArray: TypeAlias = NDArray[np.integer[Any]]
-Float64Array: TypeAlias = NDArray[np.float64]
-Int32Array: TypeAlias = NDArray[np.int32]
-
-
-T_co = TypeVar("T_co", bound=RealInput, covariant=True)
-
-
-@runtime_checkable
-class CoordinateProtocol(Protocol[T_co]):
-    def __len__(self) -> int: ...
-
-    def __iter__(self) -> Iterator[T_co]: ...
-
-    @overload
-    def __getitem__(self, key: int) -> T_co: ...
-
-    @overload
-    def __getitem__(self, key: slice) -> Sequence[T_co]: ...
-
-
-FloatSequenceLike: TypeAlias = Union[CoordinateProtocol[RealInput], Sequence[RealInput], NumericArray]
-PointLike: TypeAlias = FloatSequenceLike
-VectorLike: TypeAlias = FloatSequenceLike
-
-
-@runtime_checkable
-class PointsProtocol(Protocol):
-    def __len__(self) -> int: ...
-
-    def __iter__(self) -> Iterator[PointLike]: ...
-
-    def __getitem__(self, key: int) -> PointLike: ...
-
-
-class IndicesProtocol(Protocol):
-    def __len__(self) -> int: ...
-
-    def __iter__(self) -> Iterator[SupportsIndex]: ...
-
-    def __getitem__(self, key: int) -> SupportsIndex: ...
-
-
-PointsLike: TypeAlias = Union[PointsProtocol, Sequence[PointLike], NumericArray]
-IndicesLike: TypeAlias = Union[IndicesProtocol, Sequence[SupportsIndex], IntegerArray]
-
-
-class IndexGroupsProtocol(Protocol):
-    def __len__(self) -> int: ...
-
-    def __iter__(self) -> Iterator[IndicesLike]: ...
-
-    def __getitem__(self, key: int) -> IndicesLike: ...
-
-
-class PointGroupsProtocol(Protocol):
-    def __len__(self) -> int: ...
-
-    def __iter__(self) -> Iterator[PointsLike]: ...
-
-    def __getitem__(self, key: int) -> PointsLike: ...
-
-
-IndexGroupsLike: TypeAlias = Union[IndexGroupsProtocol, Sequence[IndicesLike], IntegerArray]
-PointGroupsLike: TypeAlias = Union[PointGroupsProtocol, Sequence[PointsLike], NumericArray]
-
-VerticesFaces: TypeAlias = tuple[PointsLike, IndexGroupsLike]
-SphereData: TypeAlias = tuple[PointLike, RealInput]
-RayData: TypeAlias = tuple[PointLike, VectorLike]
-RayMeshHit: TypeAlias = tuple[int, float, float, float]

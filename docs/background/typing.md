@@ -74,10 +74,10 @@ copying it. Python mutable lists are invariant, so a pre-bound
 `list[list[int]]` or `list[list[numpy.float64]]` cannot be widened to the
 matrix's writable element type soundly: a later floating-point assignment
 would violate the caller's narrower annotation. Context-typed numeric literals
-and core matrix results remain accepted. APIs using the neutral
-`TransformationType` boundary also accept NumPy matrix arrays. Callers that
-want retained mutable nested lists should annotate their elements with
-`RealInput` or `float` at the ownership boundary.
+and core matrix results remain accepted. APIs using `TransformationType` also
+accept NumPy matrix arrays. Callers that want retained mutable nested lists
+should annotate their elements with `RealInput` or `float` at the ownership
+boundary.
 
 Copying constructors use the structural aliases when their existing ownership
 path already consumes those values. `Plane`, `Line`, `Frame`, `Polyline`,
@@ -86,9 +86,9 @@ path already consumes those values. `Plane`, `Line`, `Frame`, `Polyline`,
 indices, normalize copied indices to Python `int`, and reject Python and NumPy
 booleans as indices. No separate eager validation pass is implied.
 
-The former private `compas._typing` module and its overlapping coordinate and
-mesh aliases were removed. Integrations should import the shared vocabulary
-from `compas.typing`.
+Import the shared types from `compas.typing`. Their definitions live in
+`compas._typing`, and the aliases that reference geometry classes live in
+`compas.geometry._typing`.
 
 ## Static fixture convention
 

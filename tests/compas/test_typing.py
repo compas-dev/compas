@@ -1,5 +1,7 @@
 import math
 from decimal import Decimal
+from typing import get_args
+from typing import get_type_hints
 
 import numpy as np
 import pytest
@@ -62,6 +64,23 @@ def test_runtime_coordinate_protocol_behavior_is_preserved():
     assert isinstance(coordinate, CoordinateProtocol)
     assert isinstance([coordinate], PointsProtocol)
     assert Point(1, 2, 3) == coordinate
+
+
+@pytest.mark.parametrize(
+    ("operation", "parameter", "geometry_type"),
+    [
+        (Point.on_line, "line", Line),
+        (Point.on_plane, "plane", Plane),
+        (Point.on_polyline, "polyline", Polyline),
+        (Point.in_triangle, "triangle", Polygon),
+        (Frame.from_quaternion, "quaternion", Quaternion),
+        (Point.transform, "transformation", Transformation),
+    ],
+)
+def test_geometry_aliases_resolve_in_public_signatures(operation, parameter, geometry_type):
+    hints = get_type_hints(operation, localns={geometry_type.__name__: str})
+
+    assert geometry_type in get_args(hints[parameter])
 
 
 def test_indexing_only_coordinate_remains_usable_by_duck_typing():
