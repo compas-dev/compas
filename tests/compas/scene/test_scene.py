@@ -505,6 +505,22 @@ def test_context_changes_do_not_replace_scene_objects(operation_registry):
     assert scene.object(sceneobject.guid) is sceneobject
 
 
+def test_draw_skips_objects_below_hidden_ancestors(operation_registry):
+    def draw(scene, sceneobject, runtime):
+        return [sceneobject.guid]
+
+    register_scene_operation("Test", SceneObject, "draw", draw)
+    register_scene_operation("Test", SceneObject, "clear", lambda scene, sceneobject, runtime, resources: None)
+    scene = Scene(context="Test")
+    parent = scene.add_group("Hidden", show=False)
+    child = scene.add(Box(), parent=parent)
+    other = scene.add(Box())
+
+    assert scene.draw() == [other.guid]
+    parent.show = True
+    assert scene.draw() == [parent.guid, child.guid, other.guid]
+
+
 def test_duplicate_scene_operation_registration_fails(operation_registry):
     def first(*args):
         return []

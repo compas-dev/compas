@@ -1094,7 +1094,7 @@ class Scene(Data):
         self._resources.get(context_name, {}).pop(entry.guid, None)
 
     def draw(self, context: Union[str, None] = None, runtime: Union[object, None] = None) -> list[object]:
-        """Draw visible spatial objects and annotation entries.
+        """Draw spatial objects visible through their ancestors and visible annotations.
 
         Parameters
         ----------
@@ -1112,7 +1112,7 @@ class Scene(Data):
         context_name = self._context_name(context)
         drawn: list[object] = []
         for sceneobject in self.objects:
-            if sceneobject.show:
+            if sceneobject.show and all(parent.show for parent in sceneobject.ancestors):
                 drawn.extend(self.draw_object(sceneobject, context=context_name, runtime=runtime))
         for entry in self.visible_annotations:
             drawn.extend(self.draw_annotation(entry, context=context_name, runtime=runtime))
