@@ -10,7 +10,7 @@ The detailed list of changes is in the
 
 ## Python and installation
 
-- COMPAS 3 requires CPython 3.9 or newer. IronPython is no longer supported.
+- COMPAS 3 requires CPython 3.9.7 or newer. IronPython is no longer supported.
 - The core package no longer contains the CAD integrations. `compas_rhino`,
   `compas_ghpython`, and `compas_blender` are separate packages, installed
   in addition to `compas`.
