@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Changed `compas.__copyright__` to COMPAS Association 2017-2026 and updated the end year in `LICENSE`.
 * Updated the year range in the citation on the Citing page to 2017-2026.
 * Changed the minimum Python version to 3.9.7. `import compas.geometry` failed on Python 3.9.0 to 3.9.6, whose `typing.ForwardRef` does not accept `module`. Rhino 8 and Grasshopper embed a later 3.9.
+* Moved the NumPy batch transformation, coordinate conversion, and homogenization functions from `compas.geometry` to `compas.linalg`.
 
 ### Removed
 

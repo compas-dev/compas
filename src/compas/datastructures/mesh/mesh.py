@@ -5299,7 +5299,7 @@ class Mesh(Datastructure):
         >>> mesh.transform_numpy(T)
 
         """
-        from compas.geometry import transform_points_numpy
+        from compas.linalg.transformations import transform_points_numpy
 
         points = transform_points_numpy(self.vertices_attributes("xyz"), T)
         for vertex, point in zip(self.vertices(), points):

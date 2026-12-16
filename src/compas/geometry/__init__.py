@@ -109,18 +109,6 @@ from ._core.transformations import (
     world_to_local_coordinates,
 )
 
-from ._core.transformations_numpy import (
-    dehomogenize_and_unflatten_frames_numpy,
-    dehomogenize_numpy,
-    homogenize_and_flatten_frames_numpy,
-    homogenize_numpy,
-    local_to_world_coordinates_numpy,
-    transform_frames_numpy,
-    transform_points_numpy,
-    transform_vectors_numpy,
-    world_to_local_coordinates_numpy,
-)
-
 from ._core.predicates_2 import (
     is_ccw_xy,
     is_colinear_xy,
@@ -427,15 +415,6 @@ __all__ = [
     "translate_points_xy",
     "translate_points",
     "world_to_local_coordinates",
-    "dehomogenize_and_unflatten_frames_numpy",
-    "dehomogenize_numpy",
-    "homogenize_and_flatten_frames_numpy",
-    "homogenize_numpy",
-    "local_to_world_coordinates_numpy",
-    "transform_frames_numpy",
-    "transform_points_numpy",
-    "transform_vectors_numpy",
-    "world_to_local_coordinates_numpy",
     "is_ccw_xy",
     "is_colinear_xy",
     "is_polygon_convex_xy",

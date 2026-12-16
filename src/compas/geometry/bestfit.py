@@ -114,9 +114,9 @@ def bestfit_circle(points: PointsLike) -> "tuple[NDArray, NDArray, float]":
     from numpy import sqrt
     from scipy.optimize import leastsq
 
-    from compas.geometry import local_to_world_coordinates_numpy
     from compas.geometry import pca
-    from compas.geometry import world_to_local_coordinates_numpy
+    from compas.linalg.transformations import local_to_world_coordinates_numpy
+    from compas.linalg.transformations import world_to_local_coordinates_numpy
 
     xyz = asarray(points)
     origin, axes, _ = pca(xyz)

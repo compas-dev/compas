@@ -106,6 +106,15 @@ from .quaternions import quaternion_is_unit
 from .quaternions import quaternion_multiply
 from .quaternions import quaternion_norm
 from .quaternions import quaternion_unitize
+from .transformations import dehomogenize_and_unflatten_frames_numpy
+from .transformations import dehomogenize_numpy
+from .transformations import homogenize_and_flatten_frames_numpy
+from .transformations import homogenize_numpy
+from .transformations import local_to_world_coordinates_numpy
+from .transformations import transform_frames_numpy
+from .transformations import transform_points_numpy
+from .transformations import transform_vectors_numpy
+from .transformations import world_to_local_coordinates_numpy
 
 __all__ = [
     "add_vectors",
@@ -213,4 +222,13 @@ __all__ = [
     "quaternion_multiply",
     "quaternion_norm",
     "quaternion_unitize",
+    "dehomogenize_and_unflatten_frames_numpy",
+    "dehomogenize_numpy",
+    "homogenize_and_flatten_frames_numpy",
+    "homogenize_numpy",
+    "local_to_world_coordinates_numpy",
+    "transform_frames_numpy",
+    "transform_points_numpy",
+    "transform_vectors_numpy",
+    "world_to_local_coordinates_numpy",
 ]

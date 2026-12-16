@@ -84,6 +84,14 @@ Geometric functions, such as `distance_point_point`, `angle_vectors`,
 `centroid_points`, the intersection functions, and the transformation
 classes, stay in `compas.geometry`.
 
+### NumPy batch transformations
+
+Update imports from `compas.geometry` to `compas.linalg` for
+`transform_points_numpy`, `transform_vectors_numpy`,
+`transform_frames_numpy`, `world_to_local_coordinates_numpy`,
+`local_to_world_coordinates_numpy`, `homogenize_numpy`, `dehomogenize_numpy`,
+`homogenize_and_flatten_frames_numpy`, and `dehomogenize_and_unflatten_frames_numpy`.
+
 ## Renamed and removed functions
 
 | COMPAS 2 | COMPAS 3 |

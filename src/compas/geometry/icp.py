@@ -67,8 +67,8 @@ def icp(source: PointsLike, target: PointsLike, tol: Union[float, None] = None, 
     from compas.geometry import Frame
     from compas.geometry import Transformation
     from compas.geometry import pca
-    from compas.geometry import transform_points_numpy
     from compas.linalg.decompositions import normrow
+    from compas.linalg.transformations import transform_points_numpy
     from compas.tolerance import TOL
 
     tolerance = TOL.approximation if tol is None else tol
