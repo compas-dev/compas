@@ -5,9 +5,8 @@ from typing import Union
 import numpy as np
 
 from compas.tolerance import TOL
-from compas.typing import FloatSequenceLike
-from compas.typing import RealInput
-from compas.typing import VectorLike
+from compas.typing import RealNumber
+from compas.typing import RealSequence
 
 from .transformations import axis_and_angle_from_matrix
 from .transformations import euler_angles_from_matrix
@@ -17,7 +16,7 @@ from .transformations import matrix_from_quaternion
 from .transformations import quaternion_from_matrix
 
 
-def quaternion_norm(q: FloatSequenceLike) -> float:
+def quaternion_norm(q: RealSequence) -> float:
     """Calculates the length (euclidean norm) of a quaternion.
 
     Parameters
@@ -76,7 +75,7 @@ def quaternion_unitize(q: Sequence[float]) -> list[float]:
     return [x / n for x in q]
 
 
-def quaternion_is_unit(q: FloatSequenceLike, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+def quaternion_is_unit(q: RealSequence, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
     """Checks if a quaternion is unit-length.
 
     Parameters
@@ -210,7 +209,7 @@ def quaternion_conjugate(q: Sequence[float]) -> list[float]:
     return [q[0], -q[1], -q[2], -q[3]]
 
 
-def quaternion_from_euler_angles(e: Sequence[float], static: bool = True, axes: str = "xyz") -> list[RealInput]:
+def quaternion_from_euler_angles(e: Sequence[float], static: bool = True, axes: str = "xyz") -> list[RealNumber]:
     """Returns a quaternion from Euler angles.
 
     Parameters
@@ -258,7 +257,7 @@ def euler_angles_from_quaternion(q: Sequence[float], static: bool = True, axes: 
     return e
 
 
-def quaternion_from_axis_angle(axis: VectorLike, angle: float) -> list[RealInput]:
+def quaternion_from_axis_angle(axis: RealSequence, angle: float) -> list[RealNumber]:
     """Returns a quaternion describing a rotation around the given axis by the given angle.
 
     Parameters
@@ -288,7 +287,7 @@ def quaternion_from_axis_angle(axis: VectorLike, angle: float) -> list[RealInput
     return q
 
 
-def axis_angle_from_quaternion(q: FloatSequenceLike) -> tuple[list[RealInput], float]:
+def axis_angle_from_quaternion(q: RealSequence) -> tuple[list[RealNumber], float]:
     """Returns an axis and an angle of rotation from the given quaternion.
 
     Parameters

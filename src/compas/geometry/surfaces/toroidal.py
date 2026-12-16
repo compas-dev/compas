@@ -13,7 +13,7 @@ from compas.geometry import Frame
 from compas.geometry import Plane
 from compas.geometry import Point
 from compas.geometry import Vector
-from compas.typing import PointLike
+from compas.typing import RealSequence
 
 from .surface import Surface
 
@@ -126,7 +126,7 @@ class ToroidalSurface(Surface):
         return self.frame.point
 
     @center.setter
-    def center(self, point: PointLike) -> None:
+    def center(self, point: RealSequence) -> None:
         self.frame.point = point
 
     @property

@@ -1,12 +1,12 @@
 from operator import index as integer_index
 
 from compas.plugins import pluggable
-from compas.typing import PointsLike
-from compas.typing import RealInput
+from compas.typing import RealNumber
+from compas.typing import RealSequences
 from compas.typing import VerticesFaces
 
 
-def _face_flatness(vertices: list[list[RealInput]], face: list[int]) -> float:
+def _face_flatness(vertices: list[list[RealNumber]], face: list[int]) -> float:
     if len(face) == 3:
         return 0.0
 
@@ -20,7 +20,7 @@ def _face_flatness(vertices: list[list[RealInput]], face: list[int]) -> float:
 
 
 @pluggable(category="quadmesh")
-def quadmesh_planarize(M: VerticesFaces, kmax: int = 500, maxdev: float = 0.005) -> PointsLike:
+def quadmesh_planarize(M: VerticesFaces, kmax: int = 500, maxdev: float = 0.005) -> RealSequences:
     """Planarize the faces of a quad mesh.
 
     Parameters
@@ -34,7 +34,7 @@ def quadmesh_planarize(M: VerticesFaces, kmax: int = 500, maxdev: float = 0.005)
 
     Returns
     -------
-    PointsLike
+    RealSequences
         The planarized vertex coordinates, as a sequence of coordinates or an `(N, 3)` NumPy array.
 
     Notes
@@ -50,11 +50,11 @@ def quadmesh_planarize(M: VerticesFaces, kmax: int = 500, maxdev: float = 0.005)
     from compas.geometry import project_points_plane
 
     coordinates, mesh_faces = M
-    vertices: list[list[RealInput]] = [[float(axis) for axis in point] for point in coordinates]
+    vertices: list[list[RealNumber]] = [[float(axis) for axis in point] for point in coordinates]
     faces = [[integer_index(value) for value in face] for face in mesh_faces]
 
     for _ in range(kmax):
-        positions: list[list[list[RealInput]]] = [[] for _ in vertices]
+        positions: list[list[list[RealNumber]]] = [[] for _ in vertices]
 
         for face in faces:
             points = [vertices[index] for index in face]

@@ -13,8 +13,8 @@ from compas.geometry import Line
 from compas.geometry import Plane
 from compas.geometry import Point
 from compas.geometry._typing import QuadDiagonal
-from compas.typing import PointLike
-from compas.typing import PointsLike
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 from .box import Box
 from .shape import Shape
@@ -244,7 +244,7 @@ class Cylinder(Shape):
     # Discretisation
     # =============================================================================
 
-    def _compute_local_vertices(self, resolution: tuple[int, ...]) -> list[PointLike]:
+    def _compute_local_vertices(self, resolution: tuple[int, ...]) -> list[RealSequence]:
         """Compute the vertices of the discrete representation of the cylinder.
 
         Returns
@@ -253,7 +253,7 @@ class Cylinder(Shape):
 
         """
         (u,) = resolution
-        vertices: list[PointLike] = []
+        vertices: list[RealSequence] = []
         a = 2 * pi / u
         z = self.height / 2
         for i in range(u):
@@ -367,7 +367,7 @@ class Cylinder(Shape):
     # Methods
     # =============================================================================
 
-    def contains_point(self, point: PointLike, tol: float = 1e-6) -> bool:
+    def contains_point(self, point: RealSequence, tol: float = 1e-6) -> bool:
         """Verify if a point is inside the cylinder.
 
         Parameters
@@ -393,7 +393,7 @@ class Cylinder(Shape):
 
         return x**2 + y**2 <= (self.radius + tol) ** 2
 
-    def contains_points(self, points: PointsLike, tol: float = 1e-6) -> list[bool]:
+    def contains_points(self, points: RealSequences, tol: float = 1e-6) -> list[bool]:
         """Verify whether points are inside the cylinder.
 
         Parameters

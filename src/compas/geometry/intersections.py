@@ -6,11 +6,11 @@ from compas.itertools import pairwise
 from compas.plugins import PluginNotInstalledError
 from compas.plugins import pluggable
 from compas.tolerance import TOL
-from compas.typing import PointGroupsLike
-from compas.typing import PointsLike
 from compas.typing import RayData
 from compas.typing import RayMeshHit
-from compas.typing import RealInput
+from compas.typing import RealNumber
+from compas.typing import RealSequenceGroups
+from compas.typing import RealSequences
 from compas.typing import SphereData
 from compas.typing import VerticesFaces
 
@@ -27,11 +27,11 @@ from ._core.intersections import intersection_sphere_line as _intersection_spher
 from ._core.intersections import intersection_sphere_sphere as _intersection_sphere_sphere
 from ._core.predicates_2 import is_point_on_segment_xy
 from ._core.predicates_3 import is_point_on_segment
-from ._typing import CircleType
-from ._typing import LineType
-from ._typing import PlaneType
-from ._typing import PolylineType
-from ._typing import TriangleType
+from ._typing import CircleData
+from ._typing import LineLike
+from ._typing import PlaneLike
+from ._typing import PolygonLike
+from ._typing import PolylineLike
 from .intersection import IntersectionResult
 
 if TYPE_CHECKING:
@@ -94,8 +94,8 @@ def intersection_surface_brep(surface: "Surface", brep: "Brep", tol: Union[float
 
 
 def intersection_line_line(
-    l1: LineType,
-    l2: LineType,
+    l1: LineLike,
+    l2: LineLike,
     tol: Union[float, None] = None,
 ) -> "IntersectionResult[Point]":
     """Compute the intersection of two lines.
@@ -134,8 +134,8 @@ def intersection_line_line(
 
 
 def intersection_segment_segment(
-    ab: LineType,
-    cd: LineType,
+    ab: LineLike,
+    cd: LineLike,
     tol: Union[float, None] = None,
 ) -> "IntersectionResult[Point]":
     """Compute the intersection of two lines segments.
@@ -180,8 +180,8 @@ def intersection_segment_segment(
 
 
 def intersection_line_segment(
-    line: LineType,
-    segment: LineType,
+    line: LineLike,
+    segment: LineLike,
     tol: Union[float, None] = None,
 ) -> "IntersectionResult[Point]":
     """Compute the intersection of a line and a segment.
@@ -216,7 +216,7 @@ def intersection_line_segment(
     return IntersectionResult((Point(x1[0], x1[1], x1[2]),))
 
 
-def intersection_line_plane(line: LineType, plane: PlaneType, tol: Union[float, None] = None) -> "IntersectionResult[Point]":
+def intersection_line_plane(line: LineLike, plane: PlaneLike, tol: Union[float, None] = None) -> "IntersectionResult[Point]":
     """Compute the intersection point of a line and a plane.
 
     Parameters
@@ -251,7 +251,7 @@ def intersection_line_plane(line: LineType, plane: PlaneType, tol: Union[float, 
     return IntersectionResult((Point(point[0], point[1], point[2]),))
 
 
-def intersection_segment_plane(segment: LineType, plane: PlaneType, tol: Union[float, None] = None) -> "IntersectionResult[Point]":
+def intersection_segment_plane(segment: LineLike, plane: PlaneLike, tol: Union[float, None] = None) -> "IntersectionResult[Point]":
     """Compute the intersection point of a line segment and a plane.
 
     Parameters
@@ -287,8 +287,8 @@ def intersection_segment_plane(segment: LineType, plane: PlaneType, tol: Union[f
 
 
 def intersection_polyline_plane(
-    polyline: PolylineType,
-    plane: PlaneType,
+    polyline: PolylineLike,
+    plane: PlaneLike,
     expected_number_of_intersections: Union[int, None] = None,
     tol: Union[float, None] = None,
 ) -> "IntersectionResult[Point]":
@@ -321,7 +321,7 @@ def intersection_polyline_plane(
     if expected_number_of_intersections is not None and expected_number_of_intersections < 0:
         raise ValueError("The expected number of intersections cannot be negative.")
     origin, normal = plane
-    intersections: list[list[RealInput]] = []
+    intersections: list[list[RealNumber]] = []
     for segment in pairwise(polyline):
         if expected_number_of_intersections is not None and len(intersections) >= expected_number_of_intersections:
             break
@@ -333,7 +333,7 @@ def intersection_polyline_plane(
     return IntersectionResult(tuple(Point(point[0], point[1], point[2]) for point in intersections))
 
 
-def intersection_line_triangle(line: LineType, triangle: TriangleType, tol: Union[float, None] = None) -> "IntersectionResult[Point]":
+def intersection_line_triangle(line: LineLike, triangle: PolygonLike, tol: Union[float, None] = None) -> "IntersectionResult[Point]":
     """Compute the intersection point of a line and a triangle.
 
     Parameters
@@ -365,8 +365,8 @@ def intersection_line_triangle(line: LineType, triangle: TriangleType, tol: Unio
 
 
 def intersection_plane_plane(
-    plane1: PlaneType,
-    plane2: PlaneType,
+    plane1: PlaneLike,
+    plane2: PlaneLike,
     tol: Union[float, None] = None,
 ) -> "IntersectionResult[Line]":
     """Compute the intersection of two planes.
@@ -399,9 +399,9 @@ def intersection_plane_plane(
 
 
 def intersection_plane_plane_plane(
-    plane1: PlaneType,
-    plane2: PlaneType,
-    plane3: PlaneType,
+    plane1: PlaneLike,
+    plane2: PlaneLike,
+    plane3: PlaneLike,
     tol: Union[float, None] = None,
 ) -> "IntersectionResult[Point]":
     """Compute the intersection of three planes.
@@ -501,8 +501,8 @@ def intersection_sphere_sphere(
 
 
 def intersection_segment_polyline(
-    segment: LineType,
-    polyline: PolylineType,
+    segment: LineLike,
+    polyline: PolylineLike,
     tol: Union[float, None] = None,
 ) -> "IntersectionResult[Point]":
     """Compute the first intersection of a segment and a polyline.
@@ -539,7 +539,7 @@ def intersection_segment_polyline(
 
 def intersection_sphere_line(
     sphere: SphereData,
-    line: LineType,
+    line: LineLike,
     tol: Union[float, None] = None,
 ) -> "IntersectionResult[Point]":
     """Compute the intersection of a sphere and a line.
@@ -599,8 +599,8 @@ def intersection_sphere_line(
 
 
 def intersection_plane_circle(
-    plane: PlaneType,
-    circle: CircleType,
+    plane: PlaneLike,
+    circle: CircleData,
     tol: Union[float, None] = None,
 ) -> "IntersectionResult[Point]":
     """Compute the intersection of a plane and a circle.
@@ -659,7 +659,7 @@ def intersection_plane_circle(
     )
 
 
-def intersection_mesh_mesh(A: VerticesFaces, B: VerticesFaces) -> PointGroupsLike:
+def intersection_mesh_mesh(A: VerticesFaces, B: VerticesFaces) -> RealSequenceGroups:
     """Compute the intersection of two meshes.
 
     Parameters
@@ -671,7 +671,7 @@ def intersection_mesh_mesh(A: VerticesFaces, B: VerticesFaces) -> PointGroupsLik
 
     Returns
     -------
-    PointGroupsLike
+    RealSequenceGroups
         The intersection polyline coordinate buffers.
 
     Raises
@@ -684,7 +684,7 @@ def intersection_mesh_mesh(A: VerticesFaces, B: VerticesFaces) -> PointGroupsLik
 
 
 @pluggable(category="intersections")
-def _intersection_mesh_mesh(A: VerticesFaces, B: VerticesFaces) -> PointGroupsLike:
+def _intersection_mesh_mesh(A: VerticesFaces, B: VerticesFaces) -> RealSequenceGroups:
     raise PluginNotInstalledError
 
 
@@ -723,7 +723,7 @@ def _intersection_ray_mesh(ray: RayData, mesh: VerticesFaces) -> list[RayMeshHit
 # ==============================================================================
 
 
-def intersection_line_line_xy(l1: LineType, l2: LineType, tol: Union[float, None] = None) -> "IntersectionResult[Point]":
+def intersection_line_line_xy(l1: LineLike, l2: LineLike, tol: Union[float, None] = None) -> "IntersectionResult[Point]":
     """Compute the intersection of two lines, assuming they lie on the XY plane.
 
     Parameters
@@ -755,8 +755,8 @@ def intersection_line_line_xy(l1: LineType, l2: LineType, tol: Union[float, None
 
 
 def intersection_line_segment_xy(
-    line: LineType,
-    segment: LineType,
+    line: LineLike,
+    segment: LineLike,
     tol: Union[float, None] = None,
 ) -> "IntersectionResult[Point]":
     """Compute the intersection between a line and a segment.
@@ -785,8 +785,8 @@ def intersection_line_segment_xy(
 
 
 def intersection_line_box_xy(
-    line: LineType,
-    box: PointsLike,
+    line: LineLike,
+    box: RealSequences,
     tol: Union[float, None] = None,
 ) -> "IntersectionResult[Point]":
     """Compute the intersection between a line and a box in the XY plane.
@@ -824,8 +824,8 @@ def intersection_line_box_xy(
 
 
 def intersection_polyline_box_xy(
-    polyline: PolylineType,
-    box: PointsLike,
+    polyline: PolylineLike,
+    box: RealSequences,
     tol: Union[float, None] = None,
 ) -> "IntersectionResult[Point]":
     """Compute the intersection between a polyline and a box in the XY plane.
@@ -863,8 +863,8 @@ def intersection_polyline_box_xy(
 
 
 def intersection_segment_segment_xy(
-    ab: LineType,
-    cd: LineType,
+    ab: LineLike,
+    cd: LineLike,
     tol: Union[float, None] = None,
 ) -> "IntersectionResult[Point]":
     """Compute the intersection of two lines segments, assuming they lie in the XY plane.
@@ -900,8 +900,8 @@ def intersection_segment_segment_xy(
 
 
 def intersection_circle_circle_xy(
-    circle1: CircleType,
-    circle2: CircleType,
+    circle1: CircleData,
+    circle2: CircleData,
     tol: Union[float, None] = None,
 ) -> "IntersectionResult[Union[Point, Circle]]":
     """Compute the intersection points of two circles in the XY plane.
@@ -951,8 +951,8 @@ def intersection_circle_circle_xy(
 
 
 def intersection_segment_polyline_xy(
-    segment: LineType,
-    polyline: PolylineType,
+    segment: LineLike,
+    polyline: PolylineLike,
     tol: Union[float, None] = None,
 ) -> "IntersectionResult[Point]":
     """Compute the first intersection of a segment and a polyline in the XY plane.
@@ -997,7 +997,7 @@ def intersection_segment_polyline_xy(
 
 def intersection_ellipse_line_xy(
     ellipse: tuple[float, float],
-    line: LineType,
+    line: LineLike,
     tol: Union[float, None] = None,
 ) -> "IntersectionResult[Point]":
     """Compute the intersection of an origin-centered ellipse and a line in the XY plane.

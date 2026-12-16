@@ -11,8 +11,8 @@ from compas.linalg.vectors import dot_vectors
 from compas.linalg.vectors import length_vector
 from compas.plugins import PluginNotInstalledError
 from compas.plugins import pluggable
-from compas.typing import FloatSequenceLike
-from compas.typing import RealInput
+from compas.typing import RealNumber
+from compas.typing import RealSequence
 from compas.typing import VerticesFaces
 
 if TYPE_CHECKING:
@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from compas.datastructures.mesh.types import Edge
 
 
-MassMatrixResult: TypeAlias = Union[FloatSequenceLike, "spmatrix", "sparray"]
+MassMatrixResult: TypeAlias = Union[RealSequence, "spmatrix", "sparray"]
 
 
 def trimesh_massmatrix(mesh: VerticesFaces) -> MassMatrixResult:
@@ -44,7 +44,7 @@ def trimesh_massmatrix(mesh: VerticesFaces) -> MassMatrixResult:
 
     Returns
     -------
-    FloatSequenceLike | scipy.sparse.spmatrix | scipy.sparse.sparray
+    RealSequence | scipy.sparse.spmatrix | scipy.sparse.sparray
         One mass per vertex, as a sequence, a one-dimensional NumPy array, or an
         `(N, N)` SciPy sparse diagonal matrix or array, in mesh vertex order.
 
@@ -61,7 +61,7 @@ def _trimesh_massmatrix(mesh: VerticesFaces) -> MassMatrixResult:
     raise PluginNotInstalledError
 
 
-def trimesh_edge_cotangent(mesh: "Mesh", edge: "Edge") -> RealInput:
+def trimesh_edge_cotangent(mesh: "Mesh", edge: "Edge") -> RealNumber:
     """Compute the cotangent of the angle opposite a halfedge of the triangle mesh.
 
     Parameters
@@ -91,7 +91,7 @@ def trimesh_edge_cotangent(mesh: "Mesh", edge: "Edge") -> RealInput:
     return cotangent
 
 
-def trimesh_edge_cotangents(mesh: "Mesh", edge: "Edge") -> tuple[RealInput, RealInput]:
+def trimesh_edge_cotangents(mesh: "Mesh", edge: "Edge") -> tuple[RealNumber, RealNumber]:
     """Compute the cotangents of the angles opposite both sides of an edge of the triangle mesh.
 
     Parameters

@@ -20,14 +20,14 @@ from compas.linalg.quaternions import quaternion_norm
 from compas.linalg.quaternions import quaternion_unitize
 from compas.linalg.transformations import quaternion_from_matrix
 from compas.tolerance import TOL
-from compas.typing import CoordinateProtocol
-from compas.typing import RealInput
+from compas.typing import RealNumber
+from compas.typing import SliceableBufferProtocol
 
 if TYPE_CHECKING:
     from compas.geometry import Frame
 
 
-class Quaternion(Geometry, CoordinateProtocol[float]):
+class Quaternion(Geometry, SliceableBufferProtocol[float]):
     r"""A quaternion represented by one scalar and three vector components.
 
     Parameters
@@ -113,7 +113,7 @@ class Quaternion(Geometry, CoordinateProtocol[float]):
         )
 
     def __eq__(self, other: object) -> bool:
-        if not isinstance(other, CoordinateProtocol) or len(self) != len(other):
+        if not isinstance(other, SliceableBufferProtocol) or len(self) != len(other):
             return False
         return TOL.is_allclose(self, other, rtol=0)
 
@@ -281,7 +281,7 @@ class Quaternion(Geometry, CoordinateProtocol[float]):
         return cls(w, x, y, z)
 
     @classmethod
-    def from_matrix(cls, M: Sequence[Sequence[RealInput]]) -> Self:
+    def from_matrix(cls, M: Sequence[Sequence[RealNumber]]) -> Self:
         """Create a Quaternion from a transformation matrix.
 
         Parameters

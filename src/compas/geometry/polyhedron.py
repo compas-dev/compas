@@ -16,13 +16,13 @@ from compas.geometry import centroid_polyhedron
 from compas.geometry import transform_points
 from compas.geometry import volume_polyhedron
 from compas.tolerance import TOL
-from compas.typing import IndexGroupsLike
-from compas.typing import PointLike
-from compas.typing import PointsLike
-from compas.typing import RealInput
+from compas.typing import IndexSequences
+from compas.typing import RealNumber
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 from compas.typing import VerticesFaces
 
-from ._typing import PlaneType
+from ._typing import PlaneLike
 from .geometry import Geometry
 from .triangulation import Triangulator
 from .triangulation import triangulate_polygon
@@ -213,7 +213,7 @@ class Polyhedron(Geometry):
     # Dunder methods
     # ==========================================================================
 
-    def __init__(self, vertices: PointsLike, faces: IndexGroupsLike, name: Union[str, None] = None) -> None:
+    def __init__(self, vertices: RealSequences, faces: IndexSequences, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._boundary = PolygonalSurface(vertices, faces)
         self._volume = 0.0
@@ -236,7 +236,7 @@ class Polyhedron(Geometry):
     def __len__(self) -> int:
         return 2
 
-    def __getitem__(self, key: int) -> Union[list[list[RealInput]], list[list[int]]]:
+    def __getitem__(self, key: int) -> Union[list[list[RealNumber]], list[list[int]]]:
         if key == 0:
             return self.vertices
         elif key == 1:
@@ -244,7 +244,7 @@ class Polyhedron(Geometry):
         else:
             raise KeyError
 
-    def __iter__(self) -> Iterator[Union[list[list[RealInput]], list[list[int]]]]:
+    def __iter__(self) -> Iterator[Union[list[list[RealNumber]], list[list[int]]]]:
         return iter([self.vertices, self.faces])
 
     def __add__(self, other: "Polyhedron") -> Self:
@@ -278,7 +278,7 @@ class Polyhedron(Geometry):
         return self._boundary
 
     @property
-    def vertices(self) -> list[list[RealInput]]:
+    def vertices(self) -> list[list[RealNumber]]:
         """The boundary vertex coordinates."""
         return self.boundary.vertices
 
@@ -318,7 +318,7 @@ class Polyhedron(Geometry):
         return sum(polygon.area for polygon in self.polygons)
 
     @property
-    def volume(self) -> RealInput:
+    def volume(self) -> RealNumber:
         """The volume enclosed by the polyhedron."""
         return self._volume
 
@@ -391,7 +391,7 @@ class Polyhedron(Geometry):
         return cls(vertices, faces)
 
     @classmethod
-    def from_halfspaces(cls, halfspaces: Sequence[Sequence[float]], interior_point: PointLike) -> Self:
+    def from_halfspaces(cls, halfspaces: Sequence[Sequence[float]], interior_point: RealSequence) -> Self:
         """Construct a polyhedron from its half-spaces and one interior point.
 
         Parameters
@@ -452,7 +452,7 @@ class Polyhedron(Geometry):
         return cls(vertices, faces)
 
     @classmethod
-    def from_planes(cls, planes: Sequence[PlaneType]) -> Self:
+    def from_planes(cls, planes: Sequence[PlaneLike]) -> Self:
         """Construct a polyhedron from intersecting planes.
 
         Parameters
@@ -484,7 +484,7 @@ class Polyhedron(Geometry):
         return cls.from_halfspaces([plane.abcd for plane in planes], interior)
 
     @classmethod
-    def from_convex_hull(cls, points: PointsLike) -> Self:
+    def from_convex_hull(cls, points: RealSequences) -> Self:
         """Construct a polyhedron from the convex hull of a set of points.
 
         Parameters
@@ -538,7 +538,7 @@ class Polyhedron(Geometry):
             triangulator = triangulate_polygon
         return self.boundary.triangulated(triangulator)
 
-    def to_vertices_and_faces(self) -> tuple[list[list[RealInput]], list[list[int]]]:
+    def to_vertices_and_faces(self) -> tuple[list[list[RealNumber]], list[list[int]]]:
         """Return independent copies of the vertices and faces.
 
         Returns

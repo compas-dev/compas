@@ -2,11 +2,11 @@ from typing import Literal
 
 from compas.plugins import PluginNotInstalledError
 from compas.plugins import pluggable
-from compas.typing import FloatSequenceLike
+from compas.typing import RealSequence
 from compas.typing import VerticesFaces
 
 
-def trimesh_geodistance(mesh: VerticesFaces, source: int, method: Literal["exact", "heat"] = "exact") -> FloatSequenceLike:
+def trimesh_geodistance(mesh: VerticesFaces, source: int, method: Literal["exact", "heat"] = "exact") -> RealSequence:
     """Compute geodesic distances from one mesh vertex.
 
     Parameters
@@ -20,7 +20,7 @@ def trimesh_geodistance(mesh: VerticesFaces, source: int, method: Literal["exact
 
     Returns
     -------
-    FloatSequenceLike
+    RealSequence
         Distance from the source to every mesh vertex, as a sequence or a one-dimensional NumPy array.
 
     Notes
@@ -33,5 +33,5 @@ def trimesh_geodistance(mesh: VerticesFaces, source: int, method: Literal["exact
 
 
 @pluggable(category="trimesh")
-def _trimesh_geodistance(mesh: VerticesFaces, source: int, method: Literal["exact", "heat"] = "exact") -> FloatSequenceLike:
+def _trimesh_geodistance(mesh: VerticesFaces, source: int, method: Literal["exact", "heat"] = "exact") -> RealSequence:
     raise PluginNotInstalledError

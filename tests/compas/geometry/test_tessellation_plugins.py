@@ -12,7 +12,7 @@ from scipy.sparse import spmatrix
 
 import compas.plugins
 from compas.typing import VerticesFaces
-from compas.typing import PointGroupsLike
+from compas.typing import RealSequenceGroups
 from compas.geometry import boolean_difference_mesh_mesh
 from compas.geometry import boolean_intersection_mesh_mesh
 from compas.geometry import boolean_union_mesh_mesh
@@ -230,7 +230,7 @@ def test_natural_result_contracts_use_structural_triangle_meshes(operation, para
     hints = get_type_hints(operation)
     for parameter in parameters:
         assert hints[parameter] == VerticesFaces
-    assert hints["return"] == PointGroupsLike
+    assert hints["return"] == RealSequenceGroups
 
 
 def test_mesh_intersection_dispatches_raw_buffers(monkeypatch):

@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 
 from compas.plugins import pluggable
-from compas.typing import FloatSequenceLike
+from compas.typing import RealSequence
 from compas.typing import VerticesFaces
 
 
@@ -101,7 +101,7 @@ def _trimesh_remesh_constrained(
 
 def trimesh_remesh_along_isoline(
     mesh: VerticesFaces,
-    scalarfield: FloatSequenceLike,
+    scalarfield: RealSequence,
     scalar: float,
 ) -> VerticesFaces:
     """Remesh a triangle mesh so an isoline follows mesh edges.
@@ -133,7 +133,7 @@ def trimesh_remesh_along_isoline(
 @pluggable(category="trimesh")
 def _trimesh_remesh_along_isoline(
     mesh: VerticesFaces,
-    scalarfield: FloatSequenceLike,
+    scalarfield: RealSequence,
     scalar: float,
 ) -> VerticesFaces:
     raise NotImplementedError

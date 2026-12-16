@@ -34,8 +34,8 @@ from compas.geometry import triangulate_polygon_minimum_area
 from compas.geometry import triangulate_polygon_projected
 from compas.geometry import triangulate_quadrilateral
 from compas.geometry import trimesh_gaussian_curvature
-from compas.typing import PointLike
-from compas.typing import RealInput
+from compas.typing import RealSequence
+from compas.typing import RealNumber
 from compas.typing import VerticesFaces
 from compas.scene import SceneAttributeUpdate
 from compas.scene import SceneObject
@@ -45,7 +45,7 @@ from compas.scene import SceneStateField
 vertices = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]
 triangles = [[0, 1, 2]]
 tessellation = Tessellation(vertices, triangles)
-numpy_point: PointLike = np.asarray([0.0, 0.0, 0.0], dtype=np.float32)
+numpy_point: RealSequence = np.asarray([0.0, 0.0, 0.0], dtype=np.float32)
 numpy_mesh: VerticesFaces = (
     np.asarray(vertices, dtype=np.float32),
     np.asarray(triangles, dtype=np.int32),
@@ -112,6 +112,6 @@ assert_type(triangulate_polygon_projected(vertices, max_deviation=0.01), list[li
 assert_type(triangulate_quadrilateral([*vertices, [1.0, 1.0, 0.0]]), list[list[int]])
 assert_type(trimesh_gaussian_curvature((vertices, triangles)), list[float])
 assert_type(trimesh_gaussian_curvature(numpy_mesh), list[float])
-assert_type(closest_point_on_polyline_xy(numpy_point, vertices[:2]), list[RealInput])
-assert_type(closest_point_on_polygon_xy(numpy_point, vertices), list[RealInput])
-assert_type(orthonormalize_axes([1.0, 0.0, 0.0], [0.0, 1.0, 0.0]), tuple[list[RealInput], list[RealInput]])
+assert_type(closest_point_on_polyline_xy(numpy_point, vertices[:2]), list[RealNumber])
+assert_type(closest_point_on_polygon_xy(numpy_point, vertices), list[RealNumber])
+assert_type(orthonormalize_axes([1.0, 0.0, 0.0], [0.0, 1.0, 0.0]), tuple[list[RealNumber], list[RealNumber]])

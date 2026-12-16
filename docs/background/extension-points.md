@@ -60,7 +60,7 @@ called.
 
 Plugin dispatch returns the implementation's result directly. Use the declared
 return annotation and the documented shape and ordering for the operation.
-Structural return types such as `VerticesFaces` and `PointsLike` accept
+Structural return types such as `VerticesFaces` and `RealSequences` accept
 NumPy buffers alongside Python sequences. Where a return annotation includes a
 SciPy sparse type, a plugin can return that representation directly. For
 example, `trimesh_massmatrix` accepts either the per-vertex mass values or a

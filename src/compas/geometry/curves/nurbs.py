@@ -7,9 +7,9 @@ from typing import Union
 from typing import overload
 
 from compas.typing import FilePath
-from compas.typing import PointLike
+from compas.typing import RealSequence
 
-from .._typing import TransformationType
+from .._typing import TransformationLike
 from .curve import Curve
 from .nurbs_operations import curve_closest_point
 from .nurbs_operations import curve_continuity
@@ -288,7 +288,7 @@ class NurbsCurve(Curve):
         return NurbsCurve.from_parameters(points=points, weights=weights, knots=knots, multiplicities=mults, degree=2)
 
     @classmethod
-    def from_interpolation(cls, points: Sequence[PointLike], precision: float = 1e-3) -> "NurbsCurve":
+    def from_interpolation(cls, points: Sequence[RealSequence], precision: float = 1e-3) -> "NurbsCurve":
         """Construct a NURBS curve by interpolating a set of points.
 
         Parameters
@@ -363,7 +363,7 @@ class NurbsCurve(Curve):
     @classmethod
     def from_parameters(
         cls,
-        points: Sequence[PointLike],
+        points: Sequence[RealSequence],
         weights: Sequence[float],
         knots: Sequence[float],
         multiplicities: Sequence[int],
@@ -406,7 +406,7 @@ class NurbsCurve(Curve):
         return from_parameters(points, weights, knots, multiplicities, degree, is_periodic=is_periodic)
 
     @classmethod
-    def from_points(cls, points: Sequence[PointLike], degree: int = 3, is_periodic: bool = False) -> "NurbsCurve":
+    def from_points(cls, points: Sequence[RealSequence], degree: int = 3, is_periodic: bool = False) -> "NurbsCurve":
         """Construct a NURBS curve from control points.
 
         Parameters
@@ -498,7 +498,7 @@ class NurbsCurve(Curve):
     # Methods
     # ==============================================================================
 
-    def transform(self, transformation: TransformationType) -> None:
+    def transform(self, transformation: TransformationLike) -> None:
         """Transform the curve geometry.
 
         Parameters
@@ -530,12 +530,12 @@ class NurbsCurve(Curve):
         curve_reverse(self)
 
     @overload
-    def closest_point(self, point: PointLike, return_parameter: Literal[False] = False) -> "Point": ...
+    def closest_point(self, point: RealSequence, return_parameter: Literal[False] = False) -> "Point": ...
 
     @overload
-    def closest_point(self, point: PointLike, return_parameter: Literal[True]) -> tuple["Point", float]: ...
+    def closest_point(self, point: RealSequence, return_parameter: Literal[True]) -> tuple["Point", float]: ...
 
-    def closest_point(self, point: PointLike, return_parameter: bool = False) -> "Union[Point, tuple[Point, float]]":
+    def closest_point(self, point: RealSequence, return_parameter: bool = False) -> "Union[Point, tuple[Point, float]]":
         """Compute the closest point on the curve."""
         return curve_closest_point(self, point, return_parameter=return_parameter)
 

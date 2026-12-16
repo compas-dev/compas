@@ -22,7 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Updated the year range in the citation on the Citing page to 2017-2026.
 * Changed the minimum Python version to 3.9.7. `import compas.geometry` failed on Python 3.9.0 to 3.9.6, whose `typing.ForwardRef` does not accept `module`. Rhino 8 and Grasshopper embed a later 3.9.
 * Moved the NumPy batch transformation, coordinate conversion, and homogenization functions from `compas.geometry` to `compas.linalg`.
-* Consolidated the shared buffer protocols and simplified geometry type aliases. Public types are available through `compas.typing`.
+* Consolidated shared typing definitions in `compas.typing` and simplified geometry type aliases.
+* Named shared typing aliases by their scalar types and sequence structure, including `RealNumber`, `IntegralNumber`, and `RealSequence`. Raw points and vectors share `RealSequence`, and buffer protocols distinguish integer indexing from slicing.
 * Annotated numerical mesh pluggables to accept NumPy results and allow SciPy sparse diagonal results from `trimesh_massmatrix`.
 
 ### Removed

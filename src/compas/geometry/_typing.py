@@ -8,10 +8,10 @@ from typing import Union
 
 from typing_extensions import TypeAlias
 
-from compas._typing import FloatSequenceLike
-from compas._typing import NumericArray
-from compas._typing import PointsLike
-from compas._typing import RealInput
+from compas.typing import RealArray
+from compas.typing import RealNumber
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 if TYPE_CHECKING:
     from compas.geometry import Line
@@ -31,13 +31,12 @@ else:
     Quaternion = ForwardRef("compas.geometry.Quaternion", module=__name__)
     Transformation = ForwardRef("compas.geometry.Transformation", module=__name__)
 
-LineType: TypeAlias = Union[Line, PointsLike]
-PlaneType: TypeAlias = Union[Plane, PointsLike]
-PolygonType: TypeAlias = Union[Polygon, PointsLike]
-PolylineType: TypeAlias = Union[Polyline, PointsLike]
-TriangleType: TypeAlias = PolygonType
-CircleType: TypeAlias = tuple[PlaneType, RealInput]
-QuaternionType: TypeAlias = Union[Quaternion, FloatSequenceLike]
-TransformationType: TypeAlias = Union[Transformation, Sequence[Sequence[RealInput]], NumericArray]
+LineLike: TypeAlias = Union[Line, RealSequences]
+PlaneLike: TypeAlias = Union[Plane, RealSequences]
+PolygonLike: TypeAlias = Union[Polygon, RealSequences]
+PolylineLike: TypeAlias = Union[Polyline, RealSequences]
+CircleData: TypeAlias = tuple[PlaneLike, RealNumber]
+QuaternionLike: TypeAlias = Union[Quaternion, RealSequence]
+TransformationLike: TypeAlias = Union[Transformation, Sequence[Sequence[RealNumber]], RealArray]
 
 QuadDiagonal: TypeAlias = Literal["shortest", "02", "13"]

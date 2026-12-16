@@ -6,8 +6,8 @@ from typing import get_type_hints
 import numpy as np
 import pytest
 
-from compas.typing import CoordinateProtocol
-from compas.typing import PointsProtocol
+from compas.typing import SliceableBufferProtocol
+from compas.typing import IndexedBufferProtocol
 from compas.datastructures import Mesh
 from compas.geometry import Point
 from compas.geometry import Frame
@@ -61,8 +61,8 @@ class IterableOnlyCoordinate:
 def test_runtime_coordinate_protocol_behavior_is_preserved():
     coordinate = DuckCoordinate(np.float32(1), np.float64(2), 3)
 
-    assert isinstance(coordinate, CoordinateProtocol)
-    assert isinstance([coordinate], PointsProtocol)
+    assert isinstance(coordinate, SliceableBufferProtocol)
+    assert isinstance([coordinate], IndexedBufferProtocol)
     assert Point(1, 2, 3) == coordinate
 
 
@@ -86,14 +86,14 @@ def test_geometry_aliases_resolve_in_public_signatures(operation, parameter, geo
 def test_indexing_only_coordinate_remains_usable_by_duck_typing():
     coordinate = IndexCoordinate(1, 2, 2)
 
-    assert not isinstance(coordinate, CoordinateProtocol)
+    assert not isinstance(coordinate, SliceableBufferProtocol)
     assert math.isclose(length_vector(coordinate), 3.0)
 
 
 def test_quaternion_conforms_to_coordinate_protocol_and_supports_slicing():
     quaternion = Quaternion(np.float32(1), np.int64(2), 3, 4)
 
-    assert isinstance(quaternion, CoordinateProtocol)
+    assert isinstance(quaternion, SliceableBufferProtocol)
     assert quaternion[:2] == [1.0, 2.0]
     assert quaternion == np.asarray([1, 2, 3, 4], dtype=np.float32)
     assert quaternion != IterableOnlyCoordinate(1, 2, 3, 4)

@@ -1,11 +1,5 @@
 from typing import Any
 
-from typing_extensions import TypeAlias
-
-from compas.typing import PointLike as _PointLike
-
-PointLike: TypeAlias = _PointLike
-
 Vertex = int
 Face = int
 Cell = int

@@ -109,6 +109,29 @@ Update imports from `compas.geometry` to `compas.linalg` for
 
 ## Geometry
 
+### Shared type names
+
+Import shared scalar and buffer types from `compas.typing`. Update existing
+annotations to use the names for their underlying data structures:
+
+| Previous name | Current name |
+| --- | --- |
+| `RealInput` | `RealNumber` |
+| `IntegralInput` | `IntegralNumber` |
+| `NumericArray` | `RealArray` |
+| `FloatSequenceLike`, `PointLike`, `VectorLike` | `RealSequence` |
+| `PointsLike` | `RealSequences` |
+| `PointGroupsLike` | `RealSequenceGroups` |
+| `IndicesLike` | `IndexSequence` |
+| `IndexGroupsLike` | `IndexSequences` |
+| `CoordinateProtocol` | `SliceableBufferProtocol` |
+| `PointsProtocol` | `IndexedBufferProtocol[RealSequence]` |
+| `PointGroupsProtocol` | `IndexedBufferProtocol[RealSequences]` |
+| `IndicesProtocol` | `IndexedBufferProtocol[typing.SupportsIndex]` |
+| `IndexGroupsProtocol` | `IndexedBufferProtocol[IndexSequence]` |
+
+For `isinstance()` checks, use the unsubscripted protocol.
+
 ### Geometric measurement properties
 
 Read whole-object measurements as properties, for example `polygon.area`,

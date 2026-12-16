@@ -22,16 +22,14 @@ from compas.geometry import is_point_on_segment
 from compas.geometry import normal_polygon
 from compas.geometry import transform_points
 from compas.tolerance import TOL
-from compas.typing import CoordinateProtocol
-from compas.typing import PointLike
-from compas.typing import VectorLike
+from compas.typing import RealSequence
+from compas.typing import SliceableBufferProtocol
 
-from ._typing import LineType
-from ._typing import PlaneType
-from ._typing import PolygonType
-from ._typing import PolylineType
-from ._typing import TransformationType
-from ._typing import TriangleType
+from ._typing import LineLike
+from ._typing import PlaneLike
+from ._typing import PolygonLike
+from ._typing import PolylineLike
+from ._typing import TransformationLike
 from .geometry import Geometry
 from .vector import Vector
 
@@ -41,7 +39,7 @@ if TYPE_CHECKING:
     from compas.geometry import Polyhedron
 
 
-class Point(Geometry, CoordinateProtocol[float]):
+class Point(Geometry, SliceableBufferProtocol[float]):
     """A point is defined by XYZ coordinates.
 
     Parameters
@@ -214,11 +212,11 @@ class Point(Geometry, CoordinateProtocol[float]):
         return iter([self.x, self.y, self.z])
 
     def __eq__(self, other: object) -> bool:
-        if not isinstance(other, CoordinateProtocol) or len(other) != 3:
+        if not isinstance(other, SliceableBufferProtocol) or len(other) != 3:
             return False
         return TOL.is_allclose(self, other)
 
-    def __add__(self, other: VectorLike) -> "Point":
+    def __add__(self, other: RealSequence) -> "Point":
         """Return the coordinate-wise sum of this point and another coordinate.
 
         Examples
@@ -229,7 +227,7 @@ class Point(Geometry, CoordinateProtocol[float]):
         """
         return Point(self.x + other[0], self.y + other[1], self.z + other[2])
 
-    def __sub__(self, other: PointLike) -> Vector:
+    def __sub__(self, other: RealSequence) -> Vector:
         """Return the displacement vector from another coordinate to this point.
 
         Examples
@@ -268,7 +266,7 @@ class Point(Geometry, CoordinateProtocol[float]):
     def __pow__(self, n: float) -> "Point":
         return Point(self.x**n, self.y**n, self.z**n)
 
-    def __iadd__(self, other: VectorLike) -> Self:
+    def __iadd__(self, other: RealSequence) -> Self:
         """Add another coordinate to this point in place and return this point.
 
         Examples
@@ -284,7 +282,7 @@ class Point(Geometry, CoordinateProtocol[float]):
         self.z += other[2]
         return self
 
-    def __isub__(self, other: VectorLike) -> Self:
+    def __isub__(self, other: RealSequence) -> Self:
         """Subtract another coordinate from this point in place and return this point.
 
         Examples
@@ -370,7 +368,7 @@ class Point(Geometry, CoordinateProtocol[float]):
     # Methods
     # ==========================================================================
 
-    def distance_to_point(self, point: PointLike) -> float:
+    def distance_to_point(self, point: RealSequence) -> float:
         """Compute the distance to another point.
 
         Parameters
@@ -393,7 +391,7 @@ class Point(Geometry, CoordinateProtocol[float]):
         """
         return distance_point_point(self, point)
 
-    def distance_to_line(self, line: LineType) -> float:
+    def distance_to_line(self, line: LineLike) -> float:
         """Compute the distance to a line.
 
         Parameters
@@ -417,7 +415,7 @@ class Point(Geometry, CoordinateProtocol[float]):
         """
         return distance_point_line(self, line)
 
-    def distance_to_plane(self, plane: PlaneType) -> float:
+    def distance_to_plane(self, plane: PlaneLike) -> float:
         """Compute the distance to a plane.
 
         Parameters
@@ -446,7 +444,7 @@ class Point(Geometry, CoordinateProtocol[float]):
     # 2D predicates
     # ==========================================================================
 
-    def in_polygon(self, polygon: PolygonType) -> bool:
+    def in_polygon(self, polygon: PolygonLike) -> bool:
         """Determine if the point lies inside the given polygon.
 
         For this test, the point and polygon are assumed to lie in the XY plane.
@@ -482,7 +480,7 @@ class Point(Geometry, CoordinateProtocol[float]):
         """
         return is_point_in_polygon_xy(self, polygon)
 
-    def in_convex_polygon(self, polygon: PolygonType) -> bool:
+    def in_convex_polygon(self, polygon: PolygonLike) -> bool:
         """Determine if the point lies inside the given convex polygon.
 
         For this test, the point and polygon are assumed to lie in the XY plane.
@@ -523,7 +521,7 @@ class Point(Geometry, CoordinateProtocol[float]):
     # 3D predicates
     # ==========================================================================
 
-    def on_line(self, line: LineType, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+    def on_line(self, line: LineLike, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Determine if the point lies on the given line.
 
         Parameters
@@ -551,7 +549,7 @@ class Point(Geometry, CoordinateProtocol[float]):
         """
         return TOL.is_zero(self.distance_to_line(line), tol)
 
-    def on_segment(self, segment: LineType, tol: Union[float, None] = None) -> bool:
+    def on_segment(self, segment: LineLike, tol: Union[float, None] = None) -> bool:
         """Determine if the point lies on the given segment.
 
         Parameters
@@ -579,7 +577,7 @@ class Point(Geometry, CoordinateProtocol[float]):
         """
         return is_point_on_segment(self, segment, tol=tol)
 
-    def on_polyline(self, polyline: PolylineType) -> bool:
+    def on_polyline(self, polyline: PolylineLike) -> bool:
         """Determine if the point lies on the given polyline.
 
         Parameters
@@ -604,7 +602,7 @@ class Point(Geometry, CoordinateProtocol[float]):
         """
         return is_point_on_polyline(self, polyline)
 
-    def on_plane(self, plane: PlaneType, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+    def on_plane(self, plane: PlaneLike, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Determine if the point lies on the given plane.
 
         Parameters
@@ -674,7 +672,7 @@ class Point(Geometry, CoordinateProtocol[float]):
         """
         return TOL.is_zero(self.distance_to_point(curve.closest_point(self)), tol)
 
-    def in_triangle(self, triangle: TriangleType) -> bool:
+    def in_triangle(self, triangle: PolygonLike) -> bool:
         """Determine if the point lies inside the given triangle.
 
         Parameters
@@ -753,7 +751,7 @@ class Point(Geometry, CoordinateProtocol[float]):
     # Transformations
     # ==========================================================================
 
-    def transform(self, transformation: TransformationType) -> None:
+    def transform(self, transformation: TransformationLike) -> None:
         """Transform this point.
 
         Parameters

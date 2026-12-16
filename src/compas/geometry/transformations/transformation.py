@@ -20,9 +20,8 @@ from compas.linalg.transformations import matrix_from_frame
 from compas.linalg.transformations import matrix_from_translation
 from compas.linalg.transformations import translation_from_matrix
 from compas.tolerance import TOL
-from compas.typing import FloatSequenceLike
-from compas.typing import PointLike
-from compas.typing import RealInput
+from compas.typing import RealNumber
+from compas.typing import RealSequence
 
 if TYPE_CHECKING:
     from compas.geometry import Frame
@@ -33,7 +32,7 @@ if TYPE_CHECKING:
     from compas.geometry import Translation
     from compas.geometry import Vector
 
-Matrix: TypeAlias = list[list[RealInput]]
+Matrix: TypeAlias = list[list[RealNumber]]
 # Retained mutable lists are invariant. Context-typed numeric literals fit these
 # two owned representations; pre-bound narrower lists cannot soundly be widened.
 MatrixInput: TypeAlias = Union[Matrix, list[list[float]]]
@@ -94,7 +93,7 @@ class Transformation(Data):
     def __imul__(self, other: "Transformation") -> "Transformation":
         return self.concatenated(other)
 
-    def __getitem__(self, key: tuple[int, int]) -> RealInput:
+    def __getitem__(self, key: tuple[int, int]) -> RealNumber:
         i, j = key
         return self.matrix[i][j]
 
@@ -102,7 +101,7 @@ class Transformation(Data):
         i, j = key
         self.matrix[i][j] = value
 
-    def __iter__(self) -> Iterator[Sequence[RealInput]]:
+    def __iter__(self) -> Iterator[Sequence[RealNumber]]:
         return iter(self.matrix)
 
     def __eq__(self, other: object, tol: Union[float, None] = None) -> bool:
@@ -182,12 +181,12 @@ class Transformation(Data):
         return Vector(x[0], x[1], x[2]), Vector(y[0], y[1], y[2])
 
     @property
-    def list(self) -> list[RealInput]:
+    def list(self) -> list[RealNumber]:
         """The matrix entries flattened in row-major order."""
         return [a for c in self.matrix for a in c]
 
     @property
-    def determinant(self) -> RealInput:
+    def determinant(self) -> RealNumber:
         """The determinant of the transformation matrix."""
         return matrix_determinant(self.matrix)
 
@@ -213,7 +212,7 @@ class Transformation(Data):
         return cls(matrix)
 
     @classmethod
-    def from_list(cls, numbers: Sequence[RealInput]) -> Self:
+    def from_list(cls, numbers: Sequence[RealNumber]) -> Self:
         """Creates a transformation from a list of 16 numbers.
 
         Parameters
@@ -246,10 +245,10 @@ class Transformation(Data):
     @classmethod
     def from_euler_angles(
         cls,
-        euler_angles: Union[FloatSequenceLike, Sequence[SupportsFloat]],
+        euler_angles: Union[RealSequence, Sequence[SupportsFloat]],
         static: bool = True,
         axes: str = "xyz",
-        point: PointLike = (0.0, 0.0, 0.0),
+        point: RealSequence = (0.0, 0.0, 0.0),
     ) -> Self:
         """Construct a transformation from a rotation represented by Euler angles.
 
