@@ -15,6 +15,7 @@ from compas.typing import PointsLike
 from compas.typing import Float64Array
 from compas.typing import FloatSequenceLike
 from compas.typing import FloatingArray
+from compas.typing import IndexGroupsLike
 from compas.typing import IndicesLike
 from compas.typing import Int32Array
 from compas.typing import IntegerArray
@@ -44,6 +45,7 @@ from compas.geometry import intersection_plane_circle
 from compas.geometry import intersection_ray_mesh
 from compas.geometry import is_polygon_in_polygon_xy
 from compas.geometry import orthonormalize_axes
+from compas.geometry import quadmesh_planarize
 from compas.geometry import constrained_delaunay_triangulation
 from compas.geometry import delaunay_triangulation
 from compas.geometry import trimesh_remesh
@@ -58,6 +60,7 @@ from compas.geometry import trimesh_massmatrix
 from compas.geometry import transform_points
 from compas.geometry._core.predicates_2 import is_intersection_segment_segment_xy
 from compas.geometry.triangulation import triangulate_polygon
+from compas.geometry.trimesh.matrices import MassMatrixResult
 from compas.datastructures import Graph
 from compas.datastructures import Mesh
 from compas.scene import SceneAttributeUpdate
@@ -262,11 +265,12 @@ trimesh_remesh_along_isoline((vertices32, triangles32), np.asarray([0.0, 1.0, 0.
 intersection_mesh_mesh((vertices32, triangles32), (vertices64, triangles64))
 trimesh_slice((vertices32, triangles32), [([0.0, 0.0, 0.0], [0.0, 0.0, 1.0])])
 intersection_ray_mesh(([0.0, 0.0, -1.0], [0.0, 0.0, 1.0]), (vertices32, triangles32))
-trimesh_geodistance((vertices32, triangles32), 0)
-trimesh_isolines((vertices32, triangles32), np.asarray([0, 1, 0], dtype=np.int64))
-trimesh_massmatrix((vertices32, triangles32))
-trimesh_harmonic((vertices32, triangles32))
-trimesh_lscm((vertices32, triangles32))
+assert_type(trimesh_geodistance((vertices32, triangles32), 0), FloatSequenceLike)
+assert_type(trimesh_isolines((vertices32, triangles32), np.asarray([0, 1, 0], dtype=np.int64)), tuple[PointsLike, IndexGroupsLike])
+assert_type(trimesh_massmatrix((vertices32, triangles32)), MassMatrixResult)
+assert_type(trimesh_harmonic((vertices32, triangles32)), PointsLike)
+assert_type(trimesh_lscm((vertices32, triangles32)), PointsLike)
+assert_type(quadmesh_planarize((vertices32, triangles32)), PointsLike)
 normals64 = np.asarray([[0, 0, 1]] * 3, dtype=np.float64)
 uvs32 = np.asarray([[0, 0], [1, 0], [0, 1]], dtype=np.float32)
 polylines64 = np.asarray([[[0, 0, 0], [1, 0, 0]]], dtype=np.float64)

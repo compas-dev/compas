@@ -1,6 +1,8 @@
 from compas.plugins import PluginNotInstalledError
 from compas.plugins import pluggable
 from compas.typing import FloatSequenceLike
+from compas.typing import IndexGroupsLike
+from compas.typing import PointsLike
 from compas.typing import VerticesFaces
 
 
@@ -8,7 +10,7 @@ def trimesh_isolines(
     mesh: VerticesFaces,
     scalarfield: FloatSequenceLike,
     number_of_isolines: int = 50,
-) -> tuple[list[list[float]], list[list[int]]]:
+) -> tuple[PointsLike, IndexGroupsLike]:
     """Compute isolines of a scalar field on a triangle mesh.
 
     Parameters
@@ -22,9 +24,9 @@ def trimesh_isolines(
 
     Returns
     -------
-    tuple[list[list[float]], list[list[int]]]
-        The generated point coordinates and the isoline segments as pairs of
-        point indices.
+    tuple[PointsLike, IndexGroupsLike]
+        The generated points and the isoline segments as pairs of point indices.
+        Either buffer can be a Python sequence or a NumPy array.
 
     Notes
     -----
@@ -39,5 +41,5 @@ def _trimesh_isolines(
     mesh: VerticesFaces,
     scalarfield: FloatSequenceLike,
     number_of_isolines: int = 50,
-) -> tuple[list[list[float]], list[list[int]]]:
+) -> tuple[PointsLike, IndexGroupsLike]:
     raise PluginNotInstalledError

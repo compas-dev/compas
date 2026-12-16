@@ -1,6 +1,7 @@
 from operator import index as integer_index
 
 from compas.plugins import pluggable
+from compas.typing import PointsLike
 from compas.typing import RealInput
 from compas.typing import VerticesFaces
 
@@ -19,7 +20,7 @@ def _face_flatness(vertices: list[list[RealInput]], face: list[int]) -> float:
 
 
 @pluggable(category="quadmesh")
-def quadmesh_planarize(M: VerticesFaces, kmax: int = 500, maxdev: float = 0.005) -> list[list[RealInput]]:
+def quadmesh_planarize(M: VerticesFaces, kmax: int = 500, maxdev: float = 0.005) -> PointsLike:
     """Planarize the faces of a quad mesh.
 
     Parameters
@@ -33,8 +34,8 @@ def quadmesh_planarize(M: VerticesFaces, kmax: int = 500, maxdev: float = 0.005)
 
     Returns
     -------
-    list[list[float]]
-        The planarized vertex coordinates.
+    PointsLike
+        The planarized vertex coordinates, as a sequence of coordinates or an `(N, 3)` NumPy array.
 
     Notes
     -----

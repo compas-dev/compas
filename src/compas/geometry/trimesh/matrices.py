@@ -4,11 +4,14 @@ from typing import Literal
 from typing import Union
 from typing import overload
 
+from typing_extensions import TypeAlias
+
 from compas.linalg.vectors import cross_vectors
 from compas.linalg.vectors import dot_vectors
 from compas.linalg.vectors import length_vector
 from compas.plugins import PluginNotInstalledError
 from compas.plugins import pluggable
+from compas.typing import FloatSequenceLike
 from compas.typing import RealInput
 from compas.typing import VerticesFaces
 
@@ -21,12 +24,17 @@ if TYPE_CHECKING:
     from scipy.sparse import csr_array
     from scipy.sparse import csr_matrix
     from scipy.sparse import dia_matrix
+    from scipy.sparse import sparray
+    from scipy.sparse import spmatrix
 
     from compas.datastructures import Mesh
     from compas.datastructures.mesh.types import Edge
 
 
-def trimesh_massmatrix(mesh: VerticesFaces) -> list[float]:
+MassMatrixResult: TypeAlias = Union[FloatSequenceLike, "spmatrix", "sparray"]
+
+
+def trimesh_massmatrix(mesh: VerticesFaces) -> MassMatrixResult:
     """Compute the per-vertex mass matrix of a triangle mesh.
 
     Parameters
@@ -36,8 +44,9 @@ def trimesh_massmatrix(mesh: VerticesFaces) -> list[float]:
 
     Returns
     -------
-    list[float]
-        The mass associated with every vertex.
+    FloatSequenceLike | scipy.sparse.spmatrix | scipy.sparse.sparray
+        One mass per vertex, as a sequence, a one-dimensional NumPy array, or an
+        `(N, N)` SciPy sparse diagonal matrix or array, in mesh vertex order.
 
     Notes
     -----
@@ -48,7 +57,7 @@ def trimesh_massmatrix(mesh: VerticesFaces) -> list[float]:
 
 
 @pluggable(category="trimesh")
-def _trimesh_massmatrix(mesh: VerticesFaces) -> list[float]:
+def _trimesh_massmatrix(mesh: VerticesFaces) -> MassMatrixResult:
     raise PluginNotInstalledError
 
 
