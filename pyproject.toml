@@ -14,7 +14,7 @@ authors = [{ name = "tom van mele", email = "tom.v.mele@gmail.com" }]
 license = "MIT"
 license-files = ["LICENSE"]
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.9.7"
 dynamic = ['version']
 classifiers = [
     "Development Status :: 5 - Production/Stable",
