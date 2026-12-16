@@ -6,13 +6,13 @@ from typing import Union
 from compas.colors import Color
 from compas.geometry import Arc
 
+from ._strokeobject import _StrokeObject
 from .descriptors.color import ColorAttribute
-from .sceneobject import SceneObject
 from .sceneobject import SceneStateField
 from .sceneobject import _positive_display_size
 
 
-class ArcObject(SceneObject):
+class ArcObject(_StrokeObject):
     """Hold the authored stroke and endpoint settings for an analytic circular arc.
 
     Parameters
@@ -42,7 +42,7 @@ class ArcObject(SceneObject):
 
     """
 
-    endpoint_color = ColorAttribute()
+    endpoint_color = ColorAttribute(inherit="vertex_contrast_color")
 
     __scene_state_namespace__ = "compas.scene.ArcObject"
     __scene_state_fields__ = (
@@ -93,7 +93,7 @@ class ArcObject(SceneObject):
         super().__init__(item=item, **kwargs)
         self.stroke_width = stroke_width
         self.show_endpoints = show_endpoints
-        self.endpoint_color = endpoint_color or self.color
+        self.endpoint_color = endpoint_color
         self.endpoint_size = endpoint_size
 
     @property

@@ -47,7 +47,7 @@ class PlaneObject(GeometryObject):
 
     """
 
-    boundary_color = ColorAttribute()
+    boundary_color = ColorAttribute(inherit="contrast_color")
     base_point_color = ColorAttribute()
     normal_color = ColorAttribute()
 
@@ -111,7 +111,7 @@ class PlaneObject(GeometryObject):
         super().__init__(**kwargs)
         self.base_size = base_size
         self.show_base = show_base
-        self.boundary_color = boundary_color or self.color
+        self.boundary_color = boundary_color
         self.boundary_width = boundary_width
         self.base_point_color = base_point_color or self.color
         self.base_point_size = base_point_size

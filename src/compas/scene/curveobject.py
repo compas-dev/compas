@@ -7,15 +7,15 @@ from typing import Union
 from compas.colors import Color
 from compas.geometry import Curve
 
+from ._strokeobject import _StrokeObject
 from .descriptors.color import ColorAttribute
 from .exceptions import SceneItemNotBoundError
-from .sceneobject import SceneObject
 from .sceneobject import SceneStateField
 from .sceneobject import _positive_display_size
 from .sceneobject import _visibility
 
 
-class CurveObject(SceneObject):
+class CurveObject(_StrokeObject):
     """Display a bounded curve with a sampled stroke and optional endpoints.
 
     Parameters
@@ -48,7 +48,7 @@ class CurveObject(SceneObject):
 
     """
 
-    endpoint_color = ColorAttribute()
+    endpoint_color = ColorAttribute(inherit="vertex_contrast_color")
     __scene_state_namespace__ = "compas.scene.CurveObject"
     __scene_state_fields__ = (
         SceneStateField("resolution", int, default=128, required=False, editable=True),
@@ -101,7 +101,7 @@ class CurveObject(SceneObject):
         self.show_stroke = _visibility(show_stroke)
         self.stroke_width = stroke_width
         self.show_endpoints = _visibility(show_endpoints)
-        self.endpoint_color = endpoint_color or self.color
+        self.endpoint_color = endpoint_color
         self.endpoint_size = endpoint_size
 
     @property

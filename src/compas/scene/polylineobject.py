@@ -5,12 +5,12 @@ from typing import Union
 
 from compas.geometry import Polyline
 
-from .sceneobject import SceneObject
+from ._strokeobject import _StrokeObject
 from .sceneobject import SceneStateField
 from .sceneobject import _positive_display_size
 
 
-class PolylineObject(SceneObject):
+class PolylineObject(_StrokeObject):
     """Hold the authored settings for a polyline stroke.
 
     Parameters

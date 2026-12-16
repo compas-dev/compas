@@ -9,6 +9,7 @@ from compas.datastructures import Graph
 from compas.datastructures import Mesh
 from compas.datastructures import VolMesh
 from compas.geometry import Box
+from compas.geometry import Line
 from compas.geometry import Translation
 from compas.scene import DimensionStyle
 from compas.scene import DistanceDimension
@@ -72,7 +73,7 @@ def test_scene_serialization_separates_objects_from_hierarchy():
     box = scene.add(Box(), name="Box")
     data = scene.__data__
 
-    assert data["version"] == Scene.SCHEMA_VERSION == 8
+    assert data["version"] == Scene.SCHEMA_VERSION == 9
     assert [obj.guid for obj in data["objects"]] == [scene.root.guid, box.guid]
     assert data["annotations"] == []
     assert data["hierarchy"] == {
@@ -110,6 +111,7 @@ def test_scene_schema_v4_distance_annotation_migrates_layout_on_binding():
     legacy_entry_data = current_entry.__data__
     del legacy_entry_data["layout"]
     del legacy_entry_data["version"]
+    del legacy_entry_data["color"]
     legacy_entry = SceneAnnotation.__from_data__(legacy_entry_data)
     scene_data = Scene().__data__
     scene_data["version"] = 4
@@ -129,6 +131,7 @@ def test_scene_schema_v4_text_annotation_keeps_layout_none_on_binding():
     legacy_entry_data = current_entry.__data__
     del legacy_entry_data["layout"]
     del legacy_entry_data["version"]
+    del legacy_entry_data["color"]
     legacy_entry = SceneAnnotation.__from_data__(legacy_entry_data)
     scene_data = Scene().__data__
     scene_data["version"] = 4
@@ -150,6 +153,7 @@ def test_real_schema_v4_json_migrates_unversioned_annotation_payload_before_bind
     del payload["data"]["annotation_groups"]
     entry_data = payload["data"]["annotations"][0]["data"]
     del entry_data["version"]
+    del entry_data["color"]
     del entry_data["layout"]
 
     restored = Scene.from_jsonstring(json.dumps(payload))
@@ -179,6 +183,7 @@ def test_schema_v6_json_rejects_unversioned_legacy_annotation_shape():
     del payload["data"]["annotation_groups"]
     entry_data = payload["data"]["annotations"][0]["data"]
     del entry_data["version"]
+    del entry_data["color"]
     del entry_data["layout"]
 
     with pytest.raises(ValueError, match="version 6 requires current scene-annotation entries"):
@@ -194,6 +199,7 @@ def test_scene_schema_v5_migrates_legacy_dimension_style_without_changing_appear
     del payload["data"]["annotation_groups"]
     entry_data = payload["data"]["annotations"][0]["data"]
     entry_data["version"] = 2
+    del entry_data["color"]
     style_data = entry_data["style"]["data"]
     del style_data["version"]
     del style_data["extension_line_width"]
@@ -211,7 +217,10 @@ def test_scene_schema_v6_rejects_legacy_dimension_style():
     payload = json.loads(scene.to_jsonstring())
     payload["data"]["version"] = 6
     del payload["data"]["annotation_groups"]
-    style_data = payload["data"]["annotations"][0]["data"]["style"]["data"]
+    entry_data = payload["data"]["annotations"][0]["data"]
+    entry_data["version"] = 3
+    del entry_data["color"]
+    style_data = entry_data["style"]["data"]
     del style_data["version"]
     del style_data["extension_line_width"]
 
@@ -644,3 +653,54 @@ def test_external_store_checks_existing_reference_domains_and_normalizes_annotat
     assert isinstance(entry.layout, DistanceDimensionLayout)
     with pytest.raises(TypeError, match="Annotation items belong"):
         scene.add_reference(dimension.guid, name="Invalid spatial reference")
+
+
+def test_automatic_mesh_channel_colors_and_overrides_round_trip():
+    mesh = Box(1).to_polygonal_surface().to_mesh()
+    occurrence = MeshObject(item=mesh, color=Color(0, 0, 0, 0.7))
+    edge = next(mesh.edges())
+    occurrence.edge_color[edge] = Color.green()
+    assert occurrence.show_faces and occurrence.show_edges and occurrence.show_vertices
+    assert occurrence.vertex_size == 5.0 and occurrence.edge_width == 2.0
+    assert occurrence.face_color.default == Color(0, 0, 0, 0.7)
+    assert occurrence.edge_color.default == Color(0.25, 0.25, 0.25, 0.7)
+    assert occurrence.vertex_color.default == Color(0.5, 0.5, 0.5, 0.7)
+    occurrence.vertex_color.default = Color.yellow()
+    occurrence.show_edges = False
+
+    restored = MeshObject.from_jsonstring(occurrence.to_jsonstring())
+    restored.color = Color.white()
+    assert restored.edge_color.default == Color(0.6, 0.6, 0.6)
+    assert restored.vertex_size == 5.0 and restored.edge_width == 2.0
+    restored.color = Color.blue()
+    assert not restored.show_edges and restored.show_vertices
+    assert restored.face_color.default == Color.blue()
+    assert restored.edge_color.default == Color(0.25, 0.25, 1)
+    assert restored.edge_color[edge] == Color.green()
+    assert restored.vertex_color.default == Color.yellow()
+    restored.vertex_color.default = None
+    assert restored.vertex_color.default == Color(0.5, 0.5, 1)
+
+
+def test_legacy_scene_preserves_saved_colors_and_visibility():
+    scene = Scene()
+    mesh = scene.add(Box(1).to_polygonal_surface().to_mesh(), face_color=Color.cyan(), show_vertices=False, show_edges=False, vertex_size=1, edge_width=1)
+    box = scene.add(Box(1), color=Color.blue(), show_vertices=True)
+    line = scene.add(Line([0, 0, 0], [1, 0, 0]), color=Color.red())
+    note = scene.add_annotation(TextAnnotation("Survey", [0, 0, 0]))
+    data = json.loads(scene.to_jsonstring())
+    data["data"]["version"] = 8
+    objects = {record["guid"]: record["data"]["extensions"] for record in data["data"]["objects"]}
+    del objects[str(line.guid)]["compas.scene.StrokeObject"]
+    note_data = data["data"]["annotations"][0]["data"]
+    note_data["version"] = 3
+    del note_data["color"]
+
+    restored = Scene.from_jsonstring(json.dumps(data))
+    restored_mesh = restored.object(mesh.guid)
+    assert restored_mesh.face_color.default == Color.cyan()
+    assert restored_mesh.vertex_size == 1 and restored_mesh.edge_width == 1
+    assert restored_mesh.show_faces and not restored_mesh.show_vertices and not restored_mesh.show_edges
+    assert restored.object(box.guid).vertex_color == Color.blue()
+    assert restored.object(line.guid).stroke_color == Color.red()
+    assert restored.annotation(note.guid).color is None

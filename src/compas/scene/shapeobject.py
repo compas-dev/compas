@@ -135,7 +135,7 @@ class ShapeObject(GeometryObject):
 
     """
 
-    edge_color = ColorAttribute()
+    edge_color = ColorAttribute(inherit="contrast_color")
 
     __scene_state_namespace__ = "compas.scene.ShapeObject"
     __scene_state_fields__ = (
@@ -183,7 +183,7 @@ class ShapeObject(GeometryObject):
         super().__init__(**kwargs)
         self.show_fill = show_fill
         self.show_edges = show_edges
-        self.edge_color = edge_color or self.color
+        self.edge_color = edge_color
         self.edge_width = edge_width
         self.u_resolution = u_resolution
         self.v_resolution = v_resolution

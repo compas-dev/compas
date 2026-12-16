@@ -193,7 +193,7 @@ def test_arc_object_uses_shared_color_and_validates_stroke_and_endpoint_settings
     occurrence = ArcObject(arc, color=Color.blue(), show=False)
     assert occurrence.arc is arc
     assert occurrence.color == Color.blue() and not occurrence.show
-    assert list(occurrence.editable_attributes()) == ["name", "opacity", "show", "color", "stroke_width", "show_endpoints", "endpoint_color", "endpoint_size"]
+    assert list(occurrence.editable_attributes()) == ["name", "opacity", "show", "color", "stroke_color", "stroke_width", "show_endpoints", "endpoint_color", "endpoint_size"]
     assert not occurrence.show_endpoints and occurrence.endpoint_size == 6
 
     occurrence.update_editable_attribute("show_endpoints", True)
@@ -224,7 +224,7 @@ def test_closed_conic_owns_stroke_and_center_settings(conic, object_type, attrib
     assert sceneobject.center_color == Color.red() and sceneobject.color == Color.blue()
     expected_namespace = f"compas.scene.{object_type.__name__}"
     data = sceneobject.__data__
-    assert set(data["extensions"]) == {expected_namespace}
+    assert set(data["extensions"]) == {expected_namespace, "compas.scene.StrokeObject"}
     restored = object_type.__from_data__(data)
     assert restored.center_color == Color.red() and restored.item_guid == conic.guid
     for name in ("stroke_width", "center_size"):
@@ -330,7 +330,7 @@ def test_line_object_owns_stroke_settings():
     assert occurrence.line is line
     assert occurrence.color == Color.blue() and not occurrence.show
     assert occurrence.stroke_width == 1.0
-    assert list(occurrence.editable_attributes()) == ["name", "opacity", "show", "color", "stroke_width"]
+    assert list(occurrence.editable_attributes()) == ["name", "opacity", "show", "color", "stroke_color", "stroke_width"]
 
     occurrence.update_editable_attribute("stroke_width", 2)
     for invalid in (False, 0, -1, float("nan"), float("inf")):
@@ -347,7 +347,8 @@ def test_polyline_and_polygon_own_their_editable_display_settings():
 
     assert path_object.polyline is path
     assert polygon_object.polygon is polygon
-    assert polygon_object.boundary_color == Color.blue()
+    assert polygon_object.boundary_color is None
+    assert polygon_object.automatic_color("boundary_color") == Color(0.25, 0.25, 1.0)
     polygon_object.update_editable_attribute("show_fill", False)
     polygon_object.update_editable_attribute("boundary_color", Color.red())
     assert not polygon_object.show_fill and polygon_object.show_boundary

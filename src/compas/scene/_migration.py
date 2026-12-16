@@ -8,8 +8,8 @@ if TYPE_CHECKING:
     from .scene import Scene
 
 
-_SCENE_SCHEMA_VERSION = 8
-_LEGACY_VERSIONS = {4, 5, 6, 7}
+_SCENE_SCHEMA_VERSION = 9
+_LEGACY_VERSIONS = {4, 5, 6, 7, 8}
 _GEOMETRY_NAMESPACE = "compas.scene.GeometryObject"
 _GEOMETRY_FIELDS = {"show_points", "show_lines", "show_surfaces", "pointcolor", "linecolor", "surfacecolor", "pointsize", "linewidth"}
 _INDEXED_FIELDS = {
@@ -123,7 +123,7 @@ def _prepare_scene_data(data: dict[str, Any]) -> dict[str, Any]:
         version = data["version"]
         if type(version) is not int or version not in {*_LEGACY_VERSIONS, _SCENE_SCHEMA_VERSION}:
             raise ValueError(f"Unsupported scene schema version: {version}.")
-        if version >= 7:
+        if version == _SCENE_SCHEMA_VERSION:
             return data
     elif "root" in data:
         return data
@@ -136,7 +136,44 @@ def _prepare_scene_data(data: dict[str, Any]) -> dict[str, Any]:
     objects = data.get("objects")
     if not isinstance(objects, list):
         return data
-    return {**data, "objects": [_migrate_object(obj) for obj in objects]}
+    if version < 7:
+        objects = [_migrate_object(obj) for obj in objects]
+    return {**data, "objects": [_preserve_nullable_colors(obj) for obj in objects]}
+
+
+def _preserve_nullable_colors(obj: Any) -> Any:
+    """Keep the former base-color fallback of saved solid channels.
+
+    Parameters
+    ----------
+    obj
+        A serialized scene-object envelope.
+
+    Returns
+    -------
+    Any
+        The envelope with old automatic solid colors recorded explicitly.
+
+    Examples
+    --------
+    >>> _preserve_nullable_colors({"data": {}})
+    {'data': {}}
+
+    """
+    if not isinstance(obj, dict) or not isinstance(data := obj.get("data"), dict):
+        return obj
+    extensions = data.get("extensions")
+    if not isinstance(extensions, dict) or data.get("color") is None:
+        return obj
+    for namespace, names in (
+        ("compas.scene.BoxObject", ("vertex_color",)),
+        ("compas.scene.BrepObject", ("edge_color", "vertex_color")),
+    ):
+        fields = extensions.get(namespace)
+        if isinstance(fields, dict):
+            replacement = {name: data["color"] for name in names if fields.get(name) is None}
+            return {**obj, "data": {**data, "extensions": {**extensions, namespace: {**fields, **replacement}}}}
+    return obj
 
 
 def _migrate_object(obj: Any) -> Any:

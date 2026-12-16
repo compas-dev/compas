@@ -5,12 +5,12 @@ from typing import Union
 
 from compas.geometry import Line
 
-from .sceneobject import SceneObject
+from ._strokeobject import _StrokeObject
 from .sceneobject import SceneStateField
 from .sceneobject import _positive_display_size
 
 
-class LineObject(SceneObject):
+class LineObject(_StrokeObject):
     """Hold the authored display settings for a Core line segment.
 
     Parameters

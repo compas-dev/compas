@@ -113,9 +113,9 @@ class _IndexedSurfaceObject(SceneObject):
 
     """
 
-    vertex_color = ColorDictAttribute()
-    edge_color = ColorDictAttribute()
-    face_color = ColorDictAttribute()
+    vertex_color = ColorDictAttribute(inherit="vertex_contrast_color")
+    edge_color = ColorDictAttribute(inherit="contrast_color")
+    face_color = ColorDictAttribute(inherit="color")
 
     def __init__(
         self,
@@ -165,10 +165,9 @@ class _IndexedSurfaceObject(SceneObject):
         self.vertex_keys = _index_keys(vertex_keys)
         self.edge_keys = _edge_keys(edge_keys)
         self.face_keys = _index_keys(face_keys)
-        # A ColorDict can have a meaningful fallback even without explicit keys.
-        self.vertex_color = vertex_color if isinstance(vertex_color, ColorDict) or vertex_color else self.contrast_color
-        self.edge_color = edge_color if isinstance(edge_color, ColorDict) or edge_color else self.contrast_color
-        self.face_color = face_color if isinstance(face_color, ColorDict) or face_color else self.color
+        self.vertex_color = vertex_color
+        self.edge_color = edge_color
+        self.face_color = face_color
         self.vertex_size = vertex_size
         self.edge_width = edge_width
         self.use_vertex_colors = use_vertex_colors

@@ -10,11 +10,31 @@ from compas.colors.colordict import ColorDict
 
 
 class ColorDictAttribute:
-    """Descriptor for color dictionaries."""
+    """Store per-component overrides with an optional inherited default.
 
-    def __init__(self, default: ColorInput = None) -> None:
+    Parameters
+    ----------
+    default
+        The default color of a standalone dictionary.
+    inherit
+        An owner attribute supplying the fallback when the dictionary has
+        no authored default.
+
+    Examples
+    --------
+    >>> class Owner:
+    ...     color = Color.red()
+    ...     colors = ColorDictAttribute(inherit="color")
+    >>> Owner().colors.default.hex
+    '#ff0000'
+
+    """
+
+    def __init__(self, default: ColorInput = None, *, inherit: Union[str, None] = None) -> None:
+        """Configure the descriptor's fallback behavior."""
         super().__init__()
         self.default = default
+        self.inherit = inherit
 
     def __set_name__(self, owner: type[object], name: str) -> None:
         """Record the public and private attribute names.
@@ -66,6 +86,8 @@ class ColorDictAttribute:
             colordict = ColorDict(default=self.default)
             setattr(obj, self.private_name, colordict)
 
+        if self.inherit is not None:
+            colordict.fallback = getattr(obj, self.inherit)
         return colordict
 
     def __set__(
@@ -90,9 +112,10 @@ class ColorDictAttribute:
         colordict = getattr(obj, self.name)
 
         if isinstance(value, ColorDict):
-            colordict.clear()
-            colordict.default = value.default
-            colordict.update(value)
+            if value is not colordict:
+                colordict.clear()
+                colordict.default = value.default_override
+                colordict.update(value)
 
         elif isinstance(value, Mapping):
             colordict.clear()

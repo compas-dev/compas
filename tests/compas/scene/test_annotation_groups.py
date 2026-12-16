@@ -53,6 +53,8 @@ def test_v7_scene_reopens_with_ungrouped_annotations():
     data = envelope["data"]
     del data["annotation_groups"]
     data["version"] = 7
+    data["annotations"][0]["data"]["version"] = 3
+    del data["annotations"][0]["data"]["color"]
 
     restored = Scene.from_jsonstring(json.dumps(envelope))
     assert restored.annotation_groups == ()

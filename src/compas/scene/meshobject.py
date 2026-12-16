@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import Any
 from typing import Union
 from typing import cast
@@ -21,7 +22,7 @@ class MeshObject(_IndexedSurfaceObject):
     Parameters
     ----------
     show_vertices, show_edges, show_faces
-        Whether to draw each configured component set.
+        Whether to draw each configured component set. All three default to visible.
     vertex_color, edge_color, face_color
         The default colors or per-component overrides for the three channels.
     vertex_size, edge_width
@@ -48,20 +49,20 @@ class MeshObject(_IndexedSurfaceObject):
 
     __scene_state_namespace__ = "compas.scene.MeshObject"
     __scene_state_fields__ = (
-        *_INDEXED_SURFACE_STATE_FIELDS,
+        *(replace(field, default=False) if field.name in {"show_edges", "show_vertices"} else field for field in _INDEXED_SURFACE_STATE_FIELDS),
         SceneStateField("hide_coplanar_edges", bool, default=False, required=False),
     )
 
     def __init__(
         self,
-        show_vertices: bool = False,
-        show_edges: bool = False,
+        show_vertices: bool = True,
+        show_edges: bool = True,
         show_faces: bool = True,
         vertex_color: Union[Mapping[Any, ColorInput], Color, None] = None,
         edge_color: Union[Mapping[Any, ColorInput], Color, None] = None,
         face_color: Union[Mapping[Any, ColorInput], Color, None] = None,
-        vertex_size: float = 1.0,
-        edge_width: float = 1.0,
+        vertex_size: float = 5.0,
+        edge_width: float = 2.0,
         hide_coplanar_edges: bool = False,
         use_vertex_colors: bool = False,
         *,
@@ -79,7 +80,7 @@ class MeshObject(_IndexedSurfaceObject):
         vertex_color, edge_color, face_color
             The default colors or per-component overrides for the three channels.
         vertex_size, edge_width
-            Vertex marker size and edge width in logical pixels.
+            Vertex marker size and edge width in logical pixels. They default to five and two pixels, respectively.
         hide_coplanar_edges
             Whether a renderer should suppress coplanar edges.
         use_vertex_colors

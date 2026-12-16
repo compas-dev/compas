@@ -96,13 +96,13 @@ class SurfaceObject(GeometryObject):
     show_boundary
         Whether to draw the geometric boundary.
     boundary_color
-        Boundary color. Defaults to the base color.
+        Boundary color. None derives it from the current base color.
     boundary_width
         Boundary width in logical pixels.
     show_isocurves
         Whether to draw the parametric grid.
     isocurve_color
-        Grid curve color. Defaults to the base color.
+        Grid curve color. None derives it from the current base color.
     isocurve_width
         Grid curve width in logical pixels.
     u_resolution
@@ -119,8 +119,8 @@ class SurfaceObject(GeometryObject):
 
     """
 
-    boundary_color = ColorAttribute()
-    isocurve_color = ColorAttribute()
+    boundary_color = ColorAttribute(inherit="contrast_color")
+    isocurve_color = ColorAttribute(inherit="contrast_color")
 
     __scene_state_namespace__ = "compas.scene.SurfaceObject"
     __scene_state_fields__ = (
@@ -158,13 +158,13 @@ class SurfaceObject(GeometryObject):
         show_boundary
             Whether to draw the geometric boundary.
         boundary_color
-            Boundary color. Defaults to the base color.
+            Boundary color. None derives it from the current base color.
         boundary_width
             Boundary width in logical pixels.
         show_isocurves
             Whether to draw the parametric grid.
         isocurve_color
-            Grid curve color. Defaults to the base color.
+            Grid curve color. None derives it from the current base color.
         isocurve_width
             Grid curve width in logical pixels.
         u_resolution
@@ -183,10 +183,10 @@ class SurfaceObject(GeometryObject):
         super().__init__(**kwargs)
         self.show_fill = show_fill
         self.show_boundary = show_boundary
-        self.boundary_color = boundary_color or self.color
+        self.boundary_color = boundary_color
         self.boundary_width = boundary_width
         self.show_isocurves = show_isocurves
-        self.isocurve_color = isocurve_color or self.color
+        self.isocurve_color = isocurve_color
         self.isocurve_width = isocurve_width
         self.u_resolution = u_resolution
         self.v_resolution = v_resolution

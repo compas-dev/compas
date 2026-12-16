@@ -50,7 +50,7 @@ class VolMeshObject(_IndexedSurfaceObject):
 
     """
 
-    cell_color = ColorDictAttribute()
+    cell_color = ColorDictAttribute(inherit="color")
     __scene_state_namespace__ = "compas.scene.VolMeshObject"
     __scene_state_fields__ = (
         *_INDEXED_SURFACE_STATE_FIELDS,
@@ -116,11 +116,7 @@ class VolMeshObject(_IndexedSurfaceObject):
         self._vertex_xyz_revision: Union[tuple[int, ...], None] = None
         self.show_cells = _visibility(show_cells)
         self.cell_keys = _index_keys(cell_keys)
-        self.cell_color = cell_color if isinstance(cell_color, ColorDict) or cell_color else self.color
-        if vertex_color is None:
-            self.vertex_color = self.color
-        if edge_color is None:
-            self.edge_color = self.color
+        self.cell_color = cell_color
 
     # ==========================================================================
     # Properties

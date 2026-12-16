@@ -131,8 +131,8 @@ class GraphObject(SceneObject):
 
     """
 
-    node_color = ColorDictAttribute()
-    edge_color = ColorDictAttribute()
+    node_color = ColorDictAttribute(inherit="vertex_contrast_color")
+    edge_color = ColorDictAttribute(inherit="contrast_color")
     __scene_state_namespace__ = "compas.scene.GraphObject"
     __scene_state_fields__ = (
         SceneStateField("show_nodes", bool, default=True, required=False, editable=True, update=lambda obj, value: setattr(obj, "show_nodes", _visibility(value))),
@@ -187,8 +187,8 @@ class GraphObject(SceneObject):
         self.show_edges = _visibility(show_edges)
         self.node_keys = _node_keys(node_keys)
         self.edge_keys = _graph_edge_keys(edge_keys)
-        self.node_color = node_color if isinstance(node_color, ColorDict) or node_color else self.color
-        self.edge_color = edge_color if isinstance(edge_color, ColorDict) or edge_color else self.color
+        self.node_color = node_color
+        self.edge_color = edge_color
         self.node_size = node_size
         self.edge_width = edge_width
 

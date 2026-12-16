@@ -17,6 +17,7 @@ import compas.data  # noqa: F401
 import compas.datastructures  # noqa: F401
 import compas.geometry  # noqa: F401
 from compas.colors import Color
+from compas.colors.color import ColorInput
 from compas.data import Data
 from compas.datastructures import Tree
 from compas.geometry import Box
@@ -36,6 +37,7 @@ from .context import get_scene_operation
 from .context import get_sceneobject_cls
 from .exceptions import SceneItemNotBoundError
 from .group import Group
+from .sceneannotation import _DEFAULT_ANNOTATION_COLOR
 from .sceneannotation import DimensionStyle
 from .sceneannotation import DistanceDimensionLayout
 from .sceneannotation import SceneAnnotation
@@ -136,7 +138,8 @@ class Scene(Data):
         if not isinstance(data["annotations"], list) or not all(isinstance(entry, SceneAnnotation) for entry in data["annotations"]):
             raise TypeError("Scene annotations should be a list of SceneAnnotation values.")
         if version >= 6:
-            if any(entry._source_entry_version != SceneAnnotation.ENTRY_SCHEMA_VERSION for entry in data["annotations"]):
+            entry_version = 3 if version < 9 else SceneAnnotation.ENTRY_SCHEMA_VERSION
+            if any(entry._source_entry_version != entry_version for entry in data["annotations"]):
                 raise ValueError(f"Scene schema version {version} requires current scene-annotation entries.")
             if any(entry.style is not None and entry.style._source_style_version != DimensionStyle.STYLE_SCHEMA_VERSION for entry in data["annotations"]):
                 raise ValueError(f"Scene schema version {version} requires current dimension-style payloads.")
@@ -764,6 +767,7 @@ class Scene(Data):
         show: bool = True,
         style: Union[DimensionStyle, None] = None,
         layout: Union[DistanceDimensionLayout, None] = None,
+        color: ColorInput = _DEFAULT_ANNOTATION_COLOR,
         label_background: Union[Color, None] = None,
         label_background_padding: float = 2.0,
     ) -> SceneAnnotation:
@@ -783,6 +787,8 @@ class Scene(Data):
         layout
             Optional distance-dimension world-space layout. Distance entries
             receive a zero-offset layout when omitted.
+        color
+            Text or arrow color. Defaults to magenta. None uses the renderer's foreground.
         label_background
             Optional background color for text-bearing annotation labels.
         label_background_padding
@@ -808,6 +814,7 @@ class Scene(Data):
                 show=show,
                 style=style,
                 layout=layout,
+                color=color,
                 label_background=label_background,
                 label_background_padding=label_background_padding,
             )
@@ -868,6 +875,7 @@ class Scene(Data):
         show: bool = True,
         style: Union[DimensionStyle, None] = None,
         layout: Union[DistanceDimensionLayout, None] = None,
+        color: ColorInput = _DEFAULT_ANNOTATION_COLOR,
         label_background: Union[Color, None] = None,
         label_background_padding: float = 2.0,
     ) -> SceneAnnotation:
@@ -887,6 +895,8 @@ class Scene(Data):
         layout
             Optional distance-dimension layout. A reference with no layout
             stays unset until binding identifies a distance dimension.
+        color
+            Text or arrow color. Defaults to magenta. None uses the renderer's foreground.
         label_background
             Optional background color for a text-bearing annotation reference.
         label_background_padding
@@ -912,6 +922,7 @@ class Scene(Data):
                 show=show,
                 style=style,
                 layout=layout,
+                color=color,
                 label_background=label_background,
                 label_background_padding=label_background_padding,
             )

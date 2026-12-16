@@ -10,9 +10,9 @@ from compas.colors import Color
 from compas.geometry import Hyperbola
 from compas.geometry import Parabola
 
+from ._strokeobject import _StrokeObject
 from .descriptors.color import ColorAttribute
 from .exceptions import SceneItemNotBoundError
-from .sceneobject import SceneObject
 from .sceneobject import SceneStateField
 from .sceneobject import _positive_display_size
 
@@ -31,7 +31,7 @@ _UNBOUNDED_CONIC_STATE_FIELDS = (
 ConicT = TypeVar("ConicT", Hyperbola, Parabola)
 
 
-class _UnboundedConicObject(SceneObject, Generic[ConicT]):
+class _UnboundedConicObject(_StrokeObject, Generic[ConicT]):
     """Hold the authored display span, stroke, and markers of an unbounded conic.
 
     Parameters
@@ -62,7 +62,7 @@ class _UnboundedConicObject(SceneObject, Generic[ConicT]):
 
     """
 
-    endpoint_color = ColorAttribute()
+    endpoint_color = ColorAttribute(inherit="vertex_contrast_color")
 
     _conic_type: type[ConicT]
 
@@ -114,7 +114,7 @@ class _UnboundedConicObject(SceneObject, Generic[ConicT]):
         self._set_display_domain(start_parameter, end_parameter)
         self.stroke_width = stroke_width
         self.show_endpoints = show_endpoints
-        self.endpoint_color = endpoint_color or self.color
+        self.endpoint_color = endpoint_color
         self.endpoint_size = endpoint_size
 
     @property

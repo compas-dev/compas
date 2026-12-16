@@ -9,8 +9,8 @@ from compas.colors import Color
 from compas.geometry import Circle
 from compas.geometry import Ellipse
 
+from ._strokeobject import _StrokeObject
 from .descriptors.color import ColorAttribute
-from .sceneobject import SceneObject
 from .sceneobject import SceneStateField
 from .sceneobject import _positive_display_size
 
@@ -26,7 +26,7 @@ _CLOSED_CONIC_STATE_FIELDS = (
 ConicT = TypeVar("ConicT", Circle, Ellipse)
 
 
-class _ClosedConicObject(SceneObject, Generic[ConicT]):
+class _ClosedConicObject(_StrokeObject, Generic[ConicT]):
     """Hold the authored stroke and center marker settings of a closed conic.
 
     Parameters
@@ -34,7 +34,7 @@ class _ClosedConicObject(SceneObject, Generic[ConicT]):
     item
         The represented conic, when it is already bound.
     show_stroke
-        Whether to display the stroke in the base color.
+        Whether to display the stroke.
     stroke_width
         The positive stroke width in logical pixels.
     show_center
@@ -76,7 +76,7 @@ class _ClosedConicObject(SceneObject, Generic[ConicT]):
         item
             The represented conic, when it is already bound.
         show_stroke
-            Whether to display the stroke in the base color.
+            Whether to display the stroke.
         stroke_width
             The positive stroke width in logical pixels.
         show_center

@@ -29,8 +29,8 @@ class BoxObject(GeometryObject):
 
     """
 
-    edge_color: ColorAttribute = ColorAttribute()
-    vertex_color: ColorAttribute = ColorAttribute()
+    edge_color: ColorAttribute = ColorAttribute(inherit="contrast_color")
+    vertex_color: ColorAttribute = ColorAttribute(inherit="vertex_contrast_color")
     __scene_state_namespace__ = "compas.scene.BoxObject"
     __scene_state_fields__ = (
         *_SHAPE_DISPLAY_FIELDS,
@@ -88,7 +88,7 @@ class BoxObject(GeometryObject):
         super().__init__(item=item, **kwargs)
         self.show_fill = show_fill
         self.show_edges = show_edges
-        self.edge_color = edge_color or self.color
+        self.edge_color = edge_color
         self.edge_width = edge_width
         self.show_vertices = show_vertices
         self.vertex_color = vertex_color

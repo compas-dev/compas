@@ -436,6 +436,7 @@ def test_scene_annotation_legacy_unversioned_payload_allows_missing_layout_for_s
     item = TextAnnotation("A", [0, 0, 0])
     data = SceneAnnotation(item).__data__
     del data["version"]
+    del data["color"]
     del data["layout"]
 
     restored = SceneAnnotation.__from_data__(data)
