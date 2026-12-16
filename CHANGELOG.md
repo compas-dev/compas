@@ -11,28 +11,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Named scene annotation groups with group visibility and persistent membership.
 
-### Changed
-
-- Derive scene channel colors from the current base color, show vertices and edges on new meshes, and default text and arrow annotations to magenta.
-
-* `Scene.draw()` respects ancestor visibility when dispatching to backend drawing handlers.
-* Changed the workflows to use `compas-actions` v2 by major tag, and added a manual `docs` run to redeploy a released version.
-* Restored the Point in Box, Quad Mesh Planarisation and Color Maps examples in the documentation, with their code listings fixed.
-* Enabled the documentation version selector, which reads the `versions.json` written by `mike`.
-* Changed the documentation logo to the COMPAS icon, replacing a screenshot, and added the COMPAS favicon.
-* Renamed the documentation's Reference section to API Reference.
-* Removed the "Referenced by", "Used by", "Returned by" and "Raised by" backlink lists from the API reference.
-* Changed the documentation copyright notice to COMPAS Association only, matching `LICENSE`.
-* Changed `compas.__copyright__` to COMPAS Association 2017-2026 and updated the end year in `LICENSE`.
-* Updated the year range in the citation on the Citing page to 2017-2026.
-
-### Removed
-
-
-## [3.0.0] 2026-12-09
-
-### Added
-
 * Added stable `BoxObject` scene settings with optional corner markers, size, and color.
 * Added stable Scene bindings and display settings for `PlanarRegion`, `Polyhedron`, and `Pointcloud`.
 * Allow a Core scene to use an externally owned item store shared by reference.
@@ -48,6 +26,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Added a stable `LineObject` with shared color and visibility and an editable stroke width.
 * Added a stable `CircleObject` with independently editable stroke and center marker settings.
 * Added a backend-neutral `PointObject` using shared color and visibility and an editable marker size in logical pixels.
+
+### Changed
+
+* Standardised scene-object settings by component, with matching names in Python and saved scene state. Graph and volumetric mesh component visibility and key selections are separate settings.
+
+- Mesh scene objects now store channel visibility separately from `vertex_keys`, `edge_keys`, and `face_keys`. Empty key lists select the whole channel. Saved scenes with visibility lists are migrated on load.
+
+- Derive scene channel colors from the current base color, show vertices and edges on new meshes, and default text and arrow annotations to magenta.
+
+* `Scene.draw()` respects ancestor visibility when dispatching to backend drawing handlers.
+* Changed the workflows to use `compas-actions` v2 by major tag, and added a manual `docs` run to redeploy a released version.
+* Restored the Point in Box, Quad Mesh Planarisation and Color Maps examples in the documentation, with their code listings fixed.
+* Enabled the documentation version selector, which reads the `versions.json` written by `mike`.
+* Changed the documentation logo to the COMPAS icon, replacing a screenshot, and added the COMPAS favicon.
+* Renamed the documentation's Reference section to API Reference.
+* Removed the "Referenced by", "Used by", "Returned by" and "Raised by" backlink lists from the API reference.
+* Changed the documentation copyright notice to COMPAS Association only, matching `LICENSE`.
+* Changed `compas.__copyright__` to COMPAS Association 2017-2026 and updated the end year in `LICENSE`.
+* Updated the year range in the citation on the Citing page to 2017-2026.
+
+### Fixed
+
+* Preserve VolMesh half-face keys and topology on JSON round trips.
+* Reject COMPAS 2 scene payloads with a schema validation error while preserving supported Scene migrations.
+
+### Removed
+
+
+## [3.0.0] 2026-12-09
+
+### Added
+
 * Added optional sibling indices when inserting scene objects and tree nodes.
 * Added `compas.scene.register_scene_context_detector` so `Scene()` detects the
   running visualisation context again when several are registered in one
@@ -92,10 +102,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Added `read_spz()` and `write_spz()`, and `GaussianSplats.from_spz()` and `GaussianSplats.to_spz()`, for Gaussian splats in the SPZ format, versions 2 and 3 with the standard library and version 4 with Zstandard.
 
 ### Changed
-
-* Standardised scene-object settings by component, with matching names in Python and saved scene state. Graph and volumetric mesh component visibility and key selections are separate settings.
-
-- Mesh scene objects now store channel visibility separately from `vertex_keys`, `edge_keys`, and `face_keys`. Empty key lists select the whole channel. Saved scenes with visibility lists are migrated on load.
 
 * Standardized `to_polyline()` for Circle, Arc, Ellipse, Parabola, Hyperbola,
   Bézier, NURBS, and LineCurve. The conversion validates ordered bounds and
@@ -2273,8 +2279,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Remove default implementation of `__str__` for data objects.
 
 ### Fixed
-
-* Preserve VolMesh half-face keys and topology on JSON round trips.
 
 * Fixed `Configuration.from_data` to be backward-compatible with JSON data generated before `compas 1.3.0`.
 

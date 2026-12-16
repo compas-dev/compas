@@ -119,11 +119,9 @@ class Scene(Data):
         legacy_root = data.get("root")
         if "version" not in data and isinstance(legacy_root, dict) and "settings" in legacy_root:
             return cls._from_legacy_tree(data)
-        version = data["version"]
-        if type(version) is not int or version not in {*_LEGACY_VERSIONS, cls.SCHEMA_VERSION}:
-            raise ValueError(f"Unsupported scene schema version: {version}.")
+        version = data.get("version")
         expected = {"version", "name", "objects", "hierarchy", "annotations"}
-        if version >= 8:
+        if type(version) is int and version >= 8:
             expected.add("annotation_groups")
         unknown = set(data) - expected
         if unknown:
@@ -131,6 +129,8 @@ class Scene(Data):
         missing = expected - set(data)
         if missing:
             raise ValueError("Missing scene fields: {}.".format(", ".join(sorted(missing))))
+        if type(version) is not int or version not in {*_LEGACY_VERSIONS, cls.SCHEMA_VERSION}:
+            raise ValueError(f"Unsupported scene schema version: {version}.")
         if not isinstance(data["name"], str):
             raise TypeError("Scene name should be a string.")
         if not isinstance(data["objects"], list) or not all(isinstance(obj, SceneObject) for obj in data["objects"]):
