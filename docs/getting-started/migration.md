@@ -91,6 +91,8 @@ Update imports from `compas.geometry` to `compas.linalg` for
 `transform_frames_numpy`, `world_to_local_coordinates_numpy`,
 `local_to_world_coordinates_numpy`, `homogenize_numpy`, `dehomogenize_numpy`,
 `homogenize_and_flatten_frames_numpy`, and `dehomogenize_and_unflatten_frames_numpy`.
+The old imports from `compas.geometry` still work, but are deprecated and emit
+a `DeprecationWarning`.
 
 ## Renamed and removed functions
 

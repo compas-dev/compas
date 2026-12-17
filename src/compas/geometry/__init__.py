@@ -601,3 +601,31 @@ __all__ = [
     "BrepTrim",
     "BrepTrimIsoStatus",
 ]
+
+# Moved to compas.linalg after 3.0. Kept as deprecated aliases, so that 3.0 imports keep working.
+_MOVED_TO_LINALG = {
+    "dehomogenize_and_unflatten_frames_numpy",
+    "dehomogenize_numpy",
+    "homogenize_and_flatten_frames_numpy",
+    "homogenize_numpy",
+    "local_to_world_coordinates_numpy",
+    "transform_frames_numpy",
+    "transform_points_numpy",
+    "transform_vectors_numpy",
+    "world_to_local_coordinates_numpy",
+}
+
+
+def __getattr__(name: str) -> object:
+    if name in _MOVED_TO_LINALG:
+        import warnings
+
+        import compas.linalg
+
+        warnings.warn(
+            f"compas.geometry.{name} is deprecated, import it from compas.linalg instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return getattr(compas.linalg, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
