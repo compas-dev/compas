@@ -184,7 +184,7 @@ def _projected_ear_clipping(vertices: PointsLike, max_deviation: float) -> list[
     from compas.geometry import bestfit_plane
     from compas.geometry import distance_point_plane
     from compas.geometry import earclip_polygon
-    from compas.geometry import transform_points
+    from compas.linalg import transform_points_with_matrix4x4
 
     _validate_polygon_boundary(vertices)
     origin, normal = bestfit_plane(vertices)
@@ -193,7 +193,7 @@ def _projected_ear_clipping(vertices: PointsLike, max_deviation: float) -> list[
     if deviation > max_deviation and not TOL.is_close(deviation, max_deviation, rtol=0.0):
         raise ValueError(f"The polygon deviates from its best-fit plane by {deviation}, exceeding max_deviation={max_deviation}.")
     transformation = Transformation.from_frame_to_frame(Frame.from_plane(plane), Frame.worldXY())
-    projected = transform_points(vertices, transformation)
+    projected = transform_points_with_matrix4x4(vertices, transformation)
     for point in projected:
         point[2] = 0.0
     return earclip_polygon(Polygon(projected))

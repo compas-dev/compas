@@ -69,13 +69,13 @@ from compas.geometry import distance_point_point
 from compas.geometry import midpoint_line
 from compas.geometry import normal_polygon
 from compas.geometry import oriented_bounding_box
-from compas.geometry import transform_points
 from compas.geometry.triangulation import Triangulator
 from compas.geometry.triangulation import _validate_triangulation
 from compas.geometry.triangulation import triangulate_polygon
 from compas.itertools import linspace
 from compas.itertools import pairwise
 from compas.itertools import window
+from compas.linalg import transform_points_with_matrix4x4
 from compas.linalg.vectors import add_vectors
 from compas.linalg.vectors import cross_vectors
 from compas.linalg.vectors import dot_vectors
@@ -5277,7 +5277,7 @@ class Mesh(Datastructure):
         >>> mesh.transform(T)
 
         """
-        points = transform_points(self.vertices_attributes("xyz"), T)
+        points = transform_points_with_matrix4x4(self.vertices_attributes("xyz"), T)
         for vertex, point in zip(self.vertices(), points):
             self.vertex_attributes(vertex, "xyz", point)
 
@@ -5299,11 +5299,7 @@ class Mesh(Datastructure):
         >>> mesh.transform_numpy(T)
 
         """
-        from compas.linalg.transformations import transform_points_numpy
-
-        points = transform_points_numpy(self.vertices_attributes("xyz"), T)
-        for vertex, point in zip(self.vertices(), points):
-            self.vertex_attributes(vertex, "xyz", point)
+        self.transform(T)
 
     # --------------------------------------------------------------------------
     # Matrices
@@ -5323,7 +5319,7 @@ class Mesh(Datastructure):
             The adjacency matrix.
 
         """
-        from compas.linalg.operators import adjacency_matrix
+        from compas.linalg.matrices import adjacency_matrix
 
         vertex_index = self.vertex_index()
         adjacency = [[vertex_index[nbr] for nbr in self.vertex_neighbors(vertex)] for vertex in self.vertices()]
@@ -5343,7 +5339,7 @@ class Mesh(Datastructure):
             The connectivity matrix.
 
         """
-        from compas.linalg.operators import connectivity_matrix
+        from compas.linalg.matrices import connectivity_matrix
 
         vertex_index = self.vertex_index()
         edges = [(vertex_index[u], vertex_index[v]) for u, v in self.edges()]
@@ -5363,7 +5359,7 @@ class Mesh(Datastructure):
             The degree matrix.
 
         """
-        from compas.linalg.operators import degree_matrix
+        from compas.linalg.matrices import degree_matrix
 
         vertex_index = self.vertex_index()
         adjacency = [[vertex_index[nbr] for nbr in self.vertex_neighbors(vertex)] for vertex in self.vertices()]
@@ -5417,7 +5413,7 @@ class Mesh(Datastructure):
         True
 
         """
-        from compas.linalg.operators import face_matrix
+        from compas.linalg.matrices import face_matrix
 
         vertex_index = self.vertex_index()
         faces = [[vertex_index[vertex] for vertex in self.face_vertices(face)] for face in self.faces()]
@@ -5475,7 +5471,7 @@ class Mesh(Datastructure):
         >>> d = L.dot(xyz)
 
         """
-        from compas.linalg.operators import laplacian_matrix
+        from compas.linalg.matrices import laplacian_matrix
 
         vertex_index = self.vertex_index()
         edges = [(vertex_index[u], vertex_index[v]) for u, v in self.edges()]

@@ -7,7 +7,7 @@ from typing import cast
 from compas.colors import Color
 from compas.colors.color import ColorInput
 from compas.datastructures import Graph
-from compas.geometry import transform_points
+from compas.linalg import transform_points_with_matrix4x4
 from compas.typing import RealInput
 
 from .descriptors.colordict import ColorDictAttribute
@@ -100,7 +100,7 @@ class GraphObject(SceneObject):
         revision = self._worldtransformation_revision()
         if self._node_xyz is None or (self._node_xyz_revision is not None and self._node_xyz_revision != revision):
             points = self.graph.nodes_attributes("xyz")
-            points = transform_points(points, self.worldtransformation)
+            points = transform_points_with_matrix4x4(points, self.worldtransformation)
             self._node_xyz = dict(zip(self.graph.nodes(), points))
             self._node_xyz_revision = revision
         return self._node_xyz

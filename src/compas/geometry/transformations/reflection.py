@@ -3,9 +3,9 @@ from typing import Union
 from typing_extensions import Self
 
 from compas.itertools import flatten
-from compas.linalg.transformations import decompose_matrix
-from compas.linalg.transformations import identity_matrix
-from compas.linalg.transformations import matrix_from_perspective_entries
+from compas.linalg.matrices import identity_matrix
+from compas.linalg.matrices4x4 import decompose_matrix4x4
+from compas.linalg.matrices4x4 import matrix_from_perspective_entries
 from compas.linalg.vectors import cross_vectors
 from compas.linalg.vectors import dot_vectors
 from compas.linalg.vectors import normalize_vector
@@ -52,7 +52,7 @@ class Reflection(Transformation):
 
     def __init__(self, matrix: Union[MatrixInput, None] = None, check: bool = False, name: Union[str, None] = None) -> None:
         if matrix and check:
-            _, _, _, _, perspective = decompose_matrix(matrix)
+            _, _, _, _, perspective = decompose_matrix4x4(matrix)
             if not TOL.is_allclose(flatten(matrix), flatten(matrix_from_perspective_entries(perspective))):
                 raise ValueError("This is not a proper reflection matrix.")
         super().__init__(matrix=matrix, name=name)

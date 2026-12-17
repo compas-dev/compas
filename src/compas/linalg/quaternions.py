@@ -9,12 +9,12 @@ from compas.typing import FloatSequenceLike
 from compas.typing import RealInput
 from compas.typing import VectorLike
 
-from .transformations import axis_and_angle_from_matrix
-from .transformations import euler_angles_from_matrix
-from .transformations import matrix_from_axis_and_angle
-from .transformations import matrix_from_euler_angles
-from .transformations import matrix_from_quaternion
-from .transformations import quaternion_from_matrix
+from .matrices4x4 import axis_and_angle_from_matrix
+from .matrices4x4 import euler_angles_from_matrix
+from .matrices4x4 import matrix_from_axis_and_angle
+from .matrices4x4 import matrix_from_euler_angles
+from .matrices4x4 import matrix_from_quaternion
+from .matrices4x4 import quaternion_from_matrix
 
 
 def quaternion_norm(q: FloatSequenceLike) -> float:

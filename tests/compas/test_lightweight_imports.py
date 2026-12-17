@@ -14,10 +14,10 @@ class BlockScipy(importlib.abc.MetaPathFinder):
             raise ModuleNotFoundError('SciPy deliberately unavailable')
 sys.meta_path.insert(0, BlockScipy())
 from compas.geometry import Box, Frame, Point
-from compas.linalg import transform_points_numpy
+from compas.linalg import transform_points_with_matrix4x4
 assert Box(1).volume == 1
 assert list(Point(1, 2, 3)) == [1, 2, 3]
-assert transform_points_numpy([[1, 2, 3]], Frame.worldXY().to_transformation().matrix).tolist() == [[1, 2, 3]]
+assert transform_points_with_matrix4x4([[1, 2, 3]], Frame.worldXY().to_transformation().matrix) == [[1, 2, 3]]
 assert not any(name == 'scipy' or name.startswith('scipy.') for name in sys.modules)
 """
     subprocess.run([sys.executable, "-c", script], check=True)

@@ -10,14 +10,14 @@ from compas.linalg import axis_and_angle_from_matrix
 from compas.linalg import axis_angle_from_quaternion
 from compas.linalg import axis_angle_vector_from_matrix
 from compas.linalg import basis_vectors_from_matrix
-from compas.linalg import compose_matrix
+from compas.linalg import compose_matrix4x4
 from compas.linalg import cross_vectors
-from compas.linalg import decompose_matrix
-from compas.linalg import dehomogenize_vectors
+from compas.linalg import decompose_matrix4x4
+from compas.linalg import dehomogenize
 from compas.linalg import euler_angles_from_matrix
 from compas.linalg import euler_angles_from_quaternion
 from compas.linalg import identity_matrix
-from compas.linalg import homogenize_vectors
+from compas.linalg import homogenize
 from compas.linalg import is_matrix_square
 from compas.linalg import matrix_determinant
 from compas.linalg import matrix_from_axis_and_angle
@@ -42,7 +42,7 @@ from compas.linalg import normalize_vector
 from compas.linalg import quaternion_from_axis_angle
 from compas.linalg import quaternion_from_euler_angles
 from compas.linalg import quaternion_from_matrix
-from compas.linalg import translation_from_matrix
+from compas.linalg import translation_from_matrix4x4
 from compas.linalg import transpose_matrix
 
 
@@ -89,7 +89,7 @@ def test_matrix_inverse_rejects_singular_matrix():
 
 def test_decompose_matrix_rejects_singular_matrix():
     with pytest.raises(ValueError, match="singular"):
-        decompose_matrix([[0.0] * 4 for _ in range(4)])
+        decompose_matrix4x4([[0.0] * 4 for _ in range(4)])
 
 
 def test_general_matrix_operations_accept_tuple_data():
@@ -112,18 +112,18 @@ def test_matrix_shape_validation():
 
 def test_homogenize_dehomogenize_roundtrip():
     vectors = ((2.0, 4.0, 6.0), (-2.0, 0.0, 8.0))
-    assert dehomogenize_vectors(homogenize_vectors(vectors, w=2.0)) == [[2.0, 4.0, 6.0], [-2.0, 0.0, 8.0]]
+    assert dehomogenize(homogenize(vectors, w=2.0)) == [[2.0, 4.0, 6.0], [-2.0, 0.0, 8.0]]
 
 
 def test_decompose_matrix(R, T):
-    assert decompose_matrix(R.matrix) == (
+    assert decompose_matrix4x4(R.matrix) == (
         [1.0, 1.0, 1.0],
         [0.0, 0.0, 0.0],
         [2.035405699485789, 0.0, 0.0],
         [0.0, 0.0, 0.0],
         [0.0, 0.0, 0.0, 1.0],
     )
-    assert decompose_matrix(T.matrix) == (
+    assert decompose_matrix4x4(T.matrix) == (
         [1.0, 1.0, 1.0],
         [0.0, 0.0, 0.0],
         [0.0, -0.0, 0.0],
@@ -133,7 +133,7 @@ def test_decompose_matrix(R, T):
 
 
 def test_compose_matrix():
-    M = compose_matrix([1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12], [0, 1, 2, 3])
+    M = compose_matrix4x4([1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12], [0, 1, 2, 3])
     assert M == [
         [
             0.0034886706291650366,
@@ -411,4 +411,4 @@ def test_basis_vectors_from_matrix():
 def test_translation_from_matrix():
     t = [1, 2, 3]
     T = matrix_from_translation(t)
-    assert translation_from_matrix(T) == t
+    assert translation_from_matrix4x4(T) == t

@@ -6,6 +6,7 @@ from typing import overload
 from typing_extensions import Self
 
 from compas.itertools import pairwise
+from compas.linalg import transform_points_with_matrix4x4
 from compas.tolerance import TOL
 from compas.typing import PointLike
 from compas.typing import PointsLike
@@ -13,7 +14,6 @@ from compas.typing import PointsProtocol
 
 from ._core.predicates_3 import is_point_on_line
 from ._core.predicates_3 import is_point_on_polyline
-from ._core.transformations import transform_points
 from ._typing import TransformationType
 from .geometry import Geometry
 from .line import Line
@@ -219,7 +219,7 @@ class Polyline(Geometry):
         >>> polyline.transform(R)
 
         """
-        for index, point in enumerate(transform_points(self.points, transformation)):
+        for index, point in enumerate(transform_points_with_matrix4x4(self.points, transformation)):
             self.points[index].x = point[0]
             self.points[index].y = point[1]
             self.points[index].z = point[2]

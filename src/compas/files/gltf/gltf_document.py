@@ -15,7 +15,7 @@ from compas.files.gltf.gltf_mesh import GLTFMesh
 from compas.files.gltf.gltf_node import GLTFNode
 from compas.files.gltf.gltf_scene import GLTFScene
 from compas.files.gltf.helpers import get_weighted_mesh_vertices
-from compas.geometry import transform_points
+from compas.linalg import transform_points_with_matrix4x4
 from compas.linalg.matrices import multiply_matrices
 
 if TYPE_CHECKING:
@@ -319,7 +319,7 @@ class GLTFDocument:
             node = self.nodes[node_key]
             node_transform = node.matrix or node.get_matrix_from_trs()
             node.transform = node_transform
-            node.position = transform_points([origin], node_transform)[0]
+            node.position = transform_points_with_matrix4x4([origin], node_transform)[0]
             queue = [(node_key, node_transform)]
             while queue:
                 cur_key, parent_transform = queue.pop(0)
@@ -328,7 +328,7 @@ class GLTFDocument:
                     child = self.nodes[child_key]
                     child_transform = multiply_matrices(parent_transform, child.matrix or child.get_matrix_from_trs())
                     child.transform = child_transform
-                    child.position = transform_points([origin], child_transform)[0]
+                    child.position = transform_points_with_matrix4x4([origin], child_transform)[0]
                     queue.append((child_key, child_transform))
 
     def get_node_faces(self, node: GLTFNode) -> Union[list[tuple[int, ...]], None]:

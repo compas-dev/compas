@@ -10,8 +10,8 @@ from compas.geometry import Point
 from compas.geometry import Transformation
 from compas.geometry import Vector
 from compas.geometry import centroid_points
-from compas.geometry import transform_points
 from compas.geometry._typing import QuadDiagonal
+from compas.linalg import transform_points_with_matrix4x4
 from compas.typing import PointLike
 from compas.typing import PointsLike
 
@@ -624,7 +624,7 @@ class Box(Shape):
 
         """
         T = Transformation.from_change_of_basis(Frame.worldXY(), self.frame)
-        x, y, z = transform_points([point], T)[0]
+        x, y, z = transform_points_with_matrix4x4([point], T)[0]
 
         dx = 0.5 * self.xsize + tol
 
@@ -676,7 +676,7 @@ class Box(Shape):
         dz = 0.5 * self.zsize + tol
 
         T = Transformation.from_change_of_basis(Frame.worldXY(), self.frame)
-        points = transform_points(points, T)
+        points = transform_points_with_matrix4x4(points, T)
         results = [False] * len(points)
 
         for index, (x, y, z) in enumerate(points):

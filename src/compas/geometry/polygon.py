@@ -18,8 +18,8 @@ from compas.geometry import centroid_polygon
 from compas.geometry import is_coplanar
 from compas.geometry import is_polygon_convex
 from compas.geometry import normal_triangle
-from compas.geometry import transform_points
 from compas.itertools import pairwise
+from compas.linalg import transform_points_with_matrix4x4
 from compas.tolerance import TOL
 from compas.typing import PointLike
 from compas.typing import PointsLike
@@ -408,7 +408,7 @@ class Polygon(Geometry):
         Point(x=-0.707, y=0.707, z=0.000)
 
         """
-        for index, point in enumerate(transform_points(self.points, transformation)):
+        for index, point in enumerate(transform_points_with_matrix4x4(self.points, transformation)):
             self.points[index].x = point[0]
             self.points[index].y = point[1]
             self.points[index].z = point[2]

@@ -3,9 +3,9 @@ from typing import Union
 from typing_extensions import Self
 
 from compas.itertools import flatten
-from compas.linalg.transformations import decompose_matrix
-from compas.linalg.transformations import matrix_from_shear
-from compas.linalg.transformations import matrix_from_shear_entries
+from compas.linalg.matrices4x4 import decompose_matrix4x4
+from compas.linalg.matrices4x4 import matrix_from_shear
+from compas.linalg.matrices4x4 import matrix_from_shear_entries
 from compas.tolerance import TOL
 from compas.typing import FloatSequenceLike
 from compas.typing import PointsLike
@@ -45,7 +45,7 @@ class Shear(Transformation):
 
     def __init__(self, matrix: Union[MatrixInput, None] = None, check: bool = False, name: Union[str, None] = None) -> None:
         if matrix and check:
-            _, shear, _, _, _ = decompose_matrix(matrix)
+            _, shear, _, _, _ = decompose_matrix4x4(matrix)
             if not TOL.is_allclose(flatten(matrix), flatten(matrix_from_shear_entries(shear))):
                 raise ValueError("This is not a proper shear matrix.")
         super().__init__(matrix=matrix, name=name)

@@ -7,8 +7,8 @@ from typing_extensions import Self
 from compas.geometry import Frame
 from compas.geometry import Geometry
 from compas.geometry import Transformation
-from compas.geometry import transform_points
 from compas.geometry._typing import QuadDiagonal
+from compas.linalg import transform_points_with_matrix4x4
 from compas.typing import PointLike
 from compas.typing import PointsLike
 
@@ -99,7 +99,7 @@ class Shape(Geometry):
     def _compute_vertices(self, resolution: tuple[int, ...]) -> tuple[PointLike, ...]:
         """Compute fresh vertex coordinates in world coordinates."""
         local_vertices = self._compute_local_vertices(resolution)
-        return tuple(tuple(vertex) for vertex in transform_points(local_vertices, self.transformation))
+        return tuple(tuple(vertex) for vertex in transform_points_with_matrix4x4(local_vertices, self.transformation))
 
     def _compute_local_vertices(self, resolution: tuple[int, ...]) -> list[PointLike]:
         """Compute fresh vertex coordinates in the local shape frame."""

@@ -12,7 +12,7 @@ from compas.geometry import Geometry
 from compas.geometry import angle_vectors
 from compas.geometry import angle_vectors_signed
 from compas.geometry import angles_vectors
-from compas.geometry import transform_vectors
+from compas.linalg import transform_vectors_with_matrix4x4
 from compas.linalg.vectors import cross_vectors
 from compas.linalg.vectors import dot_vectors
 from compas.linalg.vectors import length_vector
@@ -1043,7 +1043,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         True
 
         """
-        data = transform_vectors(collection, transformation)
+        data = transform_vectors_with_matrix4x4(collection, transformation)
         for vector, xyz in zip(collection, data):
             vector.x = xyz[0]
             vector.y = xyz[1]
@@ -1103,7 +1103,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         Vector(x=0.000, y=1.000, z=0.000)
 
         """
-        transformed_vector = transform_vectors([self], transformation)[0]
+        transformed_vector = transform_vectors_with_matrix4x4([self], transformation)[0]
         self.x = transformed_vector[0]
         self.y = transformed_vector[1]
         self.z = transformed_vector[2]

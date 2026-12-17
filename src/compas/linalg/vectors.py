@@ -981,59 +981,6 @@ def vector_component_xy(u: VectorLike, v: VectorLike) -> list[RealInput]:
     return scale_vector_xy(v, x)
 
 
-# ==============================================================================
-# linalg
-# ==============================================================================
-
-
-def homogenize_vectors(vectors: Sequence[Sequence[float]], w: float = 1.0) -> list[list[float]]:
-    """Homogenise a list of vectors.
-
-    Parameters
-    ----------
-    vectors
-        A list of vectors.
-    w
-        Homogenisation parameter.
-
-    Returns
-    -------
-    list[list[float]]
-        Homogenised vectors.
-
-    Notes
-    -----
-    Vectors described by XYZ components are homogenised by appending a homogenisation
-    parameter to the components, and by dividing each component by that parameter.
-    Homogenisatioon of vectors is often used in relation to transformations.
-
-    Examples
-    --------
-    >>> vectors = [[1.0, 0.0, 0.0]]
-    >>> homogenize_vectors(vectors)
-    [[1.0, 0.0, 0.0, 1.0]]
-
-    """
-    return [[x / w, y / w, z / w, w] for x, y, z in vectors]
-
-
-def dehomogenize_vectors(vectors: Sequence[Sequence[float]]) -> list[list[float]]:
-    """Dehomogenise a list of vectors.
-
-    Parameters
-    ----------
-    vectors
-        A list of vectors.
-
-    Returns
-    -------
-    list[list[float]]
-        Dehomogenised vectors.
-
-    """
-    return [[x * w, y * w, z * w] for x, y, z, w in vectors]
-
-
 def orthonormalize_vectors(vectors: Sequence[Sequence[float]]) -> list[Sequence[float]]:
     """Orthonormalize a set of vectors.
 

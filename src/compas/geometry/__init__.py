@@ -79,7 +79,6 @@ from ._core.size import (
 from ._core.tangent import tangent_points_to_circle_xy
 from ._core.transformations import (
     local_axes,
-    local_to_world_coordinates,
     mirror_point_plane,
     mirror_points_line,
     mirror_points_line_xy,
@@ -101,12 +100,8 @@ from ._core.transformations import (
     rotate_points_xy,
     scale_points,
     scale_points_xy,
-    transform_frames,
-    transform_points,
-    transform_vectors,
     translate_points_xy,
     translate_points,
-    world_to_local_coordinates,
 )
 
 from ._core.predicates_2 import (
@@ -387,7 +382,6 @@ __all__ = [
     "volume_polyhedron",
     "tangent_points_to_circle_xy",
     "local_axes",
-    "local_to_world_coordinates",
     "mirror_point_plane",
     "mirror_points_line",
     "mirror_points_line_xy",
@@ -409,12 +403,8 @@ __all__ = [
     "rotate_points_xy",
     "scale_points",
     "scale_points_xy",
-    "transform_frames",
-    "transform_points",
-    "transform_vectors",
     "translate_points_xy",
     "translate_points",
-    "world_to_local_coordinates",
     "is_ccw_xy",
     "is_colinear_xy",
     "is_polygon_convex_xy",

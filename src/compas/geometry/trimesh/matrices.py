@@ -255,7 +255,7 @@ def trimesh_vertexarea_matrix(mesh: "Mesh") -> "dia_matrix":
     from numpy import zeros
     from scipy.sparse import spdiags
 
-    from compas.linalg.decompositions import normrow
+    from compas.linalg.matrices import normrow
 
     vertex_index = mesh.vertex_index()
     xyz = asarray(mesh.vertices_attributes("xyz"), dtype=float)

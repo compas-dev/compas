@@ -55,7 +55,7 @@ from compas.geometry import trimesh_harmonic
 from compas.geometry import trimesh_isolines
 from compas.geometry import trimesh_lscm
 from compas.geometry import trimesh_massmatrix
-from compas.geometry import transform_points
+from compas.linalg import transform_points_with_matrix4x4
 from compas.geometry._core.predicates_2 import is_intersection_segment_segment_xy
 from compas.geometry.triangulation import triangulate_polygon
 from compas.datastructures import Graph
@@ -210,7 +210,7 @@ assert_type(
     list[RealInput],
 )
 assert_type(orthonormalize_axes(float32_array, int64_array), tuple[list[RealInput], list[RealInput]])
-transform_points(np.asarray([[1, 2, 3]], dtype=np.float32), np.eye(4, dtype=np.float64))
+transform_points_with_matrix4x4(np.asarray([[1, 2, 3]], dtype=np.float32), np.eye(4, dtype=np.float64))
 Point(1, 2, 3).transform(np.eye(4, dtype=np.float64))
 Transformation([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]])
 Transformation(

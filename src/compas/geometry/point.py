@@ -20,7 +20,7 @@ from compas.geometry import is_point_in_triangle
 from compas.geometry import is_point_on_polyline
 from compas.geometry import is_point_on_segment
 from compas.geometry import normal_polygon
-from compas.geometry import transform_points
+from compas.linalg import transform_points_with_matrix4x4
 from compas.tolerance import TOL
 from compas.typing import CoordinateProtocol
 from compas.typing import PointLike
@@ -771,7 +771,7 @@ class Point(Geometry, CoordinateProtocol[float]):
         True
 
         """
-        transformed_point = transform_points([self], transformation)[0]
+        transformed_point = transform_points_with_matrix4x4([self], transformation)[0]
         self.x = transformed_point[0]
         self.y = transformed_point[1]
         self.z = transformed_point[2]

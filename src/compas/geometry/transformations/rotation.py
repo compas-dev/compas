@@ -4,14 +4,14 @@ from typing import Union
 from typing_extensions import Self
 
 from compas.itertools import flatten
-from compas.linalg.transformations import axis_and_angle_from_matrix
-from compas.linalg.transformations import basis_vectors_from_matrix
-from compas.linalg.transformations import decompose_matrix
-from compas.linalg.transformations import euler_angles_from_matrix
-from compas.linalg.transformations import matrix_from_axis_and_angle
-from compas.linalg.transformations import matrix_from_euler_angles
-from compas.linalg.transformations import matrix_from_frame
-from compas.linalg.transformations import matrix_from_quaternion
+from compas.linalg.matrices4x4 import axis_and_angle_from_matrix
+from compas.linalg.matrices4x4 import basis_vectors_from_matrix
+from compas.linalg.matrices4x4 import decompose_matrix4x4
+from compas.linalg.matrices4x4 import euler_angles_from_matrix
+from compas.linalg.matrices4x4 import matrix_from_axis_and_angle
+from compas.linalg.matrices4x4 import matrix_from_euler_angles
+from compas.linalg.matrices4x4 import matrix_from_frame
+from compas.linalg.matrices4x4 import matrix_from_quaternion
 from compas.linalg.vectors import cross_vectors
 from compas.linalg.vectors import length_vector
 from compas.linalg.vectors import normalize_vector
@@ -72,7 +72,7 @@ class Rotation(Transformation):
 
     def __init__(self, matrix: Union[MatrixInput, None] = None, check: bool = False, name: Union[str, None] = None) -> None:
         if matrix and check:
-            _, _, angles, _, _ = decompose_matrix(matrix)
+            _, _, angles, _, _ = decompose_matrix4x4(matrix)
             if not TOL.is_allclose(flatten(matrix), flatten(matrix_from_euler_angles(angles))):
                 raise ValueError("This is not a proper rotation matrix.")
         super().__init__(matrix=matrix, name=name)

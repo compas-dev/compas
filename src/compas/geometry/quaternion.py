@@ -12,13 +12,13 @@ from typing_extensions import Self
 
 from compas.geometry import Geometry
 from compas.geometry import Rotation
+from compas.linalg.matrices4x4 import quaternion_from_matrix
 from compas.linalg.quaternions import quaternion_canonize
 from compas.linalg.quaternions import quaternion_conjugate
 from compas.linalg.quaternions import quaternion_is_unit
 from compas.linalg.quaternions import quaternion_multiply
 from compas.linalg.quaternions import quaternion_norm
 from compas.linalg.quaternions import quaternion_unitize
-from compas.linalg.transformations import quaternion_from_matrix
 from compas.tolerance import TOL
 from compas.typing import CoordinateProtocol
 from compas.typing import RealInput
