@@ -54,6 +54,7 @@ from .operations import brep_cull_unused_edges
 from .operations import brep_cull_unused_faces
 from .operations import brep_cull_unused_loops
 from .operations import brep_cull_unused_vertices
+from .operations import brep_distance
 from .operations import brep_edges
 from .operations import brep_faces
 from .operations import brep_fillet
@@ -109,6 +110,7 @@ from .operations import from_native
 from .operations import from_pipe
 from .operations import from_plane
 from .operations import from_planes
+from .operations import from_polygon
 from .operations import from_polygons
 from .operations import from_sphere
 from .operations import from_step
@@ -747,6 +749,30 @@ class Brep(Geometry):
         return from_planes(planes)
 
     @classmethod
+    def from_polygon(cls, polygon: "Polygon", holes: Sequence["Polygon"] = ()) -> "Brep":
+        """Construct a Brep with one planar face from a polygon, with optional holes.
+
+        Parameters
+        ----------
+        polygon
+            The outer boundary of the face.
+        holes
+            The inner boundaries of the face. They lie in the plane of `polygon`
+            and inside it, and do not intersect each other.
+
+        Returns
+        -------
+        Brep
+            A Brep with one planar face.
+
+        See Also
+        --------
+        [`Brep.from_polygons`][compas.geometry.Brep.from_polygons]
+
+        """
+        return from_polygon(polygon, holes)
+
+    @classmethod
     def from_polygons(cls, polygons: Sequence["Polygon"], *args: Any, **kwargs: Any) -> "Brep":
         """Construct a Brep from a set of polygons.
 
@@ -1313,6 +1339,22 @@ class Brep(Geometry):
 
         """
         return brep_split(self, cutter)
+
+    def distance_to_brep(self, other: "Brep") -> float:
+        """Compute the minimum distance between this Brep and another.
+
+        Parameters
+        ----------
+        other
+            The other Brep.
+
+        Returns
+        -------
+        float
+            The minimum distance between the two Breps, or zero if they touch or intersect.
+
+        """
+        return brep_distance(self, other)
 
     def overlap(
         self,

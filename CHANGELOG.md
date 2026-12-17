@@ -10,7 +10,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 * Named scene annotation groups with group visibility and persistent membership.
-
 * Added stable `BoxObject` scene settings with optional corner markers, size, and color.
 * Added stable Scene bindings and display settings for `PlanarRegion`, `Polyhedron`, and `Pointcloud`.
 * Allow a Core scene to use an externally owned item store shared by reference.
@@ -26,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Added a stable `LineObject` with shared color and visibility and an editable stroke width.
 * Added a stable `CircleObject` with independently editable stroke and center marker settings.
 * Added a backend-neutral `PointObject` using shared color and visibility and an editable marker size in logical pixels.
+* Added `Brep.from_polygon`, which constructs a planar face with holes, and `Brep.distance_to_brep`, with the `from_polygon` and `brep_distance` extension points.
 
 ### Changed
 
