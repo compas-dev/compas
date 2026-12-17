@@ -1,4 +1,4 @@
-# Automatic dispatch for batch transformations
+# Matrix consolidation and automatic batch transformations
 
 **Status:** Proposed for review
 
@@ -15,6 +15,35 @@ Implementation selection happens inside the operation.
 Its implementations call the numerical operations in `compas.linalg` where
 appropriate. The linalg operations consume raw coordinates, basis rows, and
 matrices. Frame packing and unpacking are internal helpers.
+
+## Matrix functions
+
+Use `compas.linalg.matrices` for general matrix operations and add
+`compas.linalg.matrix4x4` for homogeneous transformation matrices. Public
+functions remain available through `compas.linalg`, with the two
+transformation-specific renames below.
+
+| Destination | Operations |
+| --- | --- |
+| [`matrices.py`](../src/compas/linalg/matrices.py) | Transpose, matrix products, square checks, minors, determinants, and inverses. Move `identity_matrix(dim)` here because it accepts arbitrary dimensions. |
+| `matrices.py` | Dense and sparse matrix constructors from [`operators.py`](../src/compas/linalg/operators.py), including adjacency, connectivity, degree, face, Laplacian, equilibrium, and mass. Move their format selectors, result types, and conversion helpers with them. |
+| `matrices.py` | Rank, nullspace, degrees of freedom, pivots, reduced row echelon form, Cholesky and LU helpers, and the existing row-wise array functions from [`decompositions.py`](../src/compas/linalg/decompositions.py). Move the dense and sparse solves with known values from [`solvers.py`](../src/compas/linalg/solvers.py) here as well. |
+| `matrix4x4.py` | Transformation-matrix constructors, change-of-basis matrices, conversions between matrices and rotation or translation representations, and transformation-matrix composition and decomposition from [`transformations.py`](../src/compas/linalg/transformations.py). Rotation conversions retain support for standalone `3 × 3` blocks wherever they already accept them. |
+
+Rename `compose_matrix` to `compose_transformation_matrix` and
+`decompose_matrix` to `decompose_transformation_matrix`. These functions
+compose or separate the scale, shear, Euler rotation, translation, and
+perspective of a homogeneous `4 × 4` transformation. The names distinguish
+them from general matrix multiplication and factorization.
+
+`matrix4x4.py` uses the arithmetic functions in `matrices.py`.
+`transformations.py` applies matrices to coordinate batches, using
+`matrix4x4.py` for change-of-basis construction. Quaternion operations also
+use the rotation-matrix conversions in `matrix4x4.py`. Geometry-specific
+routines such as the triangular-mesh cotangent Laplacian retain their mesh
+and plugin contracts in `compas.geometry` and use shared linalg operations
+for their numerical work. Load SciPy inside the functions that need it and
+guard SciPy types used for annotations.
 
 ## Mathematical contract
 
@@ -91,18 +120,24 @@ and [NumPy implementations](../src/compas/linalg/transformations.py).
 
 ## Implementation and verification after review
 
-1. Define the shared numerical contract and cover points, directions, empty
+1. Move the general matrix functions into `matrices.py` and the
+   transformation-matrix functions into `matrix4x4.py`. Update direct imports
+   and package exports. Check dense and sparse output formats, factorization
+   reuse, existing rotation conversion shapes, and fresh-process imports of
+   linalg and geometry. Apply the composition and decomposition renames with
+   the caller updates and a migration note.
+2. Define the shared numerical contract and cover points, directions, empty
    inputs, non-unit weights, affine and projective transformations, and
    degenerate and non-orthogonal bases. Check values, output representation,
    and input preservation for both kernels.
-2. Move the raw implementations into `compas.linalg`. Replace the callback in
+3. Move the raw implementations into `compas.linalg`. Replace the callback in
    NumPy dehomogenization with masked division. Check the affine fast path
    against the full projective calculation.
-3. Benchmark both kernels with raw lists, existing arrays, and geometry
+4. Benchmark both kernels with raw lists, existing arrays, and geometry
    objects. Include list-to-list timing around each crossover. Select
    conservative cutoffs where the gain repeats and confirm that workloads
    can retain arrays across consecutive operations.
-4. Update Core callers, exports, tests, and the migration guide. Move callers
+5. Update Core callers, exports, tests, and the migration guide. Move callers
    of the five public `compas.geometry` batch transforms to `compas.linalg`
    and replace the suffixed NumPy exports with the corresponding unified
    operations. Migrate callers of the reciprocal homogenization pair
