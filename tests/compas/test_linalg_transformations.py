@@ -1,3 +1,5 @@
+import re
+
 import numpy as np
 import pytest
 
@@ -110,13 +112,19 @@ def test_transform_accepts_one_shot_matrix_rows(count):
 
 def test_geometry_numpy_aliases():
     frame = Frame([4, 5, 6], [1, 0, 0], [0, 1, 0])
-    results = [
-        (geometry.transform_points_numpy(points=[Point(1, 2, 3)], T=TRANSLATION), [[5, 7, 9]]),
-        (geometry.transform_vectors_numpy(vectors=[[1, 2, 3]], T=TRANSLATION), [[1, 2, 3]]),
-        (geometry.transform_frames_numpy(frames=[Frame.worldXY()], T=TRANSLATION), [[[4, 5, 6], [1, 0, 0], [0, 1, 0]]]),
-        (geometry.world_to_local_coordinates_numpy(frame=frame, xyz=[[5, 7, 9]]), [[1, 2, 3]]),
-        (geometry.local_to_world_coordinates_numpy(frame=frame, rst=[[1, 2, 3]]), [[5, 7, 9]]),
+    cases = [
+        ("transform_points", {"points": [Point(1, 2, 3)], "T": TRANSLATION}, [[5, 7, 9]]),
+        ("transform_vectors", {"vectors": [[1, 2, 3]], "T": TRANSLATION}, [[1, 2, 3]]),
+        ("transform_frames", {"frames": [Frame.worldXY()], "T": TRANSLATION}, [[[4, 5, 6], [1, 0, 0], [0, 1, 0]]]),
+        ("world_to_local_coordinates", {"frame": frame, "xyz": [[5, 7, 9]]}, [[1, 2, 3]]),
+        ("local_to_world_coordinates", {"frame": frame, "rst": [[1, 2, 3]]}, [[5, 7, 9]]),
     ]
-    for actual, expected in results:
+    for name, kwargs, expected in cases:
+        alias = name + "_numpy"
+        message = f"compas.geometry.{alias} is deprecated. Use compas.linalg.{name}(..., use_numpy=True)."
+        with pytest.warns(DeprecationWarning, match=re.escape(message)) as warnings:
+            actual = getattr(geometry, alias)(**kwargs)
+        assert len(warnings) == 1
+        assert warnings[0].filename == __file__
         assert isinstance(actual, np.ndarray)
         np.testing.assert_allclose(actual, expected)

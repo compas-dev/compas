@@ -101,9 +101,9 @@ Frame batches contain the origin, x-axis, and y-axis of each frame.
 | `homogenize_numpy`, `homogenize_vectors` | `homogenize` |
 | `dehomogenize_numpy`, `dehomogenize_vectors` | `dehomogenize` |
 
-The five former `_numpy` names for point, vector, and frame transforms and
-world/local coordinate conversions remain available from `compas.geometry`.
-They call the corresponding `compas.linalg` functions with `use_numpy=True`.
+The five legacy `_numpy` names in `compas.geometry` are deprecated. Calling
+them emits a `DeprecationWarning`. Use the corresponding `compas.linalg`
+functions with `use_numpy=True` to retain the array return type.
 
 Frame packing is handled by `transform_frames`, which
 replaces calls to `homogenize_and_flatten_frames_numpy` and

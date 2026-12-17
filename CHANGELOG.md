@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 * Added `Brep.from_polygon`, which constructs a planar face with holes, and `Brep.distance_to_brep`, with the `from_polygon` and `brep_distance` extension points.
-* Added `use_numpy=True` to the unified batch operations to force the NumPy path and return an array. The five former NumPy transform and coordinate-conversion names in `compas.geometry` delegate to these operations.
+* Added `use_numpy=True` to the unified batch operations to force the NumPy path and return an array.
 
 ### Changed
 
@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Changed the minimum Python version to 3.9.7. `import compas.geometry` failed on Python 3.9.0 to 3.9.6, whose `typing.ForwardRef` does not accept `module`. Rhino 8 and Grasshopper embed a later 3.9.
 * Consolidated general matrix operations in `compas.linalg.matrices` and homogeneous matrix construction and extraction in `compas.linalg.matrices4x4`. Renamed `translation_from_matrix` to `translation_from_matrix4x4`.
 * Unified batch transformation, coordinate conversion, and homogenization functions in `compas.linalg`. Batch operations dispatch automatically and return arrays for NumPy inputs or lists for Python sequences. Homogenization multiplies by nonzero weight on encoding and divides by it on decoding.
+
+### Deprecated
+
+* Deprecated the five `_numpy` aliases in `compas.geometry` for point, vector, and frame transformations and world/local coordinate conversions. Use the corresponding `compas.linalg` functions with `use_numpy=True`.
 
 ### Removed
 

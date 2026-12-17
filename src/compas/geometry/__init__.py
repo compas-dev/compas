@@ -79,7 +79,6 @@ from ._core.size import (
 from ._core.tangent import tangent_points_to_circle_xy
 from ._core.transformations import (
     local_axes,
-    local_to_world_coordinates_numpy,
     mirror_point_plane,
     mirror_points_line,
     mirror_points_line_xy,
@@ -101,11 +100,14 @@ from ._core.transformations import (
     rotate_points_xy,
     scale_points,
     scale_points_xy,
+    translate_points,
+    translate_points_xy,
+)
+from ._core.transformations_deprecated import (
+    local_to_world_coordinates_numpy,
     transform_frames_numpy,
     transform_points_numpy,
     transform_vectors_numpy,
-    translate_points,
-    translate_points_xy,
     world_to_local_coordinates_numpy,
 )
 
