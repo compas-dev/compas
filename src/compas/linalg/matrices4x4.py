@@ -67,7 +67,7 @@ _NEXT_SPEC = [1, 2, 0, 1]
 # =============================================================================
 
 
-def decompose_matrix4x4(
+def decompose_matrix(
     M: Sequence[Sequence[RealInput]],
 ) -> tuple[list[RealInput], list[RealInput], list[float], list[RealInput], list[RealInput]]:
     """Calculates the components of rotation, translation, scale, shear, and
@@ -91,7 +91,7 @@ def decompose_matrix4x4(
 
     See Also
     --------
-    [`compose_matrix4x4`][compas.linalg.compose_matrix4x4]
+    [`compose_matrix`][compas.linalg.compose_matrix]
 
     Examples
     --------
@@ -102,8 +102,8 @@ def decompose_matrix4x4(
     >>> R = matrix_from_euler_angles(angle1)
     >>> S = matrix_from_scale_factors(scale1)
     >>> M = multiply_matrices(multiply_matrices(T, R), S)
-    >>> # M = compose_matrix4x4(scale1, None, angle1, trans1, None)
-    >>> scale2, shear2, angle2, trans2, persp2 = decompose_matrix4x4(M)
+    >>> # M = compose_matrix(scale1, None, angle1, trans1, None)
+    >>> scale2, shear2, angle2, trans2, persp2 = decompose_matrix(M)
     >>> TOL.is_allclose(scale1, scale2)
     True
     >>> TOL.is_allclose(angle1, angle2)
@@ -217,7 +217,7 @@ def decompose_matrix4x4(
     return scale, shear, angles, translation, perspective
 
 
-def compose_matrix4x4(
+def compose_matrix(
     scale: Union[Sequence[float], None] = None,
     shear: Union[Sequence[float], None] = None,
     angles: Union[Sequence[float], None] = None,
@@ -246,15 +246,15 @@ def compose_matrix4x4(
 
     See Also
     --------
-    [`decompose_matrix4x4`][compas.linalg.decompose_matrix4x4]
+    [`decompose_matrix`][compas.linalg.decompose_matrix]
 
     Examples
     --------
     >>> trans1 = [1, 2, 3]
     >>> angle1 = [-2.142, 1.141, -0.142]
     >>> scale1 = [0.123, 2, 0.5]
-    >>> M = compose_matrix4x4(scale1, None, angle1, trans1, None)
-    >>> scale2, shear2, angle2, trans2, persp2 = decompose_matrix4x4(M)
+    >>> M = compose_matrix(scale1, None, angle1, trans1, None)
+    >>> scale2, shear2, angle2, trans2, persp2 = decompose_matrix(M)
     >>> TOL.is_allclose(scale1, scale2)
     True
     >>> TOL.is_allclose(angle1, angle2)

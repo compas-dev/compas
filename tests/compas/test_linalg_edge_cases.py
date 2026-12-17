@@ -1,6 +1,6 @@
 import pytest
 
-from compas.linalg import decompose_matrix4x4
+from compas.linalg import decompose_matrix
 from compas.linalg import matrix_determinant
 from compas.linalg import matrix_from_axis_and_angle
 from compas.linalg import matrix_from_axis_angle_vector
@@ -47,7 +47,7 @@ def test_matrix_inverse_uses_the_tolerance_policy_for_singularity():
 
 def test_decompose_matrix_requires_a_4x4_matrix():
     with pytest.raises(ValueError, match="4x4"):
-        decompose_matrix4x4([[1.0, 0.0], [0.0, 1.0]])
+        decompose_matrix([[1.0, 0.0], [0.0, 1.0]])
 
 
 def test_zero_length_vector_boundaries():

@@ -70,7 +70,8 @@ This applies to these functions:
   `_xy` variants of these functions.
 - **Matrices**: `identity_matrix`, `transpose_matrix`, `multiply_matrices`,
   `multiply_matrix_vector`, `matrix_determinant`, `matrix_inverse`,
-  `matrix_minor`, `is_matrix_square`, all `matrix_from_*` functions, `axis_and_angle_from_matrix`,
+  `matrix_minor`, `is_matrix_square`, `compose_matrix`, `decompose_matrix`,
+  all `matrix_from_*` functions, `axis_and_angle_from_matrix`,
   `axis_angle_vector_from_matrix`, `basis_vectors_from_matrix`,
   and `euler_angles_from_matrix`.
 - **Quaternions**: `quaternion_canonize`, `quaternion_conjugate`,
@@ -114,14 +115,9 @@ convention before re-encoding them.
 
 General operations, including matrix assembly, factorizations, and solvers,
 are in `compas.linalg.matrices`. Homogeneous transformation matrix
-constructors and extractors are in `compas.linalg.matrices4x4`. Public
-functions are available from `compas.linalg`, with these updated names.
-
-| Previous function | New function |
-| --- | --- |
-| `compose_matrix` | `compose_matrix4x4` |
-| `decompose_matrix` | `decompose_matrix4x4` |
-| `translation_from_matrix` | `translation_from_matrix4x4` |
+constructors and extractors are in `compas.linalg.matrices4x4`. Import
+`compose_matrix` and `decompose_matrix` from `compas.linalg`. Use
+`translation_from_matrix4x4` in place of `translation_from_matrix`.
 
 ## Renamed and removed functions
 

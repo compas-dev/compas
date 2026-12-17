@@ -21,8 +21,7 @@ matrices. Frame packing and unpacking are internal helpers.
 
 Use `compas.linalg.matrices` for general matrix operations and add
 `compas.linalg.matrices4x4` for homogeneous transformation matrices. Public
-functions remain available through `compas.linalg`, with the
-transformation-specific renames below.
+functions are available through `compas.linalg`.
 
 | Destination | Operations |
 | --- | --- |
@@ -31,7 +30,7 @@ transformation-specific renames below.
 | `matrices.py` | Rank, nullspace, degrees of freedom, pivots, reduced row echelon form, Cholesky and LU helpers, row-wise array functions, and dense and sparse solves with known values formerly in `decompositions.py` and `solvers.py`. |
 | [`matrices4x4.py`](../src/compas/linalg/matrices4x4.py) | Transformation-matrix constructors, change-of-basis matrices, conversions between matrices and rotation or translation representations, and transformation-matrix composition and decomposition. Rotation conversions retain support for standalone `3 × 3` blocks. |
 
-`compose_matrix4x4` and `decompose_matrix4x4` compose or separate the
+`compose_matrix` and `decompose_matrix` compose or separate the
 scale, shear, Euler rotation, translation, and perspective of a homogeneous
 `4 × 4` transformation. `translation_from_matrix4x4` extracts its
 translation column.

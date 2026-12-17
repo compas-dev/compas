@@ -11,11 +11,11 @@ from .quaternions import axis_angle_from_quaternion
 from .matrices4x4 import axis_angle_vector_from_matrix
 from .matrices4x4 import basis_vectors_from_matrix
 from .matrices import chofactor
-from .matrices4x4 import compose_matrix4x4
+from .matrices4x4 import compose_matrix
 from .matrices import connectivity_matrix
 from .vectors import cross_vectors
 from .vectors import cross_vectors_xy
-from .matrices4x4 import decompose_matrix4x4
+from .matrices4x4 import decompose_matrix
 from .matrices import degree_matrix
 from .transformations import dehomogenize
 from .vectors import divide_vectors
@@ -123,11 +123,11 @@ __all__ = [
     "axis_angle_vector_from_matrix",
     "basis_vectors_from_matrix",
     "chofactor",
-    "compose_matrix4x4",
+    "compose_matrix",
     "connectivity_matrix",
     "cross_vectors",
     "cross_vectors_xy",
-    "decompose_matrix4x4",
+    "decompose_matrix",
     "degree_matrix",
     "dehomogenize",
     "divide_vectors",

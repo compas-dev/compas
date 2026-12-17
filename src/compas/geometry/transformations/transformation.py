@@ -14,7 +14,7 @@ from compas.linalg.matrices import matrix_inverse
 from compas.linalg.matrices import multiply_matrices
 from compas.linalg.matrices import transpose_matrix
 from compas.linalg.matrices4x4 import basis_vectors_from_matrix
-from compas.linalg.matrices4x4 import decompose_matrix4x4
+from compas.linalg.matrices4x4 import decompose_matrix
 from compas.linalg.matrices4x4 import matrix_from_euler_angles
 from compas.linalg.matrices4x4 import matrix_from_frame
 from compas.linalg.matrices4x4 import matrix_from_translation
@@ -474,7 +474,7 @@ class Transformation(Data):
         from .shear import Shear
         from .translation import Translation
 
-        s, h, a, t, p = decompose_matrix4x4(self.matrix)
+        s, h, a, t, p = decompose_matrix(self.matrix)
         S = Scale.from_factors(s)
         H = Shear.from_entries(h)
         R = Rotation.from_euler_angles(a, static=True, axes="xyz")

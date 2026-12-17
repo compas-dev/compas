@@ -12,7 +12,7 @@ from compas.geometry import Transformation
 from compas.itertools import linspace
 from compas.linalg.matrices4x4 import axis_angle_vector_from_matrix
 from compas.linalg.matrices4x4 import basis_vectors_from_matrix
-from compas.linalg.matrices4x4 import decompose_matrix4x4
+from compas.linalg.matrices4x4 import decompose_matrix
 from compas.linalg.matrices4x4 import euler_angles_from_matrix
 from compas.linalg.matrices4x4 import matrix_from_axis_angle_vector
 from compas.linalg.matrices4x4 import matrix_from_basis_vectors
@@ -595,7 +595,7 @@ class Frame(Geometry):
         True
 
         """
-        _, _, angles, point, _ = decompose_matrix4x4(matrix)
+        _, _, angles, point, _ = decompose_matrix(matrix)
         R = matrix_from_euler_angles(angles, static=True, axes="xyz")
         xaxis, yaxis = basis_vectors_from_matrix(R)
         return cls._from_trusted_data(point, xaxis, yaxis)
