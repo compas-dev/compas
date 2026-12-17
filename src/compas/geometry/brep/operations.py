@@ -155,6 +155,11 @@ def from_polygons(polygons: Sequence["Polygon"], *args: Any, **kwargs: Any) -> "
 
 
 @pluggable(category="brep-factories")
+def from_polygon(polygon: "Polygon", holes: Sequence["Polygon"] = ()) -> "Brep":
+    raise PluginNotInstalledError
+
+
+@pluggable(category="brep-factories")
 def from_sphere(sphere: "Sphere") -> "Brep":
     raise PluginNotInstalledError
 
@@ -331,6 +336,11 @@ def brep_volume(brep: "Brep") -> float:
 
 @pluggable(category="brep-operations")
 def brep_contains(brep: "Brep", object: "Union[Point, Curve, Surface]") -> bool:
+    raise PluginNotInstalledError
+
+
+@pluggable(category="brep-operations")
+def brep_distance(brep_a: "Brep", brep_b: "Brep") -> float:
     raise PluginNotInstalledError
 
 

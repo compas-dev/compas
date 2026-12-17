@@ -101,6 +101,7 @@ Declared in `compas.geometry.brep.operations`.
 | `from_pipe` | `path, radius, *args, **kwargs` | no |  |
 | `from_plane` | `plane, domain_u=(-1, 1), domain_v=(-1, 1)` | no |  |
 | `from_planes` | `planes` | no |  |
+| `from_polygon` | `polygon, holes=()` | no |  |
 | `from_polygons` | `polygons, *args, **kwargs` | no |  |
 | `from_sphere` | `sphere` | no |  |
 | `from_sweep` | `profile, path, *args, **kwargs` | no |  |
@@ -138,6 +139,7 @@ Declared in `compas.geometry.brep.operations`.
 | `brep_copy` | `brep` | no |  |
 | `brep_transform` | `brep, transformation` | no |  |
 | `brep_contains` | `brep, object` | no |  |
+| `brep_distance` | `brep_a, brep_b` | no |  |
 | `brep_contours` | `brep, planes` | no |  |
 | `brep_to_tessellation` | `brep, *, linear_deflection, angular_deflection` | no |  |
 | `brep_cap_planar_holes` | `brep, tolerance=None` | no |  |
