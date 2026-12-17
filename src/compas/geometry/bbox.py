@@ -118,9 +118,9 @@ def oriented_bounding_box(points: PointsLike, tol: Union[float, None] = None) ->
     from numpy import asarray
     from numpy import vstack
 
-    from compas.geometry import local_to_world_coordinates_numpy
     from compas.geometry import pca
-    from compas.geometry import world_to_local_coordinates_numpy
+    from compas.linalg.transformations import local_to_world_coordinates_numpy
+    from compas.linalg.transformations import world_to_local_coordinates_numpy
     from compas.tolerance import TOL
 
     xyz = asarray(points)
@@ -215,8 +215,8 @@ def _minimum_volume_box(points: "NDArray", return_size: bool = False) -> "Union[
     from scipy.spatial import ConvexHull
 
     from compas.geometry import local_axes
-    from compas.geometry import local_to_world_coordinates_numpy
-    from compas.geometry import world_to_local_coordinates_numpy
+    from compas.linalg.transformations import local_to_world_coordinates_numpy
+    from compas.linalg.transformations import world_to_local_coordinates_numpy
     from compas.linalg.vectors import length_vector
 
     hull = ConvexHull(points)

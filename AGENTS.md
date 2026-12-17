@@ -18,7 +18,7 @@ These instructions apply to the entire repository.
 
 ## Python and Typing
 
-- Support Python 3.9 and newer, as declared in `pyproject.toml`. Rhino 8 and
+- Support Python 3.9.7 and newer, as declared in `pyproject.toml`. Rhino 8 and
   Grasshopper embed CPython 3.9.
 - Use Python 3.9-compatible syntax, zero-argument `super()`, built-in generics,
   `typing.Union`, and `typing_extensions.Self` for subclass-preserving returns.

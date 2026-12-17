@@ -1,14 +1,14 @@
 import numpy as np
 
-from compas.geometry import dehomogenize_and_unflatten_frames_numpy
-from compas.geometry import dehomogenize_numpy
-from compas.geometry import homogenize_and_flatten_frames_numpy
-from compas.geometry import homogenize_numpy
-from compas.geometry import local_to_world_coordinates_numpy
-from compas.geometry import transform_frames_numpy
-from compas.geometry import transform_points_numpy
-from compas.geometry import transform_vectors_numpy
-from compas.geometry import world_to_local_coordinates_numpy
+from compas.linalg import dehomogenize_and_unflatten_frames_numpy
+from compas.linalg import dehomogenize_numpy
+from compas.linalg import homogenize_and_flatten_frames_numpy
+from compas.linalg import homogenize_numpy
+from compas.linalg import local_to_world_coordinates_numpy
+from compas.linalg import transform_frames_numpy
+from compas.linalg import transform_points_numpy
+from compas.linalg import transform_vectors_numpy
+from compas.linalg import world_to_local_coordinates_numpy
 
 
 TRANSLATION = [
