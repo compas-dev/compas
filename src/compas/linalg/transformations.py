@@ -1,6 +1,7 @@
 from collections.abc import Iterable
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
+from typing import Literal
 from typing import Union
 from typing import cast
 from typing import overload
@@ -62,14 +63,22 @@ def _dehomogenize_array(xyzw: "FloatingArray") -> "FloatingArray":
 
 
 @overload
-def homogenize(xyz: "NumericArray", w: float = 1.0) -> "FloatingArray": ...
+def homogenize(xyz: "NumericArray", w: float = 1.0, *, use_numpy: bool = False) -> "FloatingArray": ...
 
 
 @overload
-def homogenize(xyz: _CoordinateRows, w: float = 1.0) -> list[list[RealInput]]: ...
+def homogenize(xyz: PointsLike, w: float = 1.0, *, use_numpy: Literal[True]) -> "FloatingArray": ...
 
 
-def homogenize(xyz: PointsLike, w: float = 1.0) -> "Union[FloatingArray, list[list[RealInput]]]":
+@overload
+def homogenize(xyz: _CoordinateRows, w: float = 1.0, *, use_numpy: Literal[False] = False) -> list[list[RealInput]]: ...
+
+
+@overload
+def homogenize(xyz: PointsLike, w: float = 1.0, *, use_numpy: bool) -> "Union[FloatingArray, list[list[RealInput]]]": ...
+
+
+def homogenize(xyz: PointsLike, w: float = 1.0, *, use_numpy: bool = False) -> "Union[FloatingArray, list[list[RealInput]]]":
     """Encode XYZ coordinates as homogeneous rows.
 
     Parameters
@@ -79,12 +88,15 @@ def homogenize(xyz: PointsLike, w: float = 1.0) -> "Union[FloatingArray, list[li
     w
         Homogeneous weight. Use zero for a direction.
 
+    use_numpy
+        Use NumPy and return an array even for a sequence input.
+
     Returns
     -------
     list[list[float]]
-        Homogeneous rows for a sequence input.
+        Homogeneous rows for a sequence input with `use_numpy=False`.
     numpy.ndarray
-        Homogeneous rows of shape `(N, 4)` for an array input.
+        Homogeneous rows of shape `(N, 4)` for an array input or with `use_numpy=True`.
 
     Notes
     -----
@@ -92,6 +104,8 @@ def homogenize(xyz: PointsLike, w: float = 1.0) -> "Union[FloatingArray, list[li
     weight the row is `[x, y, z, 0]`.
 
     """
+    if use_numpy:
+        xyz = np.asarray(xyz)
     if isinstance(xyz, np.ndarray):
         coordinates = _numeric_rows(xyz, (3,))
         xyzw = np.empty((len(coordinates), 4), dtype=coordinates.dtype)
@@ -104,14 +118,22 @@ def homogenize(xyz: PointsLike, w: float = 1.0) -> "Union[FloatingArray, list[li
 
 
 @overload
-def dehomogenize(xyzw: "NumericArray") -> "FloatingArray": ...
+def dehomogenize(xyzw: "NumericArray", *, use_numpy: bool = False) -> "FloatingArray": ...
 
 
 @overload
-def dehomogenize(xyzw: _CoordinateRows) -> list[list[RealInput]]: ...
+def dehomogenize(xyzw: PointsLike, *, use_numpy: Literal[True]) -> "FloatingArray": ...
 
 
-def dehomogenize(xyzw: "Union[NumericArray, Iterable[FloatSequenceLike]]") -> "Union[FloatingArray, list[list[RealInput]]]":
+@overload
+def dehomogenize(xyzw: _CoordinateRows, *, use_numpy: Literal[False] = False) -> list[list[RealInput]]: ...
+
+
+@overload
+def dehomogenize(xyzw: PointsLike, *, use_numpy: bool) -> "Union[FloatingArray, list[list[RealInput]]]": ...
+
+
+def dehomogenize(xyzw: PointsLike, *, use_numpy: bool = False) -> "Union[FloatingArray, list[list[RealInput]]]":
     """Decode homogeneous rows to XYZ coordinates.
 
     Parameters
@@ -119,12 +141,15 @@ def dehomogenize(xyzw: "Union[NumericArray, Iterable[FloatSequenceLike]]") -> "U
     xyzw
         Homogeneous rows with four components per row.
 
+    use_numpy
+        Use NumPy and return an array even for a sequence input.
+
     Returns
     -------
     list[list[float]]
-        XYZ rows for a sequence input.
+        XYZ rows for a sequence input with `use_numpy=False`.
     numpy.ndarray
-        XYZ rows of shape `(N, 3)` for an array input.
+        XYZ rows of shape `(N, 3)` for an array input or with `use_numpy=True`.
 
     Notes
     -----
@@ -132,6 +157,8 @@ def dehomogenize(xyzw: "Union[NumericArray, Iterable[FloatSequenceLike]]") -> "U
     nonzero. Zero-weight rows retain their first three components.
 
     """
+    if use_numpy:
+        xyzw = np.asarray(xyzw)
     if isinstance(xyzw, np.ndarray):
         return _dehomogenize_array(_numeric_rows(xyzw, (4,)))
     return [[x / w, y / w, z / w] if w else [x, y, z] for x, y, z, w in xyzw]
@@ -177,7 +204,9 @@ def _apply_matrix_array(xyz: "FloatingArray", T: "FloatingArray", weights: "Unio
     return _dehomogenize_array(xyzw @ T.T)
 
 
-def _transform_rows(xyz: PointsLike, T: _MatrixRows, w: float) -> "Union[FloatingArray, list[list[RealInput]]]":
+def _transform_rows(xyz: PointsLike, T: _MatrixRows, w: float, use_numpy: bool) -> "Union[FloatingArray, list[list[RealInput]]]":
+    if use_numpy:
+        xyz = np.asarray(xyz)
     data = _batch_array(xyz, _ARRAY_TRANSFORM_MIN)
     if data is not None:
         points = _numeric_rows(data, (3,))
@@ -187,14 +216,22 @@ def _transform_rows(xyz: PointsLike, T: _MatrixRows, w: float) -> "Union[Floatin
 
 
 @overload
-def transform_points(points: "NumericArray", T: _MatrixRows) -> "FloatingArray": ...
+def transform_points(points: "NumericArray", T: _MatrixRows, *, use_numpy: bool = False) -> "FloatingArray": ...
 
 
 @overload
-def transform_points(points: _CoordinateRows, T: _MatrixRows) -> list[list[RealInput]]: ...
+def transform_points(points: PointsLike, T: _MatrixRows, *, use_numpy: Literal[True]) -> "FloatingArray": ...
 
 
-def transform_points(points: PointsLike, T: _MatrixRows) -> "Union[FloatingArray, list[list[RealInput]]]":
+@overload
+def transform_points(points: _CoordinateRows, T: _MatrixRows, *, use_numpy: Literal[False] = False) -> list[list[RealInput]]: ...
+
+
+@overload
+def transform_points(points: PointsLike, T: _MatrixRows, *, use_numpy: bool) -> "Union[FloatingArray, list[list[RealInput]]]": ...
+
+
+def transform_points(points: PointsLike, T: _MatrixRows, *, use_numpy: bool = False) -> "Union[FloatingArray, list[list[RealInput]]]":
     """Transform a batch of points with a 4x4 matrix.
 
     Parameters
@@ -204,26 +241,37 @@ def transform_points(points: PointsLike, T: _MatrixRows) -> "Union[FloatingArray
     T
         The 4x4 transformation matrix.
 
+    use_numpy
+        Use NumPy and return an array even for a sequence input.
+
     Returns
     -------
     list[list[float]]
-        The transformed points for a sequence input.
+        The transformed points for a sequence input with `use_numpy=False`.
     numpy.ndarray
-        The transformed points of shape `(N, 3)` for an array input.
+        The transformed points of shape `(N, 3)` for an array input or with `use_numpy=True`.
 
     """
-    return _transform_rows(points, T, 1.0)
+    return _transform_rows(points, T, 1.0, use_numpy)
 
 
 @overload
-def transform_vectors(vectors: "NumericArray", T: _MatrixRows) -> "FloatingArray": ...
+def transform_vectors(vectors: "NumericArray", T: _MatrixRows, *, use_numpy: bool = False) -> "FloatingArray": ...
 
 
 @overload
-def transform_vectors(vectors: _CoordinateRows, T: _MatrixRows) -> list[list[RealInput]]: ...
+def transform_vectors(vectors: PointsLike, T: _MatrixRows, *, use_numpy: Literal[True]) -> "FloatingArray": ...
 
 
-def transform_vectors(vectors: PointsLike, T: _MatrixRows) -> "Union[FloatingArray, list[list[RealInput]]]":
+@overload
+def transform_vectors(vectors: _CoordinateRows, T: _MatrixRows, *, use_numpy: Literal[False] = False) -> list[list[RealInput]]: ...
+
+
+@overload
+def transform_vectors(vectors: PointsLike, T: _MatrixRows, *, use_numpy: bool) -> "Union[FloatingArray, list[list[RealInput]]]": ...
+
+
+def transform_vectors(vectors: PointsLike, T: _MatrixRows, *, use_numpy: bool = False) -> "Union[FloatingArray, list[list[RealInput]]]":
     """Transform a batch of direction vectors with a 4x4 matrix.
 
     Parameters
@@ -233,26 +281,37 @@ def transform_vectors(vectors: PointsLike, T: _MatrixRows) -> "Union[FloatingArr
     T
         The 4x4 transformation matrix.
 
+    use_numpy
+        Use NumPy and return an array even for a sequence input.
+
     Returns
     -------
     list[list[float]]
-        The transformed direction vectors for a sequence input.
+        The transformed direction vectors for a sequence input with `use_numpy=False`.
     numpy.ndarray
-        The transformed direction vectors of shape `(N, 3)` for an array input.
+        The transformed direction vectors of shape `(N, 3)` for an array input or with `use_numpy=True`.
 
     """
-    return _transform_rows(vectors, T, 0.0)
+    return _transform_rows(vectors, T, 0.0, use_numpy)
 
 
 @overload
-def transform_frames(frames: "NumericArray", T: _MatrixRows) -> "FloatingArray": ...
+def transform_frames(frames: "NumericArray", T: _MatrixRows, *, use_numpy: bool = False) -> "FloatingArray": ...
 
 
 @overload
-def transform_frames(frames: Sequence[_CoordinateRows], T: _MatrixRows) -> list[list[list[RealInput]]]: ...
+def transform_frames(frames: "Union[Sequence[PointsLike], NumericArray]", T: _MatrixRows, *, use_numpy: Literal[True]) -> "FloatingArray": ...
 
 
-def transform_frames(frames: "Union[Sequence[_CoordinateRows], NumericArray]", T: _MatrixRows) -> "Union[FloatingArray, list[list[list[RealInput]]]]":
+@overload
+def transform_frames(frames: Sequence[PointsLike], T: _MatrixRows, *, use_numpy: Literal[False] = False) -> list[list[list[RealInput]]]: ...
+
+
+@overload
+def transform_frames(frames: "Union[Sequence[PointsLike], NumericArray]", T: _MatrixRows, *, use_numpy: bool) -> "Union[FloatingArray, list[list[list[RealInput]]]]": ...
+
+
+def transform_frames(frames: "Union[Sequence[PointsLike], NumericArray]", T: _MatrixRows, *, use_numpy: bool = False) -> "Union[FloatingArray, list[list[list[RealInput]]]]":
     """Transform a batch of frame origins and axes with a 4x4 matrix.
 
     Parameters
@@ -262,14 +321,19 @@ def transform_frames(frames: "Union[Sequence[_CoordinateRows], NumericArray]", T
     T
         The 4x4 transformation matrix.
 
+    use_numpy
+        Use NumPy and return an array even for a sequence input.
+
     Returns
     -------
     list[list[list[float]]]
-        The transformed frame rows for a sequence input.
+        The transformed frame rows for a sequence input with `use_numpy=False`.
     numpy.ndarray
-        The transformed frame rows of shape `(N, 3, 3)` for an array input.
+        The transformed frame rows of shape `(N, 3, 3)` for an array input or with `use_numpy=True`.
 
     """
+    if use_numpy:
+        frames = np.asarray(frames)
     data = _batch_array(frames, _ARRAY_FRAME_MIN, frames=True)
     if data is not None:
         coordinates = _numeric_rows(data, (3, 3))
@@ -286,14 +350,22 @@ def _frame_basis(frame: "Union[_CoordinateRows, NumericArray]") -> tuple[FloatSe
 
 
 @overload
-def world_to_local_coordinates(frame: "Union[_CoordinateRows, NumericArray]", xyz: "NumericArray") -> "FloatingArray": ...
+def world_to_local_coordinates(frame: PointsLike, xyz: "NumericArray", *, use_numpy: bool = False) -> "FloatingArray": ...
 
 
 @overload
-def world_to_local_coordinates(frame: "Union[_CoordinateRows, NumericArray]", xyz: _CoordinateRows) -> list[list[RealInput]]: ...
+def world_to_local_coordinates(frame: PointsLike, xyz: PointsLike, *, use_numpy: Literal[True]) -> "FloatingArray": ...
 
 
-def world_to_local_coordinates(frame: "Union[_CoordinateRows, NumericArray]", xyz: PointsLike) -> "Union[FloatingArray, list[list[RealInput]]]":
+@overload
+def world_to_local_coordinates(frame: PointsLike, xyz: _CoordinateRows, *, use_numpy: Literal[False] = False) -> list[list[RealInput]]: ...
+
+
+@overload
+def world_to_local_coordinates(frame: PointsLike, xyz: PointsLike, *, use_numpy: bool) -> "Union[FloatingArray, list[list[RealInput]]]": ...
+
+
+def world_to_local_coordinates(frame: PointsLike, xyz: PointsLike, *, use_numpy: bool = False) -> "Union[FloatingArray, list[list[RealInput]]]":
     """Convert a batch of coordinates from world to local coordinates.
 
     Parameters
@@ -304,12 +376,15 @@ def world_to_local_coordinates(frame: "Union[_CoordinateRows, NumericArray]", xy
     xyz
         The points in world coordinates.
 
+    use_numpy
+        Use NumPy and return an array even for a sequence input.
+
     Returns
     -------
     list[list[float]]
-        The local coordinates for a sequence input.
+        The local coordinates for a sequence input with `use_numpy=False`.
     numpy.ndarray
-        The local coordinates of shape `(N, 3)` for an array input.
+        The local coordinates of shape `(N, 3)` for an array input or with `use_numpy=True`.
 
     Raises
     ------
@@ -324,6 +399,8 @@ def world_to_local_coordinates(frame: "Union[_CoordinateRows, NumericArray]", xy
     if determinant == 0:
         raise ValueError("The frame basis is singular.")
     basis = [[component / determinant for component in axis] for axis in (u, v, zaxis)]
+    if use_numpy:
+        xyz = np.asarray(xyz)
     data = _batch_array(xyz, _ARRAY_WORLD_TO_LOCAL_MIN)
     if data is not None:
         centered = _numeric_rows(data, (3,)) - np.asarray(list(origin))
@@ -335,14 +412,22 @@ def world_to_local_coordinates(frame: "Union[_CoordinateRows, NumericArray]", xy
 
 
 @overload
-def local_to_world_coordinates(frame: "Union[_CoordinateRows, NumericArray]", rst: "NumericArray") -> "FloatingArray": ...
+def local_to_world_coordinates(frame: PointsLike, rst: "NumericArray", *, use_numpy: bool = False) -> "FloatingArray": ...
 
 
 @overload
-def local_to_world_coordinates(frame: "Union[_CoordinateRows, NumericArray]", rst: _CoordinateRows) -> list[list[RealInput]]: ...
+def local_to_world_coordinates(frame: PointsLike, rst: PointsLike, *, use_numpy: Literal[True]) -> "FloatingArray": ...
 
 
-def local_to_world_coordinates(frame: "Union[_CoordinateRows, NumericArray]", rst: PointsLike) -> "Union[FloatingArray, list[list[RealInput]]]":
+@overload
+def local_to_world_coordinates(frame: PointsLike, rst: _CoordinateRows, *, use_numpy: Literal[False] = False) -> list[list[RealInput]]: ...
+
+
+@overload
+def local_to_world_coordinates(frame: PointsLike, rst: PointsLike, *, use_numpy: bool) -> "Union[FloatingArray, list[list[RealInput]]]": ...
+
+
+def local_to_world_coordinates(frame: PointsLike, rst: PointsLike, *, use_numpy: bool = False) -> "Union[FloatingArray, list[list[RealInput]]]":
     """Convert a batch of coordinates from local to world coordinates.
 
     Parameters
@@ -353,14 +438,17 @@ def local_to_world_coordinates(frame: "Union[_CoordinateRows, NumericArray]", rs
     rst
         The points in local coordinates.
 
+    use_numpy
+        Use NumPy and return an array even for a sequence input.
+
     Returns
     -------
     list[list[float]]
-        The world coordinates for a sequence input.
+        The world coordinates for a sequence input with `use_numpy=False`.
     numpy.ndarray
-        The world coordinates of shape `(N, 3)` for an array input.
+        The world coordinates of shape `(N, 3)` for an array input or with `use_numpy=True`.
 
     """
     origin, xaxis, yaxis, zaxis = _frame_basis(frame)
     matrix = [[x, y, z, p] for x, y, z, p in zip(xaxis, yaxis, zaxis, origin)]
-    return _transform_rows(rst, [*matrix, [0.0, 0.0, 0.0, 1.0]], 1.0)
+    return _transform_rows(rst, [*matrix, [0.0, 0.0, 0.0, 1.0]], 1.0, use_numpy)

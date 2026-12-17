@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* Added `use_numpy=True` to the unified batch operations to force the NumPy path and return an array. The five former NumPy transform and coordinate-conversion names in `compas.geometry` delegate to these operations.
+
 ### Changed
 
 * Changed the workflows to use `compas-actions` v2 by major tag, and added a manual `docs` run to redeploy a released version.
@@ -26,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-* Removed the separate `_numpy` batch transformation functions, the corresponding batch functions in `compas.geometry`, and the reciprocal `homogenize_vectors` and `dehomogenize_vectors` functions.
+* Removed the former list-returning batch transformation functions in `compas.geometry`, the separate NumPy homogenization and frame-packing functions, and the reciprocal `homogenize_vectors` and `dehomogenize_vectors` functions.
 
 
 ## [3.0.0] 2026-12-09

@@ -86,9 +86,9 @@ classes, stay in `compas.geometry`.
 
 ### Batch transformations
 
-Import the unified operations from `compas.linalg`. NumPy arrays produce
-NumPy arrays, and Python sequences produce nested lists. To keep results
-as arrays across operations, convert the input batch with `numpy.asarray`.
+Import the unified operations from `compas.linalg`. By default, NumPy arrays
+produce NumPy arrays and Python sequences produce nested lists. Pass
+`use_numpy=True` to force the NumPy path and get an array from either input.
 Frame batches contain the origin, x-axis, and y-axis of each frame.
 
 | Previous function | Import from `compas.linalg` |
@@ -100,6 +100,10 @@ Frame batches contain the origin, x-axis, and y-axis of each frame.
 | `local_to_world_coordinates`, `local_to_world_coordinates_numpy` | `local_to_world_coordinates` |
 | `homogenize_numpy`, `homogenize_vectors` | `homogenize` |
 | `dehomogenize_numpy`, `dehomogenize_vectors` | `dehomogenize` |
+
+The five former `_numpy` names for point, vector, and frame transforms and
+world/local coordinate conversions remain available from `compas.geometry`.
+They call the corresponding `compas.linalg` functions with `use_numpy=True`.
 
 Frame packing is handled by `transform_frames`, which
 replaces calls to `homogenize_and_flatten_frames_numpy` and

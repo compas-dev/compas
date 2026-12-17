@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from compas import geometry
 from compas.geometry import Frame
 from compas.geometry import Point
 from compas.linalg import dehomogenize
@@ -22,7 +23,8 @@ TRANSLATION = [
 @pytest.mark.parametrize("count", [1, 128])
 @pytest.mark.parametrize("representation", [list, tuple, np.asarray])
 @pytest.mark.parametrize("final_row", [[0, 0, 0, 1], [1, 0, 0, 1]])
-def test_apply_matrix(count, representation, final_row):
+@pytest.mark.parametrize("use_numpy", [False, True])
+def test_apply_matrix(count, representation, final_row, use_numpy):
     matrix = np.asarray([*TRANSLATION[:3], final_row])
     points = representation([[1, 2, 3], [-1, -2, -3]] * count)
     vectors = points
@@ -39,23 +41,28 @@ def test_apply_matrix(count, representation, final_row):
         w = (xyzw @ matrix.T)[..., 3:4]
         expected = expected / np.where(w != 0, w, 1)
 
-        actual = transform(data, matrix)
+        actual = transform(data, matrix, use_numpy=use_numpy)
 
-        assert isinstance(actual, np.ndarray if representation is np.asarray else list)
+        assert isinstance(actual, np.ndarray if use_numpy or representation is np.asarray else list)
         np.testing.assert_allclose(actual, expected)
         np.testing.assert_array_equal(data, before)
 
 
 @pytest.mark.parametrize("representation", [list, np.asarray])
 @pytest.mark.parametrize("weight", [0.0, 1.0, -2.0, 0.5])
-def test_homogeneous_weight(representation, weight):
+@pytest.mark.parametrize("use_numpy", [False, True])
+def test_homogeneous_weight(representation, weight, use_numpy):
     coords = representation([[1, 2, 3], [4, 5, 6]])
-    homogeneous = homogenize(coords, w=weight)
+    homogeneous = homogenize(coords, w=weight, use_numpy=use_numpy)
     xyz = np.array(coords) * (weight or 1)
-    assert isinstance(homogeneous, np.ndarray if representation is np.asarray else list)
+    assert isinstance(homogeneous, np.ndarray if use_numpy or representation is np.asarray else list)
     np.testing.assert_allclose(np.asarray(homogeneous)[:, :3], xyz)
     np.testing.assert_allclose(np.asarray(homogeneous)[:, 3], weight)
-    np.testing.assert_allclose(dehomogenize(homogeneous), coords)
+    np.testing.assert_allclose(dehomogenize(homogeneous, use_numpy=use_numpy), coords)
+    if use_numpy:
+        restored = dehomogenize(homogeneous.tolist(), use_numpy=True)
+        assert isinstance(restored, np.ndarray)
+        np.testing.assert_allclose(restored, coords)
 
 
 def test_dehomogenize_mixed_weights_without_zero_divisions():
@@ -66,13 +73,18 @@ def test_dehomogenize_mixed_weights_without_zero_divisions():
 
 @pytest.mark.parametrize("count", [1, 256])
 @pytest.mark.parametrize("representation", [tuple, np.asarray])
-def test_coordinate_conversion_with_oblique_basis(representation, count):
+@pytest.mark.parametrize("use_numpy", [False, True])
+def test_coordinate_conversion_with_oblique_basis(representation, count, use_numpy):
     frame = [[10, -2, 1], [2, 0, 0], [1, 3, 0]]
     local = representation([[1, 2, 3], [-2, 4, -6]] * count)
-    world = local_to_world_coordinates(frame, local)
-    np.testing.assert_allclose(world, [[14, 4, 19], [10, 10, -35]] * count)
-    np.testing.assert_allclose(world_to_local_coordinates(frame, world), local)
-    assert isinstance(world, np.ndarray if representation is np.asarray else list)
+    expected_world = [[14, 4, 19], [10, 10, -35]] * count
+    world = local_to_world_coordinates(frame, local, use_numpy=use_numpy)
+    restored = world_to_local_coordinates(frame, representation(expected_world), use_numpy=use_numpy)
+    output_type = np.ndarray if use_numpy or representation is np.asarray else list
+    assert isinstance(world, output_type)
+    assert isinstance(restored, output_type)
+    np.testing.assert_allclose(world, expected_world)
+    np.testing.assert_allclose(restored, local)
 
 
 def test_coordinate_conversion_with_singular_basis():
@@ -84,6 +96,7 @@ def test_geometry_objects_and_empty_batches():
     assert transform_points([Point(1, 2, 3)] * 64, TRANSLATION) == [[5, 7, 9]] * 64
     assert transform_frames([Frame.worldXY()] * 64, TRANSLATION) == [[[4, 5, 6], [1, 0, 0], [0, 1, 0]]] * 64
     assert transform_points([], TRANSLATION) == []
+    assert transform_points([], TRANSLATION, use_numpy=True).shape == (0, 3)
     assert transform_frames(np.empty((0, 3, 3)), TRANSLATION).shape == (0, 3, 3)
     assert homogenize(np.empty((0, 3))).shape == (0, 4)
     assert dehomogenize(np.empty((0, 4))).shape == (0, 3)
@@ -93,3 +106,17 @@ def test_geometry_objects_and_empty_batches():
 def test_transform_accepts_one_shot_matrix_rows(count):
     rows = (iter(row) for row in TRANSLATION)
     assert transform_points([[1, 2, 3]] * count, rows) == [[5, 7, 9]] * count
+
+
+def test_geometry_numpy_aliases():
+    frame = Frame([4, 5, 6], [1, 0, 0], [0, 1, 0])
+    results = [
+        (geometry.transform_points_numpy(points=[Point(1, 2, 3)], T=TRANSLATION), [[5, 7, 9]]),
+        (geometry.transform_vectors_numpy(vectors=[[1, 2, 3]], T=TRANSLATION), [[1, 2, 3]]),
+        (geometry.transform_frames_numpy(frames=[Frame.worldXY()], T=TRANSLATION), [[[4, 5, 6], [1, 0, 0], [0, 1, 0]]]),
+        (geometry.world_to_local_coordinates_numpy(frame=frame, xyz=[[5, 7, 9]]), [[1, 2, 3]]),
+        (geometry.local_to_world_coordinates_numpy(frame=frame, rst=[[1, 2, 3]]), [[5, 7, 9]]),
+    ]
+    for actual, expected in results:
+        assert isinstance(actual, np.ndarray)
+        np.testing.assert_allclose(actual, expected)

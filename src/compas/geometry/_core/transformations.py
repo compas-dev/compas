@@ -1,5 +1,7 @@
 import math
+from collections.abc import Iterable
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 from typing import Union
 
 from compas import linalg
@@ -29,6 +31,10 @@ from .distance import closest_point_on_line_xy
 from .distance import closest_point_on_plane
 from .intersections import intersection_line_plane
 from .intersections import intersection_line_triangle
+
+if TYPE_CHECKING:
+    from compas.typing import FloatingArray
+    from compas.typing import NumericArray
 
 
 # this function will not always work
@@ -867,6 +873,121 @@ def orient_points(
     points = translate_points(points, vector)
 
     return points
+
+
+def transform_points_numpy(points: PointsLike, T: "Union[Iterable[Iterable[RealInput]], NumericArray]") -> "FloatingArray":
+    """Transform points with NumPy.
+
+    Parameters
+    ----------
+    points
+        The XYZ coordinates of the points.
+    T
+        The 4x4 transformation matrix.
+
+    Returns
+    -------
+    numpy.ndarray
+        The transformed points with shape `(N, 3)`.
+
+    See Also
+    --------
+    [`transform_points`][compas.linalg.transform_points]
+
+    """
+    return linalg.transform_points(points, T, use_numpy=True)
+
+
+def transform_vectors_numpy(vectors: PointsLike, T: "Union[Iterable[Iterable[RealInput]], NumericArray]") -> "FloatingArray":
+    """Transform direction vectors with NumPy.
+
+    Parameters
+    ----------
+    vectors
+        The XYZ components of the vectors.
+    T
+        The 4x4 transformation matrix.
+
+    Returns
+    -------
+    numpy.ndarray
+        The transformed vectors with shape `(N, 3)`.
+
+    See Also
+    --------
+    [`transform_vectors`][compas.linalg.transform_vectors]
+
+    """
+    return linalg.transform_vectors(vectors, T, use_numpy=True)
+
+
+def transform_frames_numpy(frames: "Union[Sequence[PointsLike], NumericArray]", T: "Union[Iterable[Iterable[RealInput]], NumericArray]") -> "FloatingArray":
+    """Transform frame origins and axes with NumPy.
+
+    Parameters
+    ----------
+    frames
+        Frames stored as a point followed by two direction vectors.
+    T
+        The 4x4 transformation matrix.
+
+    Returns
+    -------
+    numpy.ndarray
+        The transformed frame rows with shape `(N, 3, 3)`.
+
+    See Also
+    --------
+    [`transform_frames`][compas.linalg.transform_frames]
+
+    """
+    return linalg.transform_frames(frames, T, use_numpy=True)
+
+
+def world_to_local_coordinates_numpy(frame: PointsLike, xyz: PointsLike) -> "FloatingArray":
+    """Convert world coordinates to local coordinates with NumPy.
+
+    Parameters
+    ----------
+    frame
+        The origin, x-axis, and y-axis of the local coordinate system.
+    xyz
+        The points in world coordinates.
+
+    Returns
+    -------
+    numpy.ndarray
+        The local coordinates with shape `(N, 3)`.
+
+    See Also
+    --------
+    [`world_to_local_coordinates`][compas.linalg.world_to_local_coordinates]
+
+    """
+    return linalg.world_to_local_coordinates(frame, xyz, use_numpy=True)
+
+
+def local_to_world_coordinates_numpy(frame: PointsLike, rst: PointsLike) -> "FloatingArray":
+    """Convert local coordinates to world coordinates with NumPy.
+
+    Parameters
+    ----------
+    frame
+        The origin, x-axis, and y-axis of the local coordinate system.
+    rst
+        The points in local coordinates.
+
+    Returns
+    -------
+    numpy.ndarray
+        The world coordinates with shape `(N, 3)`.
+
+    See Also
+    --------
+    [`local_to_world_coordinates`][compas.linalg.local_to_world_coordinates]
+
+    """
+    return linalg.local_to_world_coordinates(frame, rst, use_numpy=True)
 
 
 def _transform_point_list(points: PointsLike, matrix: Sequence[Sequence[RealInput]]) -> list[list[RealInput]]:

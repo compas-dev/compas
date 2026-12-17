@@ -211,6 +211,8 @@ assert_type(
 )
 assert_type(orthonormalize_axes(float32_array, int64_array), tuple[list[RealInput], list[RealInput]])
 transform_points(np.asarray([[1, 2, 3]], dtype=np.float32), np.eye(4, dtype=np.float64))
+assert_type(transform_points([[1, 2, 3]], np.eye(4)), list[list[RealInput]])
+assert_type(transform_points([[1, 2, 3]], np.eye(4), use_numpy=True), FloatingArray)
 Point(1, 2, 3).transform(np.eye(4, dtype=np.float64))
 Transformation([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]])
 Transformation(
