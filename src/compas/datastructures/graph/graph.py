@@ -28,7 +28,7 @@ from compas.geometry import centroid_points
 from compas.geometry import distance_point_point
 from compas.geometry import midpoint_line
 from compas.geometry import oriented_bounding_box
-from compas.linalg import transform_points_with_matrix4x4
+from compas.linalg import transform_points
 from compas.linalg.vectors import add_vectors
 from compas.linalg.vectors import normalize_vector
 from compas.linalg.vectors import scale_vector
@@ -2481,7 +2481,7 @@ class Graph(Datastructure):
 
         """
         nodes = self.nodes_attributes("xyz")
-        points = transform_points_with_matrix4x4(nodes, transformation)
+        points = transform_points(nodes, transformation)
         for point, node in zip(points, self.nodes()):
             self.node_attributes(node, "xyz", point)
 

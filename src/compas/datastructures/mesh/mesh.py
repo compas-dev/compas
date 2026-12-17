@@ -75,7 +75,7 @@ from compas.geometry.triangulation import triangulate_polygon
 from compas.itertools import linspace
 from compas.itertools import pairwise
 from compas.itertools import window
-from compas.linalg import transform_points_with_matrix4x4
+from compas.linalg import transform_points
 from compas.linalg.vectors import add_vectors
 from compas.linalg.vectors import cross_vectors
 from compas.linalg.vectors import dot_vectors
@@ -5277,7 +5277,7 @@ class Mesh(Datastructure):
         >>> mesh.transform(T)
 
         """
-        points = transform_points_with_matrix4x4(self.vertices_attributes("xyz"), T)
+        points = transform_points(self.vertices_attributes("xyz"), T)
         for vertex, point in zip(self.vertices(), points):
             self.vertex_attributes(vertex, "xyz", point)
 

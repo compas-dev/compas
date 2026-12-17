@@ -15,7 +15,7 @@ from compas.geometry import Point
 from compas.geometry import Polygon
 from compas.geometry import Transformation
 from compas.itertools import pairwise
-from compas.linalg import transform_points_with_matrix4x4
+from compas.linalg import transform_points
 from compas.tolerance import TOL
 from compas.typing import IndexGroupsLike
 from compas.typing import PointsLike
@@ -356,7 +356,7 @@ class PolygonalSurface(Geometry):
             The transformation applied to the vertices.
 
         """
-        self._vertices = transform_points_with_matrix4x4(self.vertices, transformation)
+        self._vertices = transform_points(self.vertices, transformation)
 
     # =============================================================================
     # Private helpers

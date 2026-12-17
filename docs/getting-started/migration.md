@@ -93,15 +93,15 @@ Frame batches contain the origin, x-axis, and y-axis of each frame.
 
 | Previous function | Import from `compas.linalg` |
 | --- | --- |
-| `transform_points`, `transform_points_numpy` | `transform_points_with_matrix4x4` |
-| `transform_vectors`, `transform_vectors_numpy` | `transform_vectors_with_matrix4x4` |
-| `transform_frames`, `transform_frames_numpy` | `transform_frames_with_matrix4x4` |
+| `transform_points`, `transform_points_numpy` | `transform_points` |
+| `transform_vectors`, `transform_vectors_numpy` | `transform_vectors` |
+| `transform_frames`, `transform_frames_numpy` | `transform_frames` |
 | `world_to_local_coordinates`, `world_to_local_coordinates_numpy` | `world_to_local_coordinates` |
 | `local_to_world_coordinates`, `local_to_world_coordinates_numpy` | `local_to_world_coordinates` |
 | `homogenize_numpy`, `homogenize_vectors` | `homogenize` |
 | `dehomogenize_numpy`, `dehomogenize_vectors` | `dehomogenize` |
 
-Frame packing is handled by `transform_frames_with_matrix4x4`, which
+Frame packing is handled by `transform_frames`, which
 replaces calls to `homogenize_and_flatten_frames_numpy` and
 `dehomogenize_and_unflatten_frames_numpy` around a transformation.
 

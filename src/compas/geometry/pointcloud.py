@@ -11,7 +11,7 @@ from compas.geometry import Point
 from compas.geometry import bounding_box
 from compas.geometry import centroid_points
 from compas.geometry import closest_point_in_cloud
-from compas.linalg import transform_points_with_matrix4x4
+from compas.linalg import transform_points
 from compas.tolerance import TOL
 from compas.typing import FilePath
 from compas.typing import PointLike
@@ -240,7 +240,7 @@ class Pointcloud(Geometry):
             The transformation.
 
         """
-        for index, point in enumerate(transform_points_with_matrix4x4(self.points, transformation)):
+        for index, point in enumerate(transform_points(self.points, transformation)):
             self.points[index].x = point[0]
             self.points[index].y = point[1]
             self.points[index].z = point[2]

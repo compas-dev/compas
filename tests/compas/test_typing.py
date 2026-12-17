@@ -20,7 +20,7 @@ from compas.geometry import Quaternion
 from compas.geometry import Transformation
 from compas.geometry import intersection_plane_circle
 from compas.geometry import is_ccw_xy
-from compas.linalg import transform_points_with_matrix4x4
+from compas.linalg import transform_points
 from compas.geometry import Vector
 from compas.linalg import length_vector
 from compas.tolerance import TOL
@@ -133,7 +133,7 @@ def test_numpy_line_plane_and_matrix_composites_follow_runtime_contracts():
     point = Point(0, 1, 1)
     assert math.isclose(point.distance_to_line(line), math.sqrt(2.0))
     assert math.isclose(point.distance_to_plane(plane), 1.0)
-    assert transform_points_with_matrix4x4(np.asarray([[1, 2, 3]], dtype=np.float32), matrix).tolist() == [[1.0, 2.0, 3.0]]
+    assert transform_points(np.asarray([[1, 2, 3]], dtype=np.float32), matrix).tolist() == [[1.0, 2.0, 3.0]]
     point.transform(matrix)
     assert point == [0, 1, 1]
 

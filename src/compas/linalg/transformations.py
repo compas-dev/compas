@@ -187,14 +187,14 @@ def _transform_rows(xyz: PointsLike, T: _MatrixRows, w: float) -> "Union[Floatin
 
 
 @overload
-def transform_points_with_matrix4x4(points: "NumericArray", T: _MatrixRows) -> "FloatingArray": ...
+def transform_points(points: "NumericArray", T: _MatrixRows) -> "FloatingArray": ...
 
 
 @overload
-def transform_points_with_matrix4x4(points: _CoordinateRows, T: _MatrixRows) -> list[list[RealInput]]: ...
+def transform_points(points: _CoordinateRows, T: _MatrixRows) -> list[list[RealInput]]: ...
 
 
-def transform_points_with_matrix4x4(points: PointsLike, T: _MatrixRows) -> "Union[FloatingArray, list[list[RealInput]]]":
+def transform_points(points: PointsLike, T: _MatrixRows) -> "Union[FloatingArray, list[list[RealInput]]]":
     """Transform a batch of points with a 4x4 matrix.
 
     Parameters
@@ -216,14 +216,14 @@ def transform_points_with_matrix4x4(points: PointsLike, T: _MatrixRows) -> "Unio
 
 
 @overload
-def transform_vectors_with_matrix4x4(vectors: "NumericArray", T: _MatrixRows) -> "FloatingArray": ...
+def transform_vectors(vectors: "NumericArray", T: _MatrixRows) -> "FloatingArray": ...
 
 
 @overload
-def transform_vectors_with_matrix4x4(vectors: _CoordinateRows, T: _MatrixRows) -> list[list[RealInput]]: ...
+def transform_vectors(vectors: _CoordinateRows, T: _MatrixRows) -> list[list[RealInput]]: ...
 
 
-def transform_vectors_with_matrix4x4(vectors: PointsLike, T: _MatrixRows) -> "Union[FloatingArray, list[list[RealInput]]]":
+def transform_vectors(vectors: PointsLike, T: _MatrixRows) -> "Union[FloatingArray, list[list[RealInput]]]":
     """Transform a batch of direction vectors with a 4x4 matrix.
 
     Parameters
@@ -245,14 +245,14 @@ def transform_vectors_with_matrix4x4(vectors: PointsLike, T: _MatrixRows) -> "Un
 
 
 @overload
-def transform_frames_with_matrix4x4(frames: "NumericArray", T: _MatrixRows) -> "FloatingArray": ...
+def transform_frames(frames: "NumericArray", T: _MatrixRows) -> "FloatingArray": ...
 
 
 @overload
-def transform_frames_with_matrix4x4(frames: Sequence[_CoordinateRows], T: _MatrixRows) -> list[list[list[RealInput]]]: ...
+def transform_frames(frames: Sequence[_CoordinateRows], T: _MatrixRows) -> list[list[list[RealInput]]]: ...
 
 
-def transform_frames_with_matrix4x4(frames: "Union[Sequence[_CoordinateRows], NumericArray]", T: _MatrixRows) -> "Union[FloatingArray, list[list[list[RealInput]]]]":
+def transform_frames(frames: "Union[Sequence[_CoordinateRows], NumericArray]", T: _MatrixRows) -> "Union[FloatingArray, list[list[list[RealInput]]]]":
     """Transform a batch of frame origins and axes with a 4x4 matrix.
 
     Parameters

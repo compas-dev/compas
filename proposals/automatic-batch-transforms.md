@@ -5,8 +5,8 @@
 ## Public API
 
 The raw batch operations in `compas.linalg` are
-`transform_points_with_matrix4x4`, `transform_vectors_with_matrix4x4`,
-`transform_frames_with_matrix4x4`, `world_to_local_coordinates`,
+`transform_points`, `transform_vectors`,
+`transform_frames`, `world_to_local_coordinates`,
 `local_to_world_coordinates`, `homogenize`, and `dehomogenize`. Each
 operation has one public entry point with overloads for array and sequence inputs.
 Implementation selection happens inside the operation.

@@ -99,9 +99,9 @@ from .matrices import stiffness_matrix
 from .vectors import subtract_vectors
 from .vectors import subtract_vectors_xy
 from .vectors import sum_vectors
-from .transformations import transform_frames_with_matrix4x4
-from .transformations import transform_points_with_matrix4x4
-from .transformations import transform_vectors_with_matrix4x4
+from .transformations import transform_frames
+from .transformations import transform_points
+from .transformations import transform_vectors
 from .matrices4x4 import translation_from_matrix4x4
 from .matrices import transpose_matrix
 from .matrices import uvw_lengths
@@ -211,9 +211,9 @@ __all__ = [
     "subtract_vectors",
     "subtract_vectors_xy",
     "sum_vectors",
-    "transform_frames_with_matrix4x4",
-    "transform_points_with_matrix4x4",
-    "transform_vectors_with_matrix4x4",
+    "transform_frames",
+    "transform_points",
+    "transform_vectors",
     "translation_from_matrix4x4",
     "transpose_matrix",
     "uvw_lengths",

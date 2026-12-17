@@ -13,7 +13,7 @@ from compas.geometry import Plane
 from compas.geometry import Point
 from compas.geometry import Transformation
 from compas.geometry._typing import QuadDiagonal
-from compas.linalg import transform_points_with_matrix4x4
+from compas.linalg import transform_points
 from compas.typing import PointLike
 from compas.typing import PointsLike
 
@@ -407,7 +407,7 @@ class Capsule(Shape):
 
         """
         T = Transformation.from_change_of_basis(Frame.worldXY(), self.frame)
-        x, y, z = transform_points_with_matrix4x4([point], T)[0]
+        x, y, z = transform_points([point], T)[0]
         halfheight = 0.5 * self.height
         h = halfheight + tol
 
@@ -447,7 +447,7 @@ class Capsule(Shape):
 
         """
         T = Transformation.from_change_of_basis(Frame.worldXY(), self.frame)
-        points = transform_points_with_matrix4x4(points, T)
+        points = transform_points(points, T)
 
         halfheight = 0.5 * self.height
         h = halfheight + tol

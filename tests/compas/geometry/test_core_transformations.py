@@ -24,8 +24,8 @@ from compas.geometry import rotate_points
 from compas.geometry import rotate_points_xy
 from compas.geometry import scale_points
 from compas.geometry import scale_points_xy
-from compas.linalg import transform_points_with_matrix4x4
-from compas.linalg import transform_vectors_with_matrix4x4
+from compas.linalg import transform_points
+from compas.linalg import transform_vectors
 from compas.geometry import translate_points
 from compas.geometry import translate_points_xy
 from compas.linalg import dehomogenize
@@ -43,7 +43,7 @@ def R():
 
 
 def test_transform_points(T):
-    assert transform_points_with_matrix4x4([[0, 0, 1], [1, 0, 0]], T) == [
+    assert transform_points([[0, 0, 1], [1, 0, 0]], T) == [
         [1.0, 2.0, 4.0],
         [2.0, 2.0, 3.0],
     ]
@@ -54,7 +54,7 @@ def test_transform_vectors(R):
         [1.0, -3.5781372230600135, 0.44377247881360526],
         [5.0, -8.946418341978926, 2.227464668699156],
     ]
-    result = transform_vectors_with_matrix4x4([[1, 2, 3], [5, 6, 7]], R)
+    result = transform_vectors([[1, 2, 3], [5, 6, 7]], R)
     for a, b in zip(result, known):
         assert TOL.is_allclose(a, b)
 

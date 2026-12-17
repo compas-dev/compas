@@ -6,7 +6,7 @@ from typing import cast
 from compas.colors import Color
 from compas.colors.color import ColorInput
 from compas.datastructures import VolMesh
-from compas.linalg import transform_points_with_matrix4x4
+from compas.linalg import transform_points
 from compas.typing import RealInput
 
 from .descriptors.colordict import ColorDictAttribute
@@ -113,7 +113,7 @@ class VolMeshObject(SceneObject):
         revision = self._worldtransformation_revision()
         if self._vertex_xyz is None or (self._vertex_xyz_revision is not None and self._vertex_xyz_revision != revision):
             points = self.volmesh.vertices_attributes("xyz")
-            points = transform_points_with_matrix4x4(points, self.worldtransformation)
+            points = transform_points(points, self.worldtransformation)
             self._vertex_xyz = dict(zip(self.volmesh.vertices(), points))
             self._vertex_xyz_revision = revision
         return self._vertex_xyz

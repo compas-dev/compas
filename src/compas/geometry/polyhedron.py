@@ -14,7 +14,7 @@ from compas.geometry import PolygonalSurface
 from compas.geometry import Transformation
 from compas.geometry import centroid_polyhedron
 from compas.geometry import volume_polyhedron
-from compas.linalg import transform_points_with_matrix4x4
+from compas.linalg import transform_points
 from compas.tolerance import TOL
 from compas.typing import IndexGroupsLike
 from compas.typing import PointLike
@@ -572,7 +572,7 @@ class Polyhedron(Geometry):
         transformation
 
         """
-        vertices = transform_points_with_matrix4x4(self.vertices, transformation)
+        vertices = transform_points(self.vertices, transformation)
         faces = self.faces
         volume = volume_polyhedron((vertices, faces))
         if TOL.is_zero(volume):

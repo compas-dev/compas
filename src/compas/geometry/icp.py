@@ -67,7 +67,7 @@ def icp(source: PointsLike, target: PointsLike, tol: Union[float, None] = None, 
     from compas.geometry import Frame
     from compas.geometry import Transformation
     from compas.geometry import pca
-    from compas.linalg import transform_points_with_matrix4x4
+    from compas.linalg import transform_points
     from compas.linalg.matrices import normrow
     from compas.tolerance import TOL
 
@@ -83,7 +83,7 @@ def icp(source: PointsLike, target: PointsLike, tol: Union[float, None] = None, 
     target_frame = Frame(origin, axes[0], axes[1])
 
     initial = Transformation.from_frame_to_frame(source_frame, target_frame)
-    source_points = transform_points_with_matrix4x4(source_points, initial.matrix)
+    source_points = transform_points(source_points, initial.matrix)
     transformations = [asarray(initial.matrix)]
 
     for _ in range(maxiter):
@@ -94,7 +94,7 @@ def icp(source: PointsLike, target: PointsLike, tol: Union[float, None] = None, 
             break
 
         transformation = _bestfit_transform(source_points, target_points[closest])
-        source_points = transform_points_with_matrix4x4(source_points, transformation)
+        source_points = transform_points(source_points, transformation)
         transformations.append(transformation)
 
     if len(transformations) == 1:

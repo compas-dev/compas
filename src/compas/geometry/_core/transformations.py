@@ -2,7 +2,7 @@ import math
 from collections.abc import Sequence
 from typing import Union
 
-from compas.linalg import transform_points_with_matrix4x4
+from compas.linalg import transform_points
 from compas.linalg.matrices import multiply_matrix_vector
 from compas.linalg.matrices4x4 import matrix_from_axis_and_angle
 from compas.linalg.matrices4x4 import matrix_from_scale_factors
@@ -870,5 +870,5 @@ def orient_points(
 
 
 def _transform_point_list(points: PointsLike, matrix: Sequence[Sequence[RealInput]]) -> list[list[RealInput]]:
-    result = transform_points_with_matrix4x4(points, matrix)
+    result = transform_points(points, matrix)
     return result if isinstance(result, list) else result.tolist()
