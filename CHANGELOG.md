@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* Added `Brep.from_polygon`, which constructs a planar face with holes, and `Brep.distance_to_brep`, with the `from_polygon` and `brep_distance` extension points.
 * Added `use_numpy=True` to the unified batch operations to force the NumPy path and return an array. The five former NumPy transform and coordinate-conversion names in `compas.geometry` delegate to these operations.
 
 ### Changed
