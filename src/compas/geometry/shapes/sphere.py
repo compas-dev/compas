@@ -11,8 +11,8 @@ from compas.geometry import Frame
 from compas.geometry import Line
 from compas.geometry import Point
 from compas.geometry._typing import QuadDiagonal
-from compas.typing import PointLike
-from compas.typing import PointsLike
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 from .box import Box
 from .shape import Shape
@@ -140,7 +140,7 @@ class Sphere(Shape):
     # ==========================================================================
 
     @classmethod
-    def from_point_and_radius(cls, point: PointLike, radius: float) -> Self:
+    def from_point_and_radius(cls, point: RealSequence, radius: float) -> Self:
         """Construct a sphere from a point and a radius.
 
         Parameters
@@ -164,7 +164,7 @@ class Sphere(Shape):
     # Discretisation
     # ==========================================================================
 
-    def _compute_local_vertices(self, resolution: tuple[int, ...]) -> list[PointLike]:
+    def _compute_local_vertices(self, resolution: tuple[int, ...]) -> list[RealSequence]:
         """Compute the vertices of the discrete representation of the sphere.
 
         Returns
@@ -179,7 +179,7 @@ class Sphere(Shape):
 
         x, y, z = 0, 0, 0
 
-        vertices: list[PointLike] = []
+        vertices: list[RealSequence] = []
         for i in range(1, v):
             for j in range(u):
                 tx = self.radius * cos(i * theta - hpi) * cos(j * phi) + x
@@ -309,7 +309,7 @@ class Sphere(Shape):
     # Methods
     # =============================================================================
 
-    def contains_point(self, point: PointLike, tol: float = 1e-6) -> bool:
+    def contains_point(self, point: RealSequence, tol: float = 1e-6) -> bool:
         """Verify if a point is inside the sphere.
 
         Parameters
@@ -328,7 +328,7 @@ class Sphere(Shape):
         """
         return self.frame.point.distance_to_point(point) <= self.radius + tol
 
-    def contains_points(self, points: PointsLike, tol: float = 1e-6) -> list[bool]:
+    def contains_points(self, points: RealSequences, tol: float = 1e-6) -> list[bool]:
         """Verify if a list of points are inside the sphere.
 
         Parameters

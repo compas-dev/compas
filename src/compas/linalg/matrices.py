@@ -2,8 +2,8 @@ from collections.abc import Iterable
 from collections.abc import Sequence
 
 from compas.tolerance import TOL
-from compas.typing import FloatSequenceLike
-from compas.typing import RealInput
+from compas.typing import RealNumber
+from compas.typing import RealSequence
 
 from .vectors import dot_vectors
 
@@ -12,7 +12,7 @@ from .vectors import dot_vectors
 # =============================================================================
 
 
-def transpose_matrix(M: Iterable[Iterable[RealInput]]) -> list[list[RealInput]]:
+def transpose_matrix(M: Iterable[Iterable[RealNumber]]) -> list[list[RealNumber]]:
     """Transpose a matrix.
 
     Parameters
@@ -22,14 +22,14 @@ def transpose_matrix(M: Iterable[Iterable[RealInput]]) -> list[list[RealInput]]:
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         The result matrix.
 
     """
     return list(map(list, zip(*list(M))))
 
 
-def multiply_matrices(A: Sequence[Sequence[RealInput]], B: Sequence[Sequence[RealInput]]) -> list[list[RealInput]]:
+def multiply_matrices(A: Sequence[Sequence[RealNumber]], B: Sequence[Sequence[RealNumber]]) -> list[list[RealNumber]]:
     r"""Mutliply a matrix with a matrix.
 
     Parameters
@@ -41,7 +41,7 @@ def multiply_matrices(A: Sequence[Sequence[RealInput]], B: Sequence[Sequence[Rea
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         The result matrix.
 
     Raises
@@ -80,7 +80,7 @@ def multiply_matrices(A: Sequence[Sequence[RealInput]], B: Sequence[Sequence[Rea
     return [[dot_vectors(row, col) for col in B] for row in A]
 
 
-def multiply_matrix_vector(A: Sequence[Sequence[RealInput]], b: FloatSequenceLike) -> list[RealInput]:
+def multiply_matrix_vector(A: Sequence[Sequence[RealNumber]], b: RealSequence) -> list[RealNumber]:
     r"""Multiply a matrix with a vector.
 
     Parameters
@@ -125,7 +125,7 @@ def multiply_matrix_vector(A: Sequence[Sequence[RealInput]], b: FloatSequenceLik
     return [dot_vectors(row, b) for row in A]
 
 
-def is_matrix_square(M: Sequence[Sequence[RealInput]]) -> bool:
+def is_matrix_square(M: Sequence[Sequence[RealNumber]]) -> bool:
     """Verify that a matrix is square.
 
     Parameters
@@ -154,7 +154,7 @@ def is_matrix_square(M: Sequence[Sequence[RealInput]]) -> bool:
     return True
 
 
-def matrix_minor(M: Sequence[Sequence[RealInput]], i: int, j: int) -> list[list[RealInput]]:
+def matrix_minor(M: Sequence[Sequence[RealNumber]], i: int, j: int) -> list[list[RealNumber]]:
     """Construct the minor corresponding to an element of a matrix.
 
     Parameters
@@ -168,7 +168,7 @@ def matrix_minor(M: Sequence[Sequence[RealInput]], i: int, j: int) -> list[list[
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         The minor.
 
     See Also
@@ -180,7 +180,7 @@ def matrix_minor(M: Sequence[Sequence[RealInput]], i: int, j: int) -> list[list[
     return [list(row[:j]) + list(row[j + 1 :]) for index, row in enumerate(M) if index != i]
 
 
-def matrix_determinant(M: Sequence[Sequence[RealInput]], check: bool = True) -> RealInput:
+def matrix_determinant(M: Sequence[Sequence[RealNumber]], check: bool = True) -> RealNumber:
     """Calculate the determinant of a square matrix.
 
     Parameters
@@ -234,7 +234,7 @@ def matrix_determinant(M: Sequence[Sequence[RealInput]], check: bool = True) -> 
     return D
 
 
-def matrix_inverse(M: Sequence[Sequence[RealInput]]) -> list[list[RealInput]]:
+def matrix_inverse(M: Sequence[Sequence[RealNumber]]) -> list[list[RealNumber]]:
     """Calculate the inverse of a square matrix.
 
     Parameters
@@ -244,7 +244,7 @@ def matrix_inverse(M: Sequence[Sequence[RealInput]]) -> list[list[RealInput]]:
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         The inverse matrix. The inverse of the 0x0 matrix is the 0x0 matrix.
 
     Raises

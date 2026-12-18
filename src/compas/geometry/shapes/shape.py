@@ -9,8 +9,8 @@ from compas.geometry import Geometry
 from compas.geometry import Transformation
 from compas.geometry import transform_points
 from compas.geometry._typing import QuadDiagonal
-from compas.typing import PointLike
-from compas.typing import PointsLike
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 if TYPE_CHECKING:
     from compas.geometry import Brep
@@ -96,12 +96,12 @@ class Shape(Geometry):
     # Discretisation
     # =============================================================================
 
-    def _compute_vertices(self, resolution: tuple[int, ...]) -> tuple[PointLike, ...]:
+    def _compute_vertices(self, resolution: tuple[int, ...]) -> tuple[RealSequence, ...]:
         """Compute fresh vertex coordinates in world coordinates."""
         local_vertices = self._compute_local_vertices(resolution)
         return tuple(tuple(vertex) for vertex in transform_points(local_vertices, self.transformation))
 
-    def _compute_local_vertices(self, resolution: tuple[int, ...]) -> list[PointLike]:
+    def _compute_local_vertices(self, resolution: tuple[int, ...]) -> list[RealSequence]:
         """Compute fresh vertex coordinates in the local shape frame."""
         raise NotImplementedError
 
@@ -264,7 +264,7 @@ class Shape(Geometry):
     # Methods
     # =============================================================================
 
-    def contains_point(self, point: PointLike) -> bool:
+    def contains_point(self, point: RealSequence) -> bool:
         """Verify if a point is inside the shape.
 
         Parameters
@@ -281,7 +281,7 @@ class Shape(Geometry):
         """
         raise NotImplementedError
 
-    def contains_points(self, points: PointsLike) -> list[bool]:
+    def contains_points(self, points: RealSequences) -> list[bool]:
         """Verify if a list of points are inside the shape.
 
         Parameters

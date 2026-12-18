@@ -7,9 +7,8 @@ from compas.linalg.transformations import decompose_matrix
 from compas.linalg.transformations import matrix_from_shear
 from compas.linalg.transformations import matrix_from_shear_entries
 from compas.tolerance import TOL
-from compas.typing import FloatSequenceLike
-from compas.typing import PointsLike
-from compas.typing import VectorLike
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 from .transformation import MatrixInput
 from .transformation import Transformation
@@ -55,7 +54,7 @@ class Shear(Transformation):
     # ==========================================================================
 
     @classmethod
-    def from_angle_direction_plane(cls, angle: float, direction: VectorLike, plane: PointsLike) -> Self:
+    def from_angle_direction_plane(cls, angle: float, direction: RealSequence, plane: RealSequences) -> Self:
         """Construct a shear transformation from an angle, direction and plane.
 
         Parameters
@@ -93,7 +92,7 @@ class Shear(Transformation):
         return cls(matrix)
 
     @classmethod
-    def from_entries(cls, shear_entries: FloatSequenceLike) -> Self:
+    def from_entries(cls, shear_entries: RealSequence) -> Self:
         """Construct a shear transformation from the 3 factors for x-y, x-z, and y-z axes.
 
         Parameters

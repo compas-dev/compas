@@ -5,15 +5,20 @@ from typing import get_type_hints
 
 import numpy as np
 import pytest
+from scipy.sparse import csr_array
+from scipy.sparse import csr_matrix
+from scipy.sparse import sparray
+from scipy.sparse import spmatrix
 
 import compas.plugins
 from compas.typing import VerticesFaces
-from compas.typing import PointGroupsLike
+from compas.typing import RealSequenceGroups
 from compas.geometry import boolean_difference_mesh_mesh
 from compas.geometry import boolean_intersection_mesh_mesh
 from compas.geometry import boolean_union_mesh_mesh
 from compas.geometry import intersection_mesh_mesh
 from compas.geometry import intersection_ray_mesh
+from compas.geometry import quadmesh_planarize
 from compas.geometry import trimesh_geodistance
 from compas.geometry import trimesh_harmonic
 from compas.geometry import trimesh_isolines
@@ -49,10 +54,11 @@ def test_geometry_package_imports_in_fresh_interpreter():
 def test_geodistance_dispatches_raw_buffers(monkeypatch):
     calls = []
     selected = []
+    distances = np.asarray([0.0, 1.0, 1.0, 1.0])
 
     def implementation(mesh, source, method="exact"):
         calls.append((mesh, source, method))
-        return [0.0, 1.0, 1.0]
+        return distances
 
     def select(extension_point):
         selected.append((extension_point.category, extension_point.name))
@@ -60,7 +66,7 @@ def test_geodistance_dispatches_raw_buffers(monkeypatch):
 
     monkeypatch.setattr(compas.plugins.plugin_manager, "select", select)
 
-    assert trimesh_geodistance(TETRAHEDRON, 0) == [0.0, 1.0, 1.0]
+    assert trimesh_geodistance(TETRAHEDRON, 0) is distances
     assert calls == [(TETRAHEDRON, 0, "exact")]
     assert selected == [("trimesh", "_trimesh_geodistance")]
 
@@ -77,10 +83,11 @@ def test_geodistance_dispatches_raw_buffers(monkeypatch):
     ],
 )
 def test_libigl_backed_contracts_use_structural_triangle_meshes(operation):
-    hints = get_type_hints(operation)
+    hints = get_type_hints(operation, localns={"spmatrix": spmatrix, "sparray": sparray})
     assert hints["mesh"] == VerticesFaces
 
 
+@pytest.mark.parametrize("as_array", [False, True])
 @pytest.mark.parametrize(
     ("operation", "args", "hook", "result"),
     [
@@ -90,8 +97,10 @@ def test_libigl_backed_contracts_use_structural_triangle_meshes(operation):
         (trimesh_lscm, (), "_trimesh_lscm", [[0.0, 0.0]] * 4),
     ],
 )
-def test_libigl_backed_operations_dispatch_raw_buffers(monkeypatch, operation, args, hook, result):
+def test_libigl_backed_operations_dispatch_raw_buffers(monkeypatch, operation, args, hook, result, as_array):
     selected = []
+    if as_array:
+        result = tuple(np.asarray(buffer) for buffer in result) if isinstance(result, tuple) else np.asarray(result)
 
     def implementation(mesh, *parameters):
         assert mesh is TETRAHEDRON
@@ -104,8 +113,25 @@ def test_libigl_backed_operations_dispatch_raw_buffers(monkeypatch, operation, a
 
     monkeypatch.setattr(compas.plugins.plugin_manager, "select", select)
 
-    assert operation(TETRAHEDRON, *args) == result
+    assert operation(TETRAHEDRON, *args) is result
     assert selected == [("trimesh", hook)]
+
+
+@pytest.mark.parametrize("sparse_type", [csr_array, csr_matrix])
+def test_massmatrix_preserves_sparse_plugin_result(monkeypatch, sparse_type):
+    result = sparse_type(np.diag([1.0, 2.0, 3.0, 4.0]))
+    implementation = SimpleNamespace(id="tests.massmatrix", method=lambda mesh: result)
+    monkeypatch.setattr(compas.plugins.plugin_manager, "select", lambda point: implementation)
+
+    assert trimesh_massmatrix(TETRAHEDRON) is result
+
+
+def test_quadmesh_planarize_preserves_numpy_plugin_result(monkeypatch):
+    result = np.asarray(TETRAHEDRON[0])
+    implementation = SimpleNamespace(id="tests.quadmesh_planarize", method=lambda M, kmax=500, maxdev=0.005: result)
+    monkeypatch.setattr(compas.plugins.plugin_manager, "select", lambda point: implementation)
+
+    assert quadmesh_planarize(TETRAHEDRON) is result
 
 
 def test_ray_mesh_intersection_dispatches_raw_buffers(monkeypatch):
@@ -204,7 +230,7 @@ def test_natural_result_contracts_use_structural_triangle_meshes(operation, para
     hints = get_type_hints(operation)
     for parameter in parameters:
         assert hints[parameter] == VerticesFaces
-    assert hints["return"] == PointGroupsLike
+    assert hints["return"] == RealSequenceGroups
 
 
 def test_mesh_intersection_dispatches_raw_buffers(monkeypatch):

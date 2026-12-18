@@ -14,8 +14,8 @@ from compas.geometry import Point
 from compas.geometry import Transformation
 from compas.geometry import transform_points
 from compas.geometry._typing import QuadDiagonal
-from compas.typing import PointLike
-from compas.typing import PointsLike
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 from .box import Box
 from .shape import Shape
@@ -241,7 +241,7 @@ class Capsule(Shape):
     # Discretisation
     # =============================================================================
 
-    def _compute_local_vertices(self, resolution: tuple[int, ...]) -> list[PointLike]:
+    def _compute_local_vertices(self, resolution: tuple[int, ...]) -> list[RealSequence]:
         """Compute the vertices of the discrete representation of the capsule.
 
         Returns
@@ -385,7 +385,7 @@ class Capsule(Shape):
     # Methods
     # =============================================================================
 
-    def contains_point(self, point: PointLike, tol: float = 1e-6) -> bool:
+    def contains_point(self, point: RealSequence, tol: float = 1e-6) -> bool:
         """Verify if a point is inside the capsule.
 
         Parameters
@@ -425,7 +425,7 @@ class Capsule(Shape):
 
         return True
 
-    def contains_points(self, points: PointsLike, tol: float = 1e-6) -> list[bool]:
+    def contains_points(self, points: RealSequences, tol: float = 1e-6) -> list[bool]:
         """Verify if a list of points is inside the capsule.
 
         Parameters

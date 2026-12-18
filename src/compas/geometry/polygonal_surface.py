@@ -17,9 +17,9 @@ from compas.geometry import Transformation
 from compas.geometry import transform_points
 from compas.itertools import pairwise
 from compas.tolerance import TOL
-from compas.typing import IndexGroupsLike
-from compas.typing import PointsLike
-from compas.typing import RealInput
+from compas.typing import IndexSequences
+from compas.typing import RealNumber
+from compas.typing import RealSequences
 
 from ._typing import QuadDiagonal
 from .triangulation import Triangulator
@@ -77,12 +77,12 @@ class PolygonalSurface(Geometry):
 
     def __init__(
         self,
-        vertices: PointsLike,
-        faces: IndexGroupsLike,
+        vertices: RealSequences,
+        faces: IndexSequences,
         name: Union[str, None] = None,
     ) -> None:
         super().__init__(name=name)
-        self._vertices: list[list[RealInput]] = []
+        self._vertices: list[list[RealNumber]] = []
         self._faces: list[list[int]] = []
         self.vertices = vertices
         self.faces = faces
@@ -99,7 +99,7 @@ class PolygonalSurface(Geometry):
     # =============================================================================
 
     @property
-    def vertices(self) -> list[list[RealInput]]:
+    def vertices(self) -> list[list[RealNumber]]:
         """The vertex coordinates of the surface.
 
         Notes
@@ -111,7 +111,7 @@ class PolygonalSurface(Geometry):
         return self._vertices
 
     @vertices.setter
-    def vertices(self, vertices: PointsLike) -> None:
+    def vertices(self, vertices: RealSequences) -> None:
         copied = []
         for vertex in vertices:
             if len(vertex) != 3:
@@ -134,7 +134,7 @@ class PolygonalSurface(Geometry):
         return self._faces
 
     @faces.setter
-    def faces(self, faces: IndexGroupsLike) -> None:
+    def faces(self, faces: IndexSequences) -> None:
         copied = []
         for face in faces:
             copied_face = []
@@ -283,7 +283,7 @@ class PolygonalSurface(Geometry):
             triangles.extend([[face[index] for index in triangle] for triangle in local])
         return Tessellation(self.vertices, triangles)
 
-    def to_vertices_and_faces(self) -> tuple[list[list[RealInput]], list[list[int]]]:
+    def to_vertices_and_faces(self) -> tuple[list[list[RealNumber]], list[list[int]]]:
         """Return independent copies of the vertices and faces.
 
         Returns

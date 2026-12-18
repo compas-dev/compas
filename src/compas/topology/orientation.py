@@ -4,11 +4,11 @@ from typing import Union
 from compas.geometry import centroid_points
 from compas.itertools import pairwise
 from compas.topology.traversal import breadth_first_traverse
-from compas.typing import PointLike
+from compas.typing import RealSequence
 
 
 def _closest_faces(
-    vertices: Sequence[PointLike],
+    vertices: Sequence[RealSequence],
     faces: Sequence[list[int]],
     nmax: Union[int, None],
     max_distance: Union[float, None],
@@ -49,7 +49,7 @@ def _closest_faces(
 
 
 def _face_adjacency(
-    vertices: Sequence[PointLike],
+    vertices: Sequence[RealSequence],
     faces: Sequence[list[int]],
     nmax: Union[int, None] = None,
     max_distance: Union[float, None] = None,
@@ -90,7 +90,7 @@ def _face_adjacency(
 
 
 def face_adjacency(
-    points: Sequence[PointLike],
+    points: Sequence[RealSequence],
     faces: Sequence[list[int]],
     nmax: Union[int, None] = None,
     max_distance: Union[float, None] = None,
@@ -155,7 +155,7 @@ def face_adjacency(
 
 
 def unify_cycles(
-    vertices: Sequence[PointLike],
+    vertices: Sequence[RealSequence],
     faces: list[list[int]],
     root: Union[int, None] = None,
     nmax: Union[int, None] = None,

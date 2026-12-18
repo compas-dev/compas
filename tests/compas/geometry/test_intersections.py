@@ -2,6 +2,7 @@ import pytest
 
 from compas.geometry import Circle
 from compas.geometry import Line
+from compas.geometry import Plane
 from compas.geometry import Point
 from compas.geometry import Sphere
 from compas.tolerance import TOL
@@ -205,9 +206,11 @@ def test_xy_box_intersections_require_four_corners(function):
         function(([-1, 0], [2, 0]), [[0, 0], [1, 0], [1, 1]])
 
 
-def test_intersection_plane_circle():
+@pytest.mark.parametrize("as_object", [False, True])
+def test_intersection_plane_circle(as_object):
     plane = (0, 0, 0), (0, 0, 1)
-    circle = ((3.0, 7.0, 4.0), (0, 1, 0)), 10.0
+    circle_plane = (3.0, 7.0, 4.0), (0, 1, 0)
+    circle = Circle.from_plane_and_radius(Plane(*circle_plane), 10.0) if as_object else (circle_plane, 10.0)
     result = intersection_plane_circle(plane, circle)
     assert result.is_multiple
     ipt1, ipt2 = result
@@ -215,9 +218,13 @@ def test_intersection_plane_circle():
     assert TOL.is_allclose(ipt2, (12.165, 7.000, 0.000), atol=1e-3)
 
 
-def test_intersection_circle_circle_xy():
-    circle1 = ((0.0, 0.0, 0.0), (0, 0, 1)), 10.0
-    circle2 = ((3.0, 7.0, 0.0), (0, 0, 1)), 10.0
+@pytest.mark.parametrize("first_as_object", [False, True])
+@pytest.mark.parametrize("second_as_object", [False, True])
+def test_intersection_circle_circle_xy(first_as_object, second_as_object):
+    plane1 = (0.0, 0.0, 0.0), (0, 0, 1)
+    plane2 = (3.0, 7.0, 0.0), (0, 0, 1)
+    circle1 = Circle.from_plane_and_radius(Plane(*plane1), 10.0) if first_as_object else (plane1, 10.0)
+    circle2 = Circle.from_plane_and_radius(Plane(*plane2), 10.0) if second_as_object else (plane2, 10.0)
     result = intersection_circle_circle_xy(circle1, circle2)
     assert result.is_multiple
     ipt1, ipt2 = result

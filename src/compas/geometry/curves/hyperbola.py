@@ -12,7 +12,7 @@ from typing_extensions import Self
 from compas.geometry import Frame
 from compas.geometry import Point
 from compas.geometry import Vector
-from compas.typing import PointLike
+from compas.typing import RealSequence
 
 from ..line import Line
 from .conic import Conic
@@ -119,7 +119,7 @@ class Hyperbola(Conic):
         return self.frame.point
 
     @center.setter
-    def center(self, point: PointLike) -> None:
+    def center(self, point: RealSequence) -> None:
         self.frame.point = point
 
     @property

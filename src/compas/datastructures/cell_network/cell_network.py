@@ -45,13 +45,13 @@ from compas.linalg.vectors import normalize_vector
 from compas.linalg.vectors import scale_vector
 from compas.linalg.vectors import subtract_vectors
 from compas.tolerance import TOL
-from compas.typing import RealInput
+from compas.typing import RealNumber
+from compas.typing import RealSequence
 
 from .types import AttributeDict
 from .types import Cell
 from .types import Edge
 from .types import Face
-from .types import PointLike
 from .types import Vertex
 
 _MISSING = object()
@@ -272,7 +272,7 @@ class CellNetwork(Datastructure):
     @classmethod
     def from_vertices_and_cells(
         cls,
-        vertices: Sequence[PointLike],
+        vertices: Sequence[RealSequence],
         cells: Sequence[Sequence[Sequence[Vertex]]],
     ) -> Self:
         """Construct a cell network object from vertices and cells.
@@ -4649,7 +4649,7 @@ class CellNetwork(Datastructure):
         vertices, faces = self.cell_to_vertices_and_faces(cell)
         return Polyhedron(vertices, faces)
 
-    def cell_volume(self, cell: Cell) -> RealInput:
+    def cell_volume(self, cell: Cell) -> RealNumber:
         """Compute the volume of a cell.
 
         Parameters

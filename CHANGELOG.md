@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 * Added `Brep.from_polygon`, which constructs a planar face with holes, and `Brep.distance_to_brep`, with the `from_polygon` and `brep_distance` extension points.
+* Added `CircleLike` for `Circle` objects and `(plane, radius)` pairs. Both forms work with `intersection_plane_circle` and `intersection_circle_circle_xy`.
 
 ### Changed
 
@@ -25,8 +26,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Fixed `Box.from_bounding_box` for flat bounding boxes, which raised a `ValueError`, for example in `Mesh.aabb` of a planar mesh parallel to the YZ or ZX plane.
 * Changed the minimum Python version to 3.9.7. `import compas.geometry` failed on Python 3.9.0 to 3.9.6, whose `typing.ForwardRef` does not accept `module`. Rhino 8 and Grasshopper embed a later 3.9.
 * Moved the NumPy batch transformation, coordinate conversion, and homogenization functions from `compas.geometry` to `compas.linalg`.
+* Consolidated shared typing definitions in `compas.typing` and simplified geometry type aliases.
+* Named shared typing aliases by their scalar types and sequence structure, including `RealNumber`, `IntegralNumber`, and `RealSequence`. Raw points and vectors share `RealSequence`, and buffer protocols distinguish integer indexing from slicing.
+* Annotated numerical mesh pluggables to accept NumPy results and allow SciPy sparse diagonal results from `trimesh_massmatrix`.
 * Changed `compas.scene.Scene` to count the objects that reference each item GUID, so that adding an object no longer scans every object in the scene.
 * Changed `compas.scene.SceneNode` to check whether a node is already a child through its parent, instead of scanning the siblings, through a new `TreeNode._has_child` hook. Generic `TreeNode` membership is unchanged. Together with the change above, adding 40,000 objects to a scene took 344 s and now takes 1.4 s.
+
+### Deprecated
+
+* Deprecated the COMPAS 3.0.0 type names replaced by the shared typing cleanup. The original import paths remain available and emit a `DeprecationWarning` with the replacement name.
 
 ### Removed
 

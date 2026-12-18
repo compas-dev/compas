@@ -13,8 +13,8 @@ from compas.geometry import Line
 from compas.geometry import Plane
 from compas.geometry import Point
 from compas.geometry._typing import QuadDiagonal
-from compas.typing import PointLike
-from compas.typing import PointsLike
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 from .box import Box
 from .shape import Shape
@@ -249,7 +249,7 @@ class Cone(Shape):
     # Discretisation
     # =============================================================================
 
-    def _compute_local_vertices(self, resolution: tuple[int, ...]) -> list[PointLike]:
+    def _compute_local_vertices(self, resolution: tuple[int, ...]) -> list[RealSequence]:
         """Compute the vertices of the discrete representation of the cone.
 
         Returns
@@ -258,7 +258,7 @@ class Cone(Shape):
 
         """
         (u,) = resolution
-        vertices: list[PointLike] = [[0, 0, 0]]
+        vertices: list[RealSequence] = [[0, 0, 0]]
         a = 2 * pi / u
         radius = self.circle.radius
         for i in range(u):
@@ -368,7 +368,7 @@ class Cone(Shape):
     # Methods
     # ==========================================================================
 
-    def contains_point(self, point: PointLike, tol: float = 1e-6) -> bool:
+    def contains_point(self, point: RealSequence, tol: float = 1e-6) -> bool:
         """Verify whether a point is inside the cone.
 
         Parameters
@@ -389,7 +389,7 @@ class Cone(Shape):
         radius = self.radius * max(0.0, 1.0 - z / self.height) + tol
         return x**2 + y**2 <= radius**2
 
-    def contains_points(self, points: PointsLike, tol: float = 1e-6) -> list[bool]:
+    def contains_points(self, points: RealSequences, tol: float = 1e-6) -> list[bool]:
         """Verify whether points are inside the cone.
 
         Parameters

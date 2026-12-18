@@ -40,7 +40,7 @@ These instructions apply to the entire repository.
   to zero. Other coordinate inputs require three components.
 - Pass iterable geometry objects such as `Point` and `Vector` directly to APIs
   accepting coordinates; avoid unnecessary collection conversions.
-- Put reusable raw-data protocols and aliases in `compas._typing`. Put aliases
+- Put reusable raw-data protocols and aliases in `compas.typing`. Put aliases
   involving geometry classes in `compas.geometry._typing`.
 - Keep `compas.geometry._core` independent of geometry classes and typed in
   terms of raw numerical data and primitives.

@@ -6,14 +6,14 @@ from typing import Union
 from typing import overload
 
 from compas.plugins import pluggable
-from compas.typing import PointLike
-from compas.typing import PointsLike
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
 
 
-def bounding_box(points: Iterable[PointLike]) -> list[list[float]]:
+def bounding_box(points: Iterable[RealSequence]) -> list[list[float]]:
     """Compute the axis-aligned bounding box of a collection of points.
 
     Parameters
@@ -51,7 +51,7 @@ def bounding_box(points: Iterable[PointLike]) -> list[list[float]]:
     ]
 
 
-def bounding_box_xy(points: Iterable[PointLike]) -> list[list[float]]:
+def bounding_box_xy(points: Iterable[RealSequence]) -> list[list[float]]:
     """Compute the axis-aligned bounding box of points in the XY plane.
 
     Parameters
@@ -88,7 +88,7 @@ def bounding_box_xy(points: Iterable[PointLike]) -> list[list[float]]:
 
 
 @pluggable(category="geometry")
-def oriented_bounding_box(points: PointsLike, tol: Union[float, None] = None) -> list[list[float]]:
+def oriented_bounding_box(points: RealSequences, tol: Union[float, None] = None) -> list[list[float]]:
     """Compute the minimum-volume oriented bounding box of a collection of points.
 
     Parameters
@@ -153,7 +153,7 @@ def oriented_bounding_box(points: PointsLike, tol: Union[float, None] = None) ->
     return local_to_world_coordinates_numpy(frame, aligned).tolist()
 
 
-def oriented_bounding_box_xy(points: PointsLike) -> list[list[float]]:
+def oriented_bounding_box_xy(points: RealSequences) -> list[list[float]]:
     """Compute the minimum-area oriented bounding box of points in the XY plane.
 
     Parameters

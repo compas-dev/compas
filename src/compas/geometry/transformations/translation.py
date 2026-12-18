@@ -7,7 +7,7 @@ from compas.itertools import flatten
 from compas.linalg.transformations import matrix_from_translation
 from compas.linalg.transformations import translation_from_matrix
 from compas.tolerance import TOL
-from compas.typing import VectorLike
+from compas.typing import RealSequence
 
 from .transformation import MatrixInput
 from .transformation import Transformation
@@ -92,7 +92,7 @@ class Translation(Transformation):
     # ==========================================================================
 
     @classmethod
-    def from_vector(cls, vector: VectorLike) -> Self:
+    def from_vector(cls, vector: RealSequence) -> Self:
         """Construct a translation transformation from a vector.
 
         Parameters

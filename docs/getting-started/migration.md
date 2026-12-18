@@ -109,6 +109,49 @@ Update imports from `compas.geometry` to `compas.linalg` for
 
 ## Geometry
 
+### Shared type names
+
+Import shared scalar and buffer types from `compas.typing`. The old type names
+from COMPAS 3.0.0 still work at their original import paths. Accessing one
+emits a `DeprecationWarning` with the replacement name.
+
+| Previous name | Current name |
+| --- | --- |
+| `RealInput` | `RealNumber` |
+| `IntegralInput` | `IntegralNumber` |
+| `NumericArray` | `RealArray` |
+| `FloatSequenceLike`, `PointLike`, `VectorLike` | `RealSequence` |
+| `PointsLike` | `RealSequences` |
+| `PointGroupsLike` | `RealSequenceGroups` |
+| `IndicesLike` | `IndexSequence` |
+| `IndexGroupsLike` | `IndexSequences` |
+| `CoordinateProtocol` | `SliceableBufferProtocol` |
+| `PointsProtocol` | `IndexedBufferProtocol[RealSequence]` |
+| `PointGroupsProtocol` | `IndexedBufferProtocol[RealSequences]` |
+| `IndicesProtocol` | `IndexedBufferProtocol[typing.SupportsIndex]` |
+| `IndexGroupsProtocol` | `IndexedBufferProtocol[IndexSequence]` |
+
+For `isinstance()` checks, replace `CoordinateProtocol` with
+`SliceableBufferProtocol` and `PointsProtocol` with `IndexedBufferProtocol`.
+Use the unsubscripted protocol in either check.
+
+For geometry-specific annotations, use these replacements from
+`compas.geometry._typing`.
+
+| Previous name | Current name |
+| --- | --- |
+| `CircleType` | `CircleData` |
+| `LineType` | `LineLike` |
+| `PlaneType` | `PlaneLike` |
+| `PolygonType`, `TriangleType` | `PolygonLike` |
+| `PolylineType` | `PolylineLike` |
+| `QuaternionType` | `QuaternionLike` |
+| `TransformationType` | `TransformationLike` |
+
+Replace `PointLike` from the `mesh.types`, `volmesh.types`, or
+`cell_network.types` module under `compas.datastructures` with
+`compas.typing.RealSequence`.
+
 ### Geometric measurement properties
 
 Read whole-object measurements as properties, for example `polygon.area`,
