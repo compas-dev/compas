@@ -261,7 +261,8 @@ class TreeNode(Data, Generic[NodeT]):
             raise ValueError("The node already has a parent, remove it from that parent first.")
         if node.tree is not None and node.tree is not self.tree:
             raise ValueError("The node is already part of another tree.")
-        if node in self._children:
+        if node.parent is self:
+            # Already a child; the parent link answers this without scanning the siblings.
             return node
         if index is None:
             self._children.append(node)
