@@ -14,12 +14,77 @@ from compas.typing import PointsLike
 from compas.typing import PointsProtocol
 from compas.typing import RealInput
 
+from . import matrices
+from . import matrices4x4
+from ._matrix_compat import _deprecated_matrix_member
+from .matrices4x4 import translation_from_matrix
 from .vectors import cross_vectors
 from .vectors import dot_vectors
 
 if TYPE_CHECKING:
     from compas.typing import FloatingArray
     from compas.typing import NumericArray
+
+    from .matrices import identity_matrix
+    from .matrices4x4 import axis_and_angle_from_matrix
+    from .matrices4x4 import axis_angle_vector_from_matrix
+    from .matrices4x4 import basis_vectors_from_matrix
+    from .matrices4x4 import compose_matrix
+    from .matrices4x4 import decompose_matrix
+    from .matrices4x4 import euler_angles_from_matrix
+    from .matrices4x4 import matrix_from_axis_and_angle
+    from .matrices4x4 import matrix_from_axis_angle_vector
+    from .matrices4x4 import matrix_from_basis_vectors
+    from .matrices4x4 import matrix_from_change_of_basis
+    from .matrices4x4 import matrix_from_euler_angles
+    from .matrices4x4 import matrix_from_frame
+    from .matrices4x4 import matrix_from_frame_to_frame
+    from .matrices4x4 import matrix_from_orthogonal_projection
+    from .matrices4x4 import matrix_from_parallel_projection
+    from .matrices4x4 import matrix_from_perspective_entries
+    from .matrices4x4 import matrix_from_perspective_projection
+    from .matrices4x4 import matrix_from_quaternion
+    from .matrices4x4 import matrix_from_scale_factors
+    from .matrices4x4 import matrix_from_shear
+    from .matrices4x4 import matrix_from_shear_entries
+    from .matrices4x4 import matrix_from_translation
+    from .matrices4x4 import quaternion_from_matrix
+
+__all__ = [
+    "dehomogenize",
+    "homogenize",
+    "local_to_world_coordinates",
+    "transform_frames",
+    "transform_points",
+    "transform_vectors",
+    "world_to_local_coordinates",
+    # Deprecated matrix functions released at this import path.
+    "axis_and_angle_from_matrix",
+    "axis_angle_vector_from_matrix",
+    "basis_vectors_from_matrix",
+    "compose_matrix",
+    "decompose_matrix",
+    "euler_angles_from_matrix",
+    "identity_matrix",
+    "matrix_from_axis_and_angle",
+    "matrix_from_axis_angle_vector",
+    "matrix_from_basis_vectors",
+    "matrix_from_change_of_basis",
+    "matrix_from_euler_angles",
+    "matrix_from_frame",
+    "matrix_from_frame_to_frame",
+    "matrix_from_orthogonal_projection",
+    "matrix_from_parallel_projection",
+    "matrix_from_perspective_entries",
+    "matrix_from_perspective_projection",
+    "matrix_from_quaternion",
+    "matrix_from_scale_factors",
+    "matrix_from_shear",
+    "matrix_from_shear_entries",
+    "matrix_from_translation",
+    "quaternion_from_matrix",
+    "translation_from_matrix",
+]
 
 _MatrixRows: TypeAlias = Union[Iterable[Iterable[RealInput]], "NumericArray"]
 _CoordinateRows: TypeAlias = Union[PointsProtocol, Sequence[FloatSequenceLike]]
@@ -454,3 +519,16 @@ def local_to_world_coordinates(frame: PointsLike, rst: PointsLike, *, use_numpy:
     origin, xaxis, yaxis, zaxis = _frame_basis(frame)
     matrix = [[x, y, z, p] for x, y, z, p in zip(xaxis, yaxis, zaxis, origin)]
     return _transform_rows(rst, [*matrix, [0.0, 0.0, 0.0, 1.0]], 1.0, use_numpy)
+
+
+def __getattr__(name: str) -> object:
+    """Resolve a deprecated matrix function at its old import path."""
+    if name not in __all__:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    source = matrices if name == "identity_matrix" else matrices4x4
+    return _deprecated_matrix_member(__name__, name, source)
+
+
+def __dir__() -> list[str]:
+    """Include the deprecated names in module introspection."""
+    return sorted({*globals(), *__all__})

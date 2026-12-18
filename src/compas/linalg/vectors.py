@@ -2,6 +2,8 @@ from collections.abc import Sequence
 from math import sqrt
 from typing import overload
 
+from typing_extensions import deprecated
+
 from compas.typing import FloatSequenceLike
 from compas.typing import RealInput
 from compas.typing import VectorLike
@@ -979,6 +981,18 @@ def vector_component_xy(u: VectorLike, v: VectorLike) -> list[RealInput]:
         return [0, 0, 0]
     x = dot_vectors_xy(u, v) / l2
     return scale_vector_xy(v, x)
+
+
+@deprecated("compas.linalg.homogenize_vectors is deprecated. Use compas.linalg.homogenize for the current weight convention.")
+def homogenize_vectors(vectors: Sequence[Sequence[float]], w: float = 1.0) -> list[list[float]]:
+    """Append the weight and divide each component by it."""
+    return [[x / w, y / w, z / w, w] for x, y, z in vectors]
+
+
+@deprecated("compas.linalg.dehomogenize_vectors is deprecated. Use compas.linalg.dehomogenize for the current weight convention.")
+def dehomogenize_vectors(vectors: Sequence[Sequence[float]]) -> list[list[float]]:
+    """Remove the weight and multiply each component by it."""
+    return [[x * w, y * w, z * w] for x, y, z, w in vectors]
 
 
 def orthonormalize_vectors(vectors: Sequence[Sequence[float]]) -> list[Sequence[float]]:

@@ -101,9 +101,12 @@ Frame batches contain the origin, x-axis, and y-axis of each frame.
 | `homogenize_numpy`, `homogenize_vectors` | `homogenize` |
 | `dehomogenize_numpy`, `dehomogenize_vectors` | `dehomogenize` |
 
-The five legacy `_numpy` names in `compas.geometry` are deprecated. Calling
-them emits a `DeprecationWarning`. Use the corresponding `compas.linalg`
-functions with `use_numpy=True` to retain the array return type.
+The COMPAS 3.0.0 names still work at their original paths and emit a
+`DeprecationWarning` when called. The unsuffixed functions in
+`compas.geometry` always return lists, and `local_to_world_coordinates`
+there accepts the `xyz` keyword. When moving to `compas.linalg`, use the
+`rst` keyword and pass `use_numpy=True` when you require array output for
+a Python sequence.
 
 Frame packing is handled by `transform_frames`, which
 replaces calls to `homogenize_and_flatten_frames_numpy` and
@@ -111,9 +114,12 @@ replaces calls to `homogenize_and_flatten_frames_numpy` and
 
 `homogenize(xyz, w)` multiplies XYZ by nonzero `w`.
 `dehomogenize(xyzw)` divides by nonzero `w`. A zero-weight row encodes a
-direction and preserves XYZ in both operations. Code that stores
-homogeneous coordinates must decode rows written with the previous
-convention before re-encoding them.
+direction and preserves XYZ in both operations.
+
+The deprecated `homogenize_numpy` appends `w` without scaling XYZ.
+The deprecated `homogenize_vectors` divides XYZ by `w`, and its counterpart
+`dehomogenize_vectors` multiplies by `w`. Use the corresponding old decoder
+when reading rows stored under a previous convention.
 
 ### Matrix modules
 
@@ -122,6 +128,13 @@ are in `compas.linalg.matrices`. Homogeneous transformation matrix
 constructors and extractors are in `compas.linalg.matrices4x4`. Import
 `compose_matrix` and `decompose_matrix` from `compas.linalg`. Use
 `translation_from_matrix4x4` in place of `translation_from_matrix`.
+
+The old imports from `compas.linalg.decompositions`, `compas.linalg.operators`,
+and `compas.linalg.solvers` remain available with deprecation warnings. Move
+them to `compas.linalg.matrices`. `MatrixResult` is now `MatrixLike`.
+Matrix functions previously imported from `compas.linalg.transformations`
+also warn. Move `identity_matrix` to `compas.linalg.matrices` and use
+`compas.linalg.matrices4x4` for the other old matrix functions.
 
 ## Renamed and removed functions
 

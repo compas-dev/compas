@@ -5299,7 +5299,11 @@ class Mesh(Datastructure):
         >>> mesh.transform_numpy(T)
 
         """
-        self.transform(T)
+        from compas.geometry._core.transformations_deprecated import _transform_points_numpy
+
+        points = _transform_points_numpy(self.vertices_attributes("xyz"), T)
+        for vertex, point in zip(self.vertices(), points):
+            self.vertex_attributes(vertex, "xyz", point)
 
     # --------------------------------------------------------------------------
     # Matrices

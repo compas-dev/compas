@@ -18,6 +18,7 @@ from .vectors import cross_vectors_xy
 from .matrices4x4 import decompose_matrix
 from .matrices import degree_matrix
 from .transformations import dehomogenize
+from .vectors import dehomogenize_vectors
 from .vectors import divide_vectors
 from .vectors import divide_vectors_xy
 from .matrices import dof
@@ -28,6 +29,7 @@ from .matrices4x4 import euler_angles_from_matrix
 from .quaternions import euler_angles_from_quaternion
 from .matrices import face_matrix
 from .transformations import homogenize
+from .vectors import homogenize_vectors
 from .matrices import identity_matrix
 from .matrices import is_matrix_square
 from .matrices import laplacian_matrix
@@ -102,6 +104,7 @@ from .vectors import sum_vectors
 from .transformations import transform_frames
 from .transformations import transform_points
 from .transformations import transform_vectors
+from .matrices4x4 import translation_from_matrix
 from .matrices4x4 import translation_from_matrix4x4
 from .matrices import transpose_matrix
 from .matrices import uvw_lengths
@@ -130,6 +133,7 @@ __all__ = [
     "decompose_matrix",
     "degree_matrix",
     "dehomogenize",
+    "dehomogenize_vectors",
     "divide_vectors",
     "divide_vectors_xy",
     "dof",
@@ -140,6 +144,7 @@ __all__ = [
     "euler_angles_from_quaternion",
     "face_matrix",
     "homogenize",
+    "homogenize_vectors",
     "identity_matrix",
     "is_matrix_square",
     "laplacian_matrix",
@@ -214,6 +219,7 @@ __all__ = [
     "transform_frames",
     "transform_points",
     "transform_vectors",
+    "translation_from_matrix",
     "translation_from_matrix4x4",
     "transpose_matrix",
     "uvw_lengths",

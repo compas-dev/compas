@@ -56,6 +56,10 @@ from compas.geometry import trimesh_isolines
 from compas.geometry import trimesh_lscm
 from compas.geometry import trimesh_massmatrix
 from compas.linalg import transform_points
+from compas.linalg.matrices import MatrixLike
+from compas.linalg.operators import MatrixResult
+from compas.linalg.solvers import solve_with_known
+from compas.linalg.transformations import identity_matrix
 from compas.geometry._core.predicates_2 import is_intersection_segment_segment_xy
 from compas.geometry.triangulation import triangulate_polygon
 from compas.datastructures import Graph
@@ -63,6 +67,12 @@ from compas.datastructures import Mesh
 from compas.scene import SceneAttributeUpdate
 from compas.scene import SceneObject
 from compas.scene import SceneStateField
+
+
+def check_release_matrix_aliases(result: MatrixResult) -> MatrixLike:
+    assert_type(identity_matrix(dim=4), list[list[RealInput]])
+    solve_with_known(np.eye(2), np.ones(2), np.zeros(2), [0])
+    return result
 
 
 class CustomCoordinate:

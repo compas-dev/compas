@@ -29,6 +29,15 @@ from .distance import closest_point_on_line_xy
 from .distance import closest_point_on_plane
 from .intersections import intersection_line_plane
 from .intersections import intersection_line_triangle
+from .transformations_deprecated import dehomogenize as dehomogenize
+from .transformations_deprecated import dehomogenize_and_unflatten_frames as dehomogenize_and_unflatten_frames
+from .transformations_deprecated import homogenize as homogenize
+from .transformations_deprecated import homogenize_and_flatten_frames as homogenize_and_flatten_frames
+from .transformations_deprecated import local_to_world_coordinates as local_to_world_coordinates
+from .transformations_deprecated import transform_frames as transform_frames
+from .transformations_deprecated import transform_points as transform_points
+from .transformations_deprecated import transform_vectors as transform_vectors
+from .transformations_deprecated import world_to_local_coordinates as world_to_local_coordinates
 
 
 # this function will not always work

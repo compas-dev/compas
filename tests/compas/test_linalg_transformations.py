@@ -1,9 +1,12 @@
 import re
+from importlib import import_module
 
 import numpy as np
 import pytest
 
 from compas import geometry
+from compas import linalg
+from compas.datastructures import Mesh
 from compas.geometry import Frame
 from compas.geometry import Point
 from compas.linalg import dehomogenize
@@ -138,3 +141,86 @@ def test_geometry_numpy_aliases():
         assert warnings[0].filename == __file__
         assert isinstance(actual, np.ndarray)
         np.testing.assert_allclose(actual, expected)
+
+
+def test_geometry_list_aliases_preserve_release_keywords_and_return_types():
+    frame = np.eye(3)[[2, 0, 1]]
+    frame[0] = [4, 5, 6]
+    cases = [
+        ("transform_points", {"points": np.array([[1, 2, 3]]), "T": TRANSLATION}, [[5, 7, 9]]),
+        ("transform_vectors", {"vectors": np.array([[1, 2, 3]]), "T": TRANSLATION}, [[1, 2, 3]]),
+        ("transform_frames", {"frames": [Frame.worldXY()], "T": TRANSLATION}, [[[4, 5, 6], [1, 0, 0], [0, 1, 0]]]),
+        ("world_to_local_coordinates", {"frame": frame, "xyz": np.array([[5, 7, 9]])}, [[1, 2, 3]]),
+        ("local_to_world_coordinates", {"frame": frame, "xyz": np.array([[1, 2, 3]])}, [[5, 7, 9]]),
+    ]
+    for name, kwargs, expected in cases:
+        with pytest.warns(DeprecationWarning, match=rf"compas\.geometry\.{name} is deprecated") as warnings:
+            result = getattr(geometry, name)(**kwargs)
+        assert len(warnings) == 1
+        assert isinstance(result, list)
+        np.testing.assert_allclose(result, expected)
+
+
+def test_legacy_homogeneous_weights_and_frame_packing():
+    with pytest.warns(DeprecationWarning, match="homogenize_numpy is deprecated"):
+        rows = geometry.homogenize_numpy(data=[[2, 4, 6]], w=2)
+    np.testing.assert_array_equal(rows, [[2, 4, 6, 2]])
+    with pytest.warns(DeprecationWarning, match="dehomogenize_numpy is deprecated"):
+        np.testing.assert_array_equal(geometry.dehomogenize_numpy(data=rows), [[1, 2, 3]])
+    with pytest.warns(DeprecationWarning, match="homogenize_vectors is deprecated"):
+        vectors = linalg.homogenize_vectors(vectors=[[2, 4, 6]], w=2)
+    assert vectors == [[1, 2, 3, 2]]
+    with pytest.warns(DeprecationWarning, match="dehomogenize_vectors is deprecated"):
+        assert linalg.dehomogenize_vectors(vectors=vectors) == [[2, 4, 6]]
+
+    frames = [[[4, 5, 6], [1, 0, 0], [0, 1, 0]]]
+    with pytest.warns(DeprecationWarning, match="homogenize_and_flatten_frames_numpy is deprecated"):
+        homogeneous_frames = geometry.homogenize_and_flatten_frames_numpy(frames=frames)
+    np.testing.assert_array_equal(homogeneous_frames, [[4, 5, 6, 1], [1, 0, 0, 0], [0, 1, 0, 0]])
+    with pytest.warns(DeprecationWarning, match="dehomogenize_and_unflatten_frames_numpy is deprecated"):
+        np.testing.assert_array_equal(geometry.dehomogenize_and_unflatten_frames_numpy(points_and_vectors=homogeneous_frames), frames)
+
+
+@pytest.mark.parametrize("name", ["local_to_world_coordinates_numpy", "world_to_local_coordinates_numpy"])
+def test_legacy_numpy_coordinate_conversion_preserves_float32(name):
+    frame = np.eye(3, dtype=np.float32)[[2, 0, 1]]
+    frame[0] = 0
+    coordinates = np.array([[1, 2, 3]], dtype=np.float32)
+    with pytest.warns(DeprecationWarning, match=rf"{name} is deprecated"):
+        result = getattr(geometry, name)(frame, coordinates)
+    assert result.dtype == np.float32
+    np.testing.assert_array_equal(result, coordinates)
+
+
+@pytest.mark.parametrize(
+    ("module", "name", "replacement_module", "replacement"),
+    [
+        ("decompositions", "nullspace", "matrices", "nullspace"),
+        ("operators", "adjacency_matrix", "matrices", "adjacency_matrix"),
+        ("operators", "MatrixResult", "matrices", "MatrixLike"),
+        ("operators", "SparseFormat", "matrices", "SparseFormat"),
+        ("solvers", "solve_with_known", "matrices", "solve_with_known"),
+        ("transformations", "identity_matrix", "matrices", "identity_matrix"),
+        ("transformations", "matrix_from_frame", "matrices4x4", "matrix_from_frame"),
+    ],
+)
+def test_release_matrix_submodule_aliases_warn_on_access(module, name, replacement_module, replacement):
+    old_module = import_module(f"compas.linalg.{module}")
+    canonical = import_module(f"compas.linalg.{replacement_module}")
+    message = f"{old_module.__name__}.{name} is deprecated. Use {canonical.__name__}.{replacement} instead."
+    with pytest.warns(DeprecationWarning, match=re.escape(message)) as warnings:
+        assert getattr(old_module, name) is getattr(canonical, replacement)
+    assert warnings[0].filename == __file__
+
+
+def test_translation_from_matrix_warns_and_retains_released_keyword():
+    with pytest.warns(DeprecationWarning, match="translation_from_matrix4x4"):
+        assert linalg.translation_from_matrix(M=TRANSLATION) == [4, 5, 6]
+
+
+def test_mesh_transform_numpy_retains_numpy_vertex_coordinates():
+    mesh = Mesh.from_vertices_and_faces([[1, 2, 3]], [])
+    mesh.transform_numpy(T=TRANSLATION)
+    coordinates = mesh.vertex_coordinates(0)
+    assert coordinates == [5, 7, 9]
+    assert all(isinstance(value, np.float64) for value in coordinates)

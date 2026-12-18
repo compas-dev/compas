@@ -27,17 +27,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Changed the minimum Python version to 3.9.7. `import compas.geometry` failed on Python 3.9.0 to 3.9.6, whose `typing.ForwardRef` does not accept `module`. Rhino 8 and Grasshopper embed a later 3.9.
 * Consolidated general matrix operations in `compas.linalg.matrices` and homogeneous matrix construction and extraction in `compas.linalg.matrices4x4`. Renamed `translation_from_matrix` to `translation_from_matrix4x4`.
 * Unified batch transformation, coordinate conversion, and homogenization functions in `compas.linalg`. Batch operations dispatch automatically and return arrays for NumPy inputs or lists for Python sequences. Homogenization multiplies by nonzero weight on encoding and divides by it on decoding.
-* Moved the NumPy batch transformation, coordinate conversion, and homogenization functions from `compas.geometry` to `compas.linalg`.
 * Changed `compas.scene.Scene` to count the objects that reference each item GUID, so that adding an object no longer scans every object in the scene.
 * Changed `compas.scene.SceneNode` to check whether a node is already a child through its parent, instead of scanning the siblings, through a new `TreeNode._has_child` hook. Generic `TreeNode` membership is unchanged. Together with the change above, adding 40,000 objects to a scene took 344 s and now takes 1.4 s.
 
 ### Deprecated
 
-* Deprecated the five `_numpy` aliases in `compas.geometry` for point, vector, and frame transformations and world/local coordinate conversions. Use the corresponding `compas.linalg` functions with `use_numpy=True`.
-
-### Removed
-
-* Removed the former list-returning batch transformation functions in `compas.geometry`, the separate NumPy homogenization and frame-packing functions, and the reciprocal `homogenize_vectors` and `dehomogenize_vectors` functions.
+* Deprecated the COMPAS 3.0.0 batch transformation, coordinate conversion, homogenization, and frame-packing names in `compas.geometry`, and `homogenize_vectors`, `dehomogenize_vectors`, and `translation_from_matrix` in `compas.linalg`. The old names preserve their release behavior and emit a `DeprecationWarning` when called.
+* Deprecated the old matrix imports in `compas.linalg.decompositions`, `compas.linalg.operators`, `compas.linalg.solvers`, and `compas.linalg.transformations`. The former paths remain available and warn on access. `translation_from_matrix` warns on call.
 
 
 ## [3.0.0] 2026-12-09

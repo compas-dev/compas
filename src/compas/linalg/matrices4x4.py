@@ -12,6 +12,8 @@ from math import tan
 from typing import SupportsFloat
 from typing import Union
 
+from typing_extensions import deprecated
+
 from compas.tolerance import TOL
 from compas.typing import FloatSequenceLike
 from compas.typing import PointLike
@@ -960,6 +962,12 @@ def translation_from_matrix4x4(M: Sequence[Sequence[RealInput]]) -> list[RealInp
 
     """
     return [M[0][3], M[1][3], M[2][3]]
+
+
+@deprecated("compas.linalg.translation_from_matrix is deprecated. Use compas.linalg.translation_from_matrix4x4.")
+def translation_from_matrix(M: Sequence[Sequence[RealInput]]) -> list[RealInput]:
+    """Return the translation vector of a 4-by-4 matrix."""
+    return translation_from_matrix4x4(M)
 
 
 def matrix_from_orthogonal_projection(
