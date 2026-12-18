@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Updated the year range in the citation on the Citing page to 2017-2026.
 * Changed the minimum Python version to 3.9.7. `import compas.geometry` failed on Python 3.9.0 to 3.9.6, whose `typing.ForwardRef` does not accept `module`. Rhino 8 and Grasshopper embed a later 3.9.
 * Moved the NumPy batch transformation, coordinate conversion, and homogenization functions from `compas.geometry` to `compas.linalg`.
+* Changed `compas.scene.Scene` to count the objects that reference each item GUID, so that adding an object no longer scans every object in the scene.
+* Changed `compas.scene.SceneNode` to check whether a node is already a child through its parent, instead of scanning the siblings, through a new `TreeNode._has_child` hook. Generic `TreeNode` membership is unchanged. Together with the change above, adding 40,000 objects to a scene took 344 s and now takes 1.4 s.
 
 ### Removed
 
