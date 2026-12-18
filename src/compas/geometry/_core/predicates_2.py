@@ -9,8 +9,8 @@ from compas.geometry import closest_point_on_segment_xy
 from compas.geometry import distance_point_line_xy
 from compas.geometry import distance_point_point_xy
 from compas.tolerance import TOL
-from compas.typing import PointLike
-from compas.typing import PointsLike
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 # =============================================================================
 # =============================================================================
@@ -29,7 +29,7 @@ from compas.typing import PointsLike
 # =============================================================================
 
 
-def is_ccw_xy(a: PointLike, b: PointLike, c: PointLike, colinear: bool = False) -> Union[bool, np.bool_]:
+def is_ccw_xy(a: RealSequence, b: RealSequence, c: RealSequence, colinear: bool = False) -> Union[bool, np.bool_]:
     """Determine if c is on the left of ab when looking from a to b,
     and assuming that all points lie in the XY plane.
 
@@ -150,7 +150,7 @@ def is_colinear_xy(a: Sequence[float], b: Sequence[float], c: Sequence[float]) -
 # =============================================================================
 
 
-def is_polygon_convex_xy(polygon: PointsLike, colinear: bool = False) -> bool:
+def is_polygon_convex_xy(polygon: RealSequences, colinear: bool = False) -> bool:
     """Determine if the polygon is convex on the XY-plane.
 
     Parameters
@@ -199,7 +199,7 @@ def is_polygon_convex_xy(polygon: PointsLike, colinear: bool = False) -> bool:
 # =============================================================================
 
 
-def is_point_on_line_xy(point: PointLike, line: PointsLike, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+def is_point_on_line_xy(point: RealSequence, line: RealSequences, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
     """Determine if a point lies on a line on the XY-plane.
 
     Parameters
@@ -227,7 +227,7 @@ def is_point_on_line_xy(point: PointLike, line: PointsLike, tol: Union[float, No
     return TOL.is_zero(distance_point_line_xy(point, line), tol)
 
 
-def is_point_on_segment_xy(point: PointLike, segment: PointsLike, tol: Union[float, None] = None) -> bool:
+def is_point_on_segment_xy(point: RealSequence, segment: RealSequences, tol: Union[float, None] = None) -> bool:
     """Determine if a point lies on a given line segment on the XY-plane.
 
     Parameters
@@ -361,7 +361,7 @@ def is_point_in_triangle_xy(point: Sequence[float], triangle: Sequence[Sequence[
     return True
 
 
-def is_point_in_convex_polygon_xy(point: PointLike, polygon: PointsLike) -> bool:
+def is_point_in_convex_polygon_xy(point: RealSequence, polygon: RealSequences) -> bool:
     """Determine if a point is in the interior of a convex polygon lying on the XY-plane.
 
     Parameters
@@ -402,7 +402,7 @@ def is_point_in_convex_polygon_xy(point: PointLike, polygon: PointsLike) -> bool
     return True
 
 
-def is_point_in_polygon_xy(point: PointLike, polygon: PointsLike) -> bool:
+def is_point_in_polygon_xy(point: RealSequence, polygon: RealSequences) -> bool:
     """Determine if a point is in the interior of a polygon lying on the XY-plane.
 
     Parameters
@@ -535,7 +535,7 @@ def is_point_in_circle_xy(point: Sequence[float], circle: Sequence[Any]) -> bool
     return False
 
 
-def is_polygon_in_polygon_xy(polygon1: PointsLike, polygon2: PointsLike) -> bool:
+def is_polygon_in_polygon_xy(polygon1: RealSequences, polygon2: RealSequences) -> bool:
     """Determine if a polygon is in the interior of another polygon on the XY-plane.
 
     Parameters
@@ -613,7 +613,7 @@ def is_intersection_line_line_xy(l1: Sequence[Sequence[float]], l2: Sequence[Seq
     raise NotImplementedError
 
 
-def is_intersection_segment_segment_xy(ab: PointsLike, cd: PointsLike) -> Union[bool, np.bool_]:
+def is_intersection_segment_segment_xy(ab: RealSequences, cd: RealSequences) -> Union[bool, np.bool_]:
     """Determines if two segments, ab and cd, intersect.
 
     Parameters

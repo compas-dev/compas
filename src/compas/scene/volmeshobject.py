@@ -6,8 +6,8 @@ from typing import cast
 from compas.colors import Color
 from compas.colors.color import ColorInput
 from compas.datastructures import VolMesh
-from compas.geometry import transform_points
-from compas.typing import RealInput
+from compas.linalg import transform_points
+from compas.typing import RealNumber
 
 from .descriptors.colordict import ColorDictAttribute
 from .sceneobject import SceneObject
@@ -61,7 +61,7 @@ class VolMeshObject(SceneObject):
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
-        self._vertex_xyz: Union[dict[int, list[RealInput]], None] = None
+        self._vertex_xyz: Union[dict[int, list[RealNumber]], None] = None
         self._vertex_xyz_revision: Union[tuple[int, ...], None] = None
         self.show_vertices = show_vertices
         self.show_edges = show_edges
@@ -100,7 +100,7 @@ class VolMeshObject(SceneObject):
         self._vertex_xyz_revision = None
 
     @property
-    def vertex_xyz(self) -> dict[int, list[RealInput]]:
+    def vertex_xyz(self) -> dict[int, list[RealNumber]]:
         """The vertex coordinates in the scene object's world coordinate system.
 
         Notes
@@ -119,7 +119,7 @@ class VolMeshObject(SceneObject):
         return self._vertex_xyz
 
     @vertex_xyz.setter
-    def vertex_xyz(self, vertex_xyz: dict[int, list[RealInput]]) -> None:
+    def vertex_xyz(self, vertex_xyz: dict[int, list[RealNumber]]) -> None:
         self._vertex_xyz = vertex_xyz
         self._vertex_xyz_revision = None
 

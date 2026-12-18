@@ -4,22 +4,20 @@ from typing import Union
 from typing_extensions import Self
 
 from compas.itertools import flatten
-from compas.linalg.transformations import axis_and_angle_from_matrix
-from compas.linalg.transformations import basis_vectors_from_matrix
-from compas.linalg.transformations import decompose_matrix
-from compas.linalg.transformations import euler_angles_from_matrix
-from compas.linalg.transformations import matrix_from_axis_and_angle
-from compas.linalg.transformations import matrix_from_euler_angles
-from compas.linalg.transformations import matrix_from_frame
-from compas.linalg.transformations import matrix_from_quaternion
+from compas.linalg.matrices4x4 import axis_and_angle_from_matrix
+from compas.linalg.matrices4x4 import basis_vectors_from_matrix
+from compas.linalg.matrices4x4 import decompose_matrix
+from compas.linalg.matrices4x4 import euler_angles_from_matrix
+from compas.linalg.matrices4x4 import matrix_from_axis_and_angle
+from compas.linalg.matrices4x4 import matrix_from_euler_angles
+from compas.linalg.matrices4x4 import matrix_from_frame
+from compas.linalg.matrices4x4 import matrix_from_quaternion
 from compas.linalg.vectors import cross_vectors
 from compas.linalg.vectors import length_vector
 from compas.linalg.vectors import normalize_vector
 from compas.tolerance import TOL
-from compas.typing import FloatSequenceLike
-from compas.typing import PointLike
-from compas.typing import PointsLike
-from compas.typing import VectorLike
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 from .transformation import MatrixInput
 from .transformation import Transformation
@@ -115,7 +113,7 @@ class Rotation(Transformation):
     # ==========================================================================
 
     @classmethod
-    def from_axis_and_angle(cls, axis: VectorLike, angle: float, point: Union[PointLike, None] = None) -> Self:
+    def from_axis_and_angle(cls, axis: RealSequence, angle: float, point: Union[RealSequence, None] = None) -> Self:
         """Construct a rotation transformation from a rotation axis and an angle and an optional point of rotation.
 
         The rotation is based on the right hand rule, i.e. anti-clockwise if the
@@ -156,7 +154,7 @@ class Rotation(Transformation):
         return cls(matrix)
 
     @classmethod
-    def from_basis_vectors(cls, xaxis: VectorLike, yaxis: VectorLike) -> Self:
+    def from_basis_vectors(cls, xaxis: RealSequence, yaxis: RealSequence) -> Self:
         """Construct a rotation transformation from basis vectors (= orthonormal vectors).
 
         Parameters
@@ -191,7 +189,7 @@ class Rotation(Transformation):
         return cls(matrix)
 
     @classmethod
-    def from_frame(cls, frame: PointsLike) -> Self:
+    def from_frame(cls, frame: RealSequences) -> Self:
         """Construct a rotation transformation from world XY to a frame.
 
         Parameters
@@ -226,7 +224,7 @@ class Rotation(Transformation):
         return cls(matrix)
 
     @classmethod
-    def from_quaternion(cls, quaternion: FloatSequenceLike) -> Self:
+    def from_quaternion(cls, quaternion: RealSequence) -> Self:
         """Construct a rotation transformation from quaternion coefficients.
 
         Parameters
@@ -253,7 +251,7 @@ class Rotation(Transformation):
         return cls(matrix)
 
     @classmethod
-    def from_axis_angle_vector(cls, axis_angle_vector: VectorLike, point: PointLike = (0.0, 0.0, 0.0)) -> Self:
+    def from_axis_angle_vector(cls, axis_angle_vector: RealSequence, point: RealSequence = (0.0, 0.0, 0.0)) -> Self:
         """Construct a rotation transformation from an axis-angle vector.
 
         Parameters

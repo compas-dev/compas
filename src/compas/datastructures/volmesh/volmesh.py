@@ -48,15 +48,16 @@ from compas.geometry import distance_point_point
 from compas.geometry import normal_polygon
 from compas.geometry import oriented_bounding_box
 from compas.geometry import project_point_plane
-from compas.geometry import transform_points
 from compas.itertools import linspace
 from compas.itertools import pairwise
+from compas.linalg import transform_points
 from compas.linalg.vectors import add_vectors
 from compas.linalg.vectors import length_vector
 from compas.linalg.vectors import normalize_vector
 from compas.linalg.vectors import scale_vector
 from compas.linalg.vectors import subtract_vectors
 from compas.tolerance import TOL
+from compas.typing import RealSequence
 
 from .types import AttributeDict
 from .types import Cell
@@ -65,7 +66,6 @@ from .types import Edge
 from .types import Face
 from .types import FaceVertices
 from .types import Halfface
-from .types import PointLike
 from .types import Vertex
 
 _MISSING = object()
@@ -368,7 +368,7 @@ class VolMesh(Datastructure):
     @classmethod
     def from_vertices_and_cells(
         cls,
-        vertices: Union[Sequence[PointLike], Mapping[Vertex, PointLike]],
+        vertices: Union[Sequence[RealSequence], Mapping[Vertex, RealSequence]],
         cells: Sequence[CellFaces],
     ) -> Self:
         """Construct a volmesh object from vertices and cells.

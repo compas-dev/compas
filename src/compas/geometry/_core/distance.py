@@ -28,12 +28,12 @@ from compas.linalg.vectors import subtract_vectors_xy
 from compas.linalg.vectors import vector_component
 from compas.linalg.vectors import vector_component_xy
 from compas.tolerance import TOL
-from compas.typing import PointLike
-from compas.typing import PointsLike
-from compas.typing import RealInput
+from compas.typing import RealNumber
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 
-def distance_point_point(a: PointLike, b: PointLike) -> float:
+def distance_point_point(a: RealSequence, b: RealSequence) -> float:
     """Compute the distance between two points.
 
     Parameters
@@ -62,7 +62,7 @@ def distance_point_point(a: PointLike, b: PointLike) -> float:
     return length_vector(ab)
 
 
-def distance_point_point_xy(a: PointLike, b: PointLike) -> float:
+def distance_point_point_xy(a: RealSequence, b: RealSequence) -> float:
     """Compute the distance between points a and b, assuming they lie in the XY plane.
 
     Parameters
@@ -93,7 +93,7 @@ def distance_point_point_xy(a: PointLike, b: PointLike) -> float:
     return length_vector_xy(ab)
 
 
-def distance_point_point_sqrd(a: PointLike, b: PointLike) -> RealInput:
+def distance_point_point_sqrd(a: RealSequence, b: RealSequence) -> RealNumber:
     """Compute the squared distance between points `a` and `b`.
 
     Parameters
@@ -122,7 +122,7 @@ def distance_point_point_sqrd(a: PointLike, b: PointLike) -> RealInput:
     return length_vector_sqrd(ab)
 
 
-def distance_point_point_sqrd_xy(a: PointLike, b: PointLike) -> RealInput:
+def distance_point_point_sqrd_xy(a: RealSequence, b: RealSequence) -> RealNumber:
     """Compute the squared distance between points a and b lying in the XY plane.
 
     Parameters
@@ -153,7 +153,7 @@ def distance_point_point_sqrd_xy(a: PointLike, b: PointLike) -> RealInput:
     return length_vector_sqrd_xy(ab)
 
 
-def distance_point_line(point: PointLike, line: PointsLike) -> float:
+def distance_point_line(point: RealSequence, line: RealSequences) -> float:
     """Compute the distance between a point and a line.
 
     Parameters
@@ -188,7 +188,7 @@ def distance_point_line(point: PointLike, line: PointsLike) -> float:
     return length / length_ab
 
 
-def distance_point_line_xy(point: PointLike, line: PointsLike) -> float:
+def distance_point_line_xy(point: RealSequence, line: RealSequences) -> float:
     """Compute the distance between a point and a line, assuming they lie in the XY-plane.
 
     Parameters
@@ -223,7 +223,7 @@ def distance_point_line_xy(point: PointLike, line: PointsLike) -> float:
     return length / length_ab
 
 
-def distance_point_line_sqrd(point: PointLike, line: PointsLike) -> RealInput:
+def distance_point_line_sqrd(point: RealSequence, line: RealSequences) -> RealNumber:
     """Compute the squared distance between a point and a line.
 
     Parameters
@@ -256,7 +256,7 @@ def distance_point_line_sqrd(point: PointLike, line: PointsLike) -> RealInput:
     return length / length_ab
 
 
-def distance_point_line_sqrd_xy(point: PointLike, line: PointsLike) -> RealInput:
+def distance_point_line_sqrd_xy(point: RealSequence, line: RealSequences) -> RealNumber:
     """Compute the squared distance between a point and a line lying in the XY-plane.
 
     Parameters
@@ -291,7 +291,7 @@ def distance_point_line_sqrd_xy(point: PointLike, line: PointsLike) -> RealInput
     return length / length_ab
 
 
-def distance_point_plane(point: PointLike, plane: PointsLike) -> float:
+def distance_point_plane(point: RealSequence, plane: RealSequences) -> float:
     r"""Compute the distance from a point to a plane defined by origin point and normal.
 
     Parameters
@@ -340,7 +340,7 @@ def distance_point_plane(point: PointLike, plane: PointsLike) -> float:
     return fabs(distance_point_plane_signed(point, plane))
 
 
-def distance_point_plane_signed(point: PointLike, plane: PointsLike) -> RealInput:
+def distance_point_plane_signed(point: RealSequence, plane: RealSequences) -> RealNumber:
     r"""Compute the signed distance from a point to a plane defined by origin point and normal.
 
     Parameters
@@ -391,7 +391,7 @@ def distance_point_plane_signed(point: PointLike, plane: PointsLike) -> RealInpu
     return dot_vectors(vector, normal)
 
 
-def distance_line_line(l1: PointsLike, l2: PointsLike, tol: Union[float, None] = None) -> float:
+def distance_line_line(l1: RealSequences, l2: RealSequences, tol: Union[float, None] = None) -> float:
     r"""Compute the shortest distance between two lines.
 
     Parameters
@@ -439,7 +439,7 @@ def distance_line_line(l1: PointsLike, l2: PointsLike, tol: Union[float, None] =
 # ==============================================================================
 
 
-def sort_points(point: PointLike, cloud: PointsLike) -> list[tuple[RealInput, PointLike, int]]:
+def sort_points(point: RealSequence, cloud: RealSequences) -> list[tuple[RealNumber, RealSequence, int]]:
     """Sorts points of a pointcloud based on their distance from a given point.
 
     Parameters
@@ -465,7 +465,7 @@ def sort_points(point: PointLike, cloud: PointsLike) -> list[tuple[RealInput, Po
     return sorted(zip(minsq, cloud, range(len(cloud))), key=lambda x: x[0])
 
 
-def sort_points_xy(point: PointLike, cloud: PointsLike) -> list[tuple[RealInput, PointLike, int]]:
+def sort_points_xy(point: RealSequence, cloud: RealSequences) -> list[tuple[RealNumber, RealSequence, int]]:
     """Sorts points of a pointcloud based on their distance from a given point,
     assuming all points lie in the XY plane.
 
@@ -492,7 +492,7 @@ def sort_points_xy(point: PointLike, cloud: PointsLike) -> list[tuple[RealInput,
     return sorted(zip(minsq, cloud, range(len(cloud))), key=lambda x: x[0])
 
 
-def closest_point_in_cloud(point: PointLike, cloud: PointsLike) -> tuple[float, PointLike, int]:
+def closest_point_in_cloud(point: RealSequence, cloud: RealSequences) -> tuple[float, RealSequence, int]:
     """Calculates the closest point in a pointcloud.
 
     Parameters
@@ -588,7 +588,7 @@ def closest_points_in_cloud_numpy(
     return indices
 
 
-def closest_point_in_cloud_xy(point: PointLike, cloud: PointsLike) -> tuple[float, PointLike, int]:
+def closest_point_in_cloud_xy(point: RealSequence, cloud: RealSequences) -> tuple[float, RealSequence, int]:
     """Calculates the closest point in a list of points in the XY-plane.
 
     Parameters
@@ -613,7 +613,7 @@ def closest_point_in_cloud_xy(point: PointLike, cloud: PointsLike) -> tuple[floa
     return sqrt(d), xyz, index
 
 
-def closest_point_on_line(point: PointLike, line: PointsLike) -> list[RealInput]:
+def closest_point_on_line(point: RealSequence, line: RealSequences) -> list[RealNumber]:
     """Computes closest point on line to a given point.
 
     Parameters
@@ -640,7 +640,7 @@ def closest_point_on_line(point: PointLike, line: PointsLike) -> list[RealInput]
     return add_vectors(a, c)
 
 
-def closest_point_on_line_xy(point: PointLike, line: PointsLike) -> list[RealInput]:
+def closest_point_on_line_xy(point: RealSequence, line: RealSequences) -> list[RealNumber]:
     """Compute closest point on line (continuous) to a given point lying in the XY-plane.
 
     Parameters
@@ -663,7 +663,7 @@ def closest_point_on_line_xy(point: PointLike, line: PointsLike) -> list[RealInp
     return add_vectors_xy(a, c)
 
 
-def closest_point_on_segment(point: PointLike, segment: PointsLike) -> PointLike:
+def closest_point_on_segment(point: RealSequence, segment: RealSequences) -> RealSequence:
     """Computes closest point on line segment (p1, p2) to test point.
 
     Parameters
@@ -691,7 +691,7 @@ def closest_point_on_segment(point: PointLike, segment: PointsLike) -> PointLike
     return p
 
 
-def closest_point_on_segment_xy(point: PointLike, segment: PointsLike) -> list[RealInput]:
+def closest_point_on_segment_xy(point: RealSequence, segment: RealSequences) -> list[RealNumber]:
     """Compute closest point on a line segment to a given point lying in the XY-plane.
 
     Parameters
@@ -719,7 +719,7 @@ def closest_point_on_segment_xy(point: PointLike, segment: PointsLike) -> list[R
     return p
 
 
-def closest_point_on_polyline(point: PointLike, polyline: PointsLike) -> PointLike:
+def closest_point_on_polyline(point: RealSequence, polyline: RealSequences) -> RealSequence:
     """Find the closest point on a polyline to a given point.
 
     Parameters
@@ -744,7 +744,7 @@ def closest_point_on_polyline(point: PointLike, polyline: PointsLike) -> PointLi
     return closest_point_in_cloud(point, cloud)[1]
 
 
-def closest_point_on_polyline_xy(point: PointLike, polyline: PointsLike) -> list[RealInput]:
+def closest_point_on_polyline_xy(point: RealSequence, polyline: RealSequences) -> list[RealNumber]:
     """Compute closest point on a polyline to a given point,
     assuming they both lie in the XY-plane.
 
@@ -759,7 +759,7 @@ def closest_point_on_polyline_xy(point: PointLike, polyline: PointsLike) -> list
 
     Returns
     -------
-    list[RealInput]
+    list[RealNumber]
         XYZ coordinates of closest point in the XY plane.
 
     """
@@ -772,7 +772,7 @@ def closest_point_on_polyline_xy(point: PointLike, polyline: PointsLike) -> list
     return cloud[index]
 
 
-def closest_point_on_polygon_xy(point: PointLike, polygon: PointsLike) -> list[RealInput]:
+def closest_point_on_polygon_xy(point: RealSequence, polygon: RealSequences) -> list[RealNumber]:
     """Compute closest point on a polygon to a given point lying in the XY-plane.
 
     Parameters
@@ -787,7 +787,7 @@ def closest_point_on_polygon_xy(point: PointLike, polygon: PointsLike) -> list[R
 
     Returns
     -------
-    list[RealInput]
+    list[RealNumber]
         XYZ coordinates of closest point in the XY plane.
 
     """
@@ -800,7 +800,7 @@ def closest_point_on_polygon_xy(point: PointLike, polygon: PointsLike) -> list[R
     return points[index]
 
 
-def closest_point_on_plane(point: PointLike, plane: PointsLike) -> list[RealInput]:
+def closest_point_on_plane(point: RealSequence, plane: RealSequences) -> list[RealNumber]:
     """Compute closest point on a plane to a given point.
 
     Parameters

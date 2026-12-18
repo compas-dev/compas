@@ -1,11 +1,16 @@
 import math
+import re
 from decimal import Decimal
+from importlib import import_module
+from pathlib import Path
+from typing import get_args
+from typing import get_type_hints
 
 import numpy as np
 import pytest
 
-from compas.typing import CoordinateProtocol
-from compas.typing import PointsProtocol
+from compas.typing import SliceableBufferProtocol
+from compas.typing import IndexedBufferProtocol
 from compas.datastructures import Mesh
 from compas.geometry import Point
 from compas.geometry import Frame
@@ -20,7 +25,7 @@ from compas.geometry import Quaternion
 from compas.geometry import Transformation
 from compas.geometry import intersection_plane_circle
 from compas.geometry import is_ccw_xy
-from compas.geometry import transform_points
+from compas.linalg import transform_points
 from compas.geometry import Vector
 from compas.linalg import length_vector
 from compas.tolerance import TOL
@@ -59,22 +64,111 @@ class IterableOnlyCoordinate:
 def test_runtime_coordinate_protocol_behavior_is_preserved():
     coordinate = DuckCoordinate(np.float32(1), np.float64(2), 3)
 
+    assert isinstance(coordinate, SliceableBufferProtocol)
+    assert isinstance([coordinate], IndexedBufferProtocol)
+    assert Point(1, 2, 3) == coordinate
+
+
+@pytest.mark.parametrize(
+    ("module_name", "canonical_module", "names"),
+    [
+        (
+            "compas.typing",
+            "compas.typing",
+            {
+                "FloatSequenceLike": "RealSequence",
+                "IndexGroupsLike": "IndexSequences",
+                "IndicesLike": "IndexSequence",
+                "IntegralInput": "IntegralNumber",
+                "NumericArray": "RealArray",
+                "PointGroupsLike": "RealSequenceGroups",
+                "PointLike": "RealSequence",
+                "PointsLike": "RealSequences",
+                "RealInput": "RealNumber",
+                "VectorLike": "RealSequence",
+            },
+        ),
+        (
+            "compas.geometry._typing",
+            "compas.geometry._typing",
+            {
+                "CircleType": "CircleData",
+                "LineType": "LineLike",
+                "PlaneType": "PlaneLike",
+                "PolygonType": "PolygonLike",
+                "PolylineType": "PolylineLike",
+                "QuaternionType": "QuaternionLike",
+                "TransformationType": "TransformationLike",
+                "TriangleType": "PolygonLike",
+            },
+        ),
+        ("compas.datastructures.cell_network.types", "compas.typing", {"PointLike": "RealSequence"}),
+        ("compas.datastructures.mesh.types", "compas.typing", {"PointLike": "RealSequence"}),
+        ("compas.datastructures.volmesh.types", "compas.typing", {"PointLike": "RealSequence"}),
+    ],
+)
+def test_release_type_aliases_warn_and_return_their_replacement(module_name, canonical_module, names):
+    module = import_module(module_name)
+    canonical = import_module(canonical_module)
+    for old, new in names.items():
+        message = re.escape(f"{module_name}.{old} is deprecated. Use {canonical_module}.{new} instead.")
+        with pytest.warns(DeprecationWarning, match=message) as warnings:
+            alias = getattr(module, old)
+
+        assert alias is getattr(canonical, new)
+        assert old in module.__all__
+        assert Path(warnings[0].filename) == Path(__file__)
+
+
+def test_release_runtime_protocol_imports_warn_and_still_support_isinstance():
+    with pytest.warns(DeprecationWarning, match="CoordinateProtocol.*SliceableBufferProtocol"):
+        from compas.typing import CoordinateProtocol
+    with pytest.warns(DeprecationWarning, match="PointsProtocol.*IndexedBufferProtocol"):
+        from compas.typing import PointsProtocol
+
+    coordinate = DuckCoordinate(1, 2, 3)
     assert isinstance(coordinate, CoordinateProtocol)
     assert isinstance([coordinate], PointsProtocol)
-    assert Point(1, 2, 3) == coordinate
+    assert get_args(CoordinateProtocol[float]) == (float,)
+
+
+@pytest.mark.parametrize("name", ["IndicesProtocol", "IndexGroupsProtocol", "PointGroupsProtocol"])
+def test_release_static_protocols_warn_and_retain_static_only_behavior(name):
+    with pytest.warns(DeprecationWarning, match=rf"{name}.*IndexedBufferProtocol"):
+        protocol = getattr(import_module("compas.typing"), name)
+
+    with pytest.raises(TypeError, match="runtime_checkable"):
+        isinstance([], protocol)
+
+
+@pytest.mark.parametrize(
+    ("operation", "parameter", "geometry_type"),
+    [
+        (Point.on_line, "line", Line),
+        (Point.on_plane, "plane", Plane),
+        (Point.on_polyline, "polyline", Polyline),
+        (Point.in_triangle, "triangle", Polygon),
+        (Frame.from_quaternion, "quaternion", Quaternion),
+        (Point.transform, "transformation", Transformation),
+    ],
+)
+def test_geometry_aliases_resolve_in_public_signatures(operation, parameter, geometry_type):
+    hints = get_type_hints(operation, localns={geometry_type.__name__: str})
+
+    assert geometry_type in get_args(hints[parameter])
 
 
 def test_indexing_only_coordinate_remains_usable_by_duck_typing():
     coordinate = IndexCoordinate(1, 2, 2)
 
-    assert not isinstance(coordinate, CoordinateProtocol)
+    assert not isinstance(coordinate, SliceableBufferProtocol)
     assert math.isclose(length_vector(coordinate), 3.0)
 
 
 def test_quaternion_conforms_to_coordinate_protocol_and_supports_slicing():
     quaternion = Quaternion(np.float32(1), np.int64(2), 3, 4)
 
-    assert isinstance(quaternion, CoordinateProtocol)
+    assert isinstance(quaternion, SliceableBufferProtocol)
     assert quaternion[:2] == [1.0, 2.0]
     assert quaternion == np.asarray([1, 2, 3, 4], dtype=np.float32)
     assert quaternion != IterableOnlyCoordinate(1, 2, 3, 4)
@@ -133,7 +227,7 @@ def test_numpy_line_plane_and_matrix_composites_follow_runtime_contracts():
     point = Point(0, 1, 1)
     assert math.isclose(point.distance_to_line(line), math.sqrt(2.0))
     assert math.isclose(point.distance_to_plane(plane), 1.0)
-    assert transform_points(np.asarray([[1, 2, 3]], dtype=np.float32), matrix) == [[1.0, 2.0, 3.0]]
+    assert transform_points(np.asarray([[1, 2, 3]], dtype=np.float32), matrix).tolist() == [[1.0, 2.0, 3.0]]
     point.transform(matrix)
     assert point == [0, 1, 1]
 

@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from compas.typing import PointsLike
+from compas.typing import RealSequences
 from compas.typing import VerticesFaces
 
 if TYPE_CHECKING:
@@ -69,7 +69,7 @@ def _closest_point_on_triangle(point: "NDArray", triangle: "NDArray") -> "NDArra
     return a + vb * denominator * ab + vc * denominator * ac
 
 
-def trimesh_pull_points(mesh: VerticesFaces, points: PointsLike) -> list[list[float]]:
+def trimesh_pull_points(mesh: VerticesFaces, points: RealSequences) -> list[list[float]]:
     """Compute the closest point on a triangle mesh for each input point.
 
     Parameters

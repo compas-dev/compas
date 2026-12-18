@@ -7,11 +7,11 @@ from typing import Union
 
 from typing_extensions import TypeAlias
 
-from compas.geometry._typing import TransformationType
+from compas.geometry._typing import TransformationLike
 from compas.plugins import PluginNotInstalledError
 from compas.plugins import pluggable
 from compas.typing import FilePath
-from compas.typing import PointLike
+from compas.typing import RealSequence
 
 if TYPE_CHECKING:
     from compas.geometry import Brep
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
     from .nurbs import NurbsSurface
 
-ControlPointGrid: TypeAlias = Sequence[Sequence[PointLike]]
+ControlPointGrid: TypeAlias = Sequence[Sequence[RealSequence]]
 WeightGrid: TypeAlias = Sequence[Sequence[float]]
 
 
@@ -200,12 +200,12 @@ def surface_frame_at(surface: "NurbsSurface", u: float, v: float) -> "Frame":
 
 
 @pluggable(category="nurbssurface-evaluation")
-def surface_closest_point(surface: "NurbsSurface", point: PointLike, return_parameters: bool = False) -> "Union[Point, tuple[Point, tuple[float, float]], None]":
+def surface_closest_point(surface: "NurbsSurface", point: RealSequence, return_parameters: bool = False) -> "Union[Point, tuple[Point, tuple[float, float]], None]":
     raise PluginNotInstalledError
 
 
 @pluggable(category="nurbssurface-operations")
-def surface_transform(surface: "NurbsSurface", transformation: TransformationType) -> None:
+def surface_transform(surface: "NurbsSurface", transformation: TransformationLike) -> None:
     raise PluginNotInstalledError
 
 

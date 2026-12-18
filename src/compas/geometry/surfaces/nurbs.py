@@ -10,9 +10,9 @@ from compas.geometry import Point
 from compas.itertools import linspace
 from compas.itertools import meshgrid
 from compas.typing import FilePath
-from compas.typing import PointLike
+from compas.typing import RealSequence
 
-from .._typing import TransformationType
+from .._typing import TransformationLike
 from .nurbs_operations import from_cylinder
 from .nurbs_operations import from_extrusion
 from .nurbs_operations import from_fill
@@ -62,7 +62,7 @@ if TYPE_CHECKING:
     from compas.geometry import Torus
     from compas.geometry import Vector
 
-ControlPointGrid = Sequence[Sequence[PointLike]]
+ControlPointGrid = Sequence[Sequence[RealSequence]]
 WeightGrid = Sequence[Sequence[float]]
 
 
@@ -646,7 +646,7 @@ class NurbsSurface(Surface):
     # Methods
     # ==============================================================================
 
-    def transform(self, transformation: TransformationType) -> None:
+    def transform(self, transformation: TransformationLike) -> None:
         """Transform the surface geometry.
 
         Parameters
@@ -682,18 +682,18 @@ class NurbsSurface(Surface):
         return surface_frame_at(self, u, v)
 
     @overload
-    def closest_point(self, point: PointLike, return_parameters: Literal[False] = False) -> Union[Point, None]: ...
+    def closest_point(self, point: RealSequence, return_parameters: Literal[False] = False) -> Union[Point, None]: ...
 
     @overload
     def closest_point(
         self,
-        point: PointLike,
+        point: RealSequence,
         return_parameters: Literal[True],
     ) -> Union[tuple[Point, tuple[float, float]], None]: ...
 
     def closest_point(
         self,
-        point: PointLike,
+        point: RealSequence,
         return_parameters: bool = False,
     ) -> Union[Point, tuple[Point, tuple[float, float]], None]:
         """Compute the closest point on the surface."""

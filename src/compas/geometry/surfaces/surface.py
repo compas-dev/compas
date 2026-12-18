@@ -25,7 +25,7 @@ from compas.plugins import PluginNotInstalledError
 from compas.plugins import pluggable
 from compas.tolerance import TOL
 from compas.typing import FilePath
-from compas.typing import PointLike
+from compas.typing import RealSequence
 
 if TYPE_CHECKING:
     from compas.geometry import Brep
@@ -118,7 +118,7 @@ class Surface(Geometry):
         return self.frame.point
 
     @point.setter
-    def point(self, point: PointLike) -> None:
+    def point(self, point: RealSequence) -> None:
         self.frame.point = point
 
     @property
@@ -211,7 +211,7 @@ class Surface(Geometry):
         nv: int,
         domain_u: tuple[float, float],
         domain_v: tuple[float, float],
-    ) -> list[PointLike]:
+    ) -> list[RealSequence]:
         parameters = product(
             linspace(domain_u[0], domain_u[1], nu + 1),
             linspace(domain_v[0], domain_v[1], nv + 1),
@@ -507,18 +507,18 @@ class Surface(Geometry):
         raise NotImplementedError
 
     @overload
-    def closest_point(self, point: PointLike, return_parameters: Literal[False] = False) -> Union[Point, None]: ...
+    def closest_point(self, point: RealSequence, return_parameters: Literal[False] = False) -> Union[Point, None]: ...
 
     @overload
     def closest_point(
         self,
-        point: PointLike,
+        point: RealSequence,
         return_parameters: Literal[True],
     ) -> Union[tuple[Point, tuple[float, float]], None]: ...
 
     def closest_point(
         self,
-        point: PointLike,
+        point: RealSequence,
         return_parameters: bool = False,
     ) -> Union[Point, tuple[Point, tuple[float, float]], None]:
         """Compute the closest point on the surface to a given point.

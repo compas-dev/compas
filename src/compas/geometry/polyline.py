@@ -6,15 +6,15 @@ from typing import overload
 from typing_extensions import Self
 
 from compas.itertools import pairwise
+from compas.linalg import transform_points
 from compas.tolerance import TOL
-from compas.typing import PointLike
-from compas.typing import PointsLike
-from compas.typing import PointsProtocol
+from compas.typing import IndexedBufferProtocol
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 from ._core.predicates_3 import is_point_on_line
 from ._core.predicates_3 import is_point_on_polyline
-from ._core.transformations import transform_points
-from ._typing import TransformationType
+from ._typing import TransformationLike
 from .geometry import Geometry
 from .line import Line
 from .point import Point
@@ -71,7 +71,7 @@ class Polyline(Geometry):
     # Dunder methods
     # ==========================================================================
 
-    def __init__(self, points: PointsLike, name: Union[str, None] = None) -> None:
+    def __init__(self, points: RealSequences, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._points: list[Point] = []
         self.points = points
@@ -91,7 +91,7 @@ class Polyline(Geometry):
     def __getitem__(self, key: Union[int, slice]) -> Union[Point, list[Point]]:
         return self.points[key]
 
-    def __setitem__(self, key: int, value: PointLike) -> None:
+    def __setitem__(self, key: int, value: RealSequence) -> None:
         self.points[key] = Point(value[0], value[1], value[2])
 
     def __iter__(self) -> Iterator[Point]:
@@ -101,7 +101,7 @@ class Polyline(Geometry):
         return len(self.points)
 
     def __eq__(self, other: object) -> bool:
-        if not isinstance(other, PointsProtocol) or len(self) != len(other):
+        if not isinstance(other, IndexedBufferProtocol) or len(self) != len(other):
             return False
         return TOL.is_allclose(self, other)
 
@@ -130,7 +130,7 @@ class Polyline(Geometry):
         return self._points
 
     @points.setter
-    def points(self, points: PointsLike) -> None:
+    def points(self, points: RealSequences) -> None:
         self._points = [Point(xyz[0], xyz[1], xyz[2]) for xyz in points]
 
     @property
@@ -202,7 +202,7 @@ class Polyline(Geometry):
     # Transformations
     # ==========================================================================
 
-    def transform(self, transformation: TransformationType) -> None:
+    def transform(self, transformation: TransformationLike) -> None:
         """Transform this polyline.
 
         Parameters
@@ -228,7 +228,7 @@ class Polyline(Geometry):
     # Methods
     # ==========================================================================
 
-    def append(self, point: PointLike) -> None:
+    def append(self, point: RealSequence) -> None:
         """Append a point to the end of the polyline.
 
         Parameters
@@ -239,7 +239,7 @@ class Polyline(Geometry):
         """
         self.points.append(Point(point[0], point[1], point[2]))
 
-    def insert(self, i: int, point: PointLike) -> None:
+    def insert(self, i: int, point: RealSequence) -> None:
         """Insert a point at the specified index.
 
         Parameters
@@ -305,7 +305,7 @@ class Polyline(Geometry):
             x += dx
         return points[-1]
 
-    def parameter_at(self, point: PointLike, tol: Union[float, None] = None) -> float:
+    def parameter_at(self, point: RealSequence, tol: Union[float, None] = None) -> float:
         """Parameter of the polyline at a specific point.
 
         Parameters
@@ -394,7 +394,7 @@ class Polyline(Geometry):
             x += dx
         return tangent
 
-    def tangent_at_point(self, point: PointLike) -> Vector:
+    def tangent_at_point(self, point: RealSequence) -> Vector:
         """Calculate the tangent vector at a point on the polyline.
 
         Parameters

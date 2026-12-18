@@ -12,7 +12,7 @@ from compas.geometry import Frame
 from compas.geometry import Plane
 from compas.geometry import Point
 from compas.geometry import Vector
-from compas.typing import PointLike
+from compas.typing import RealSequence
 
 from ..line import Line
 from .conic import Conic
@@ -126,7 +126,7 @@ class Ellipse(Conic):
         return self.frame.point
 
     @center.setter
-    def center(self, point: PointLike) -> None:
+    def center(self, point: RealSequence) -> None:
         self.frame.point = point
 
     @property
@@ -256,7 +256,7 @@ class Ellipse(Conic):
     # ==========================================================================
 
     @classmethod
-    def from_point_major_minor(cls, point: PointLike, major: float, minor: float) -> Self:
+    def from_point_major_minor(cls, point: RealSequence, major: float, minor: float) -> Self:
         """Construct a ellipse from a point and major and minor axis lengths.
 
         Parameters

@@ -8,9 +8,9 @@ from typing import Union
 from compas.geometry import Frame
 from compas.geometry import Point
 from compas.geometry import Vector
-from compas.typing import PointLike
+from compas.typing import RealSequence
 
-from .._typing import TransformationType
+from .._typing import TransformationLike
 from .curve import Curve
 
 if TYPE_CHECKING:
@@ -164,7 +164,7 @@ class Bezier(Curve):
     def __data__(self) -> dict[str, Any]:
         return {"points": [point.__data__ for point in self.points]}
 
-    def __init__(self, points: Sequence[PointLike], name: Union[str, None] = None) -> None:
+    def __init__(self, points: Sequence[RealSequence], name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._points: list[Point] = []
         self.points = points
@@ -212,7 +212,7 @@ class Bezier(Curve):
         return self._points
 
     @points.setter
-    def points(self, points: Sequence[PointLike]) -> None:
+    def points(self, points: Sequence[RealSequence]) -> None:
         if len(points) < 2:
             raise ValueError("A Bezier curve requires at least two control points.")
         self._points = [Point(point[0], point[1], point[2]) for point in points]
@@ -289,7 +289,7 @@ class Bezier(Curve):
     # Transformations
     # ==========================================================================
 
-    def transform(self, transformation: TransformationType) -> None:
+    def transform(self, transformation: TransformationLike) -> None:
         """Transform this curve.
 
         Parameters

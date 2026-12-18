@@ -17,20 +17,20 @@ from compas.linalg.vectors import cross_vectors
 from compas.linalg.vectors import normalize_vector
 from compas.linalg.vectors import scale_vector
 from compas.linalg.vectors import subtract_vectors
-from compas.typing import PointsLike
-from compas.typing import RealInput
-from compas.typing import VectorLike
+from compas.typing import RealNumber
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 from ._core.intersections import closest_points_line_line
-from ._typing import LineType
-from ._typing import PolygonType
-from ._typing import PolylineType
+from ._typing import LineLike
+from ._typing import PolygonLike
+from ._typing import PolylineLike
 
 _LineDistance: TypeAlias = Union[float, Sequence[float]]
 _OffsetDistance: TypeAlias = Union[float, Sequence[Union[float, Sequence[float]]]]
 
 
-def intersect_lines(l1: LineType, l2: LineType, tol: Union[float, None]) -> Union[list[RealInput], None]:
+def intersect_lines(l1: LineLike, l2: LineLike, tol: Union[float, None]) -> Union[list[RealNumber], None]:
     a, b = l1
     c, d = l2
     x1, x2 = closest_points_line_line((a, b), (c, d), tol)
@@ -38,8 +38,8 @@ def intersect_lines(l1: LineType, l2: LineType, tol: Union[float, None]) -> Unio
         return centroid_points([x1, x2])
 
 
-def intersect_lines_colinear(l1: LineType, l2: LineType, tol: Union[float, None]) -> Union[list[RealInput], None]:
-    def are_segments_colinear(l1: LineType, l2: LineType, tol: Union[float, None]) -> Union[bool, np.bool_]:
+def intersect_lines_colinear(l1: LineLike, l2: LineLike, tol: Union[float, None]) -> Union[list[RealNumber], None]:
+    def are_segments_colinear(l1: LineLike, l2: LineLike, tol: Union[float, None]) -> Union[bool, np.bool_]:
         a, b = l1
         d, c = l2
         return is_colinear(a, b, c, tol)
@@ -48,7 +48,7 @@ def intersect_lines_colinear(l1: LineType, l2: LineType, tol: Union[float, None]
         return centroid_points([l1[1], l2[0]])
 
 
-def intersect(l1: LineType, l2: LineType, tol: Union[float, None]) -> list[RealInput]:
+def intersect(l1: LineLike, l2: LineLike, tol: Union[float, None]) -> list[RealNumber]:
     supported_funcs = [intersect_lines, intersect_lines_colinear]
     for func in supported_funcs:
         point = func(l1, l2, tol)
@@ -59,21 +59,21 @@ def intersect(l1: LineType, l2: LineType, tol: Union[float, None]) -> list[RealI
 
 
 def offset_segments(
-    point_list: PointsLike,
+    point_list: RealSequences,
     distances: Iterable[_LineDistance],
-    normal: VectorLike,
-) -> list[tuple[list[RealInput], list[RealInput]]]:
-    segments: list[tuple[list[RealInput], list[RealInput]]] = []
+    normal: RealSequence,
+) -> list[tuple[list[RealNumber], list[RealNumber]]]:
+    segments: list[tuple[list[RealNumber], list[RealNumber]]] = []
     for line, distance in zip(pairwise(point_list), distances):
         segments.append(offset_line(line, distance, normal))
     return segments
 
 
 def offset_line(
-    line: LineType,
+    line: LineLike,
     distance: _LineDistance,
-    normal: VectorLike = (0.0, 0.0, 1.0),
-) -> tuple[list[RealInput], list[RealInput]]:
+    normal: RealSequence = (0.0, 0.0, 1.0),
+) -> tuple[list[RealNumber], list[RealNumber]]:
     """Offset a line by a distance.
 
     Parameters
@@ -122,10 +122,10 @@ def offset_line(
 
 
 def offset_polygon(
-    polygon: PolygonType,
+    polygon: PolygonLike,
     distance: _OffsetDistance,
     tol: Union[float, None] = None,
-) -> list[list[RealInput]]:
+) -> list[list[RealNumber]]:
     """Offset a polygon (closed) by a distance.
 
     Parameters
@@ -189,11 +189,11 @@ def offset_polygon(
 
 
 def offset_polyline(
-    polyline: PolylineType,
+    polyline: PolylineLike,
     distance: _OffsetDistance,
-    normal: VectorLike = (0.0, 0.0, 1.0),
+    normal: RealSequence = (0.0, 0.0, 1.0),
     tol: Union[float, None] = None,
-) -> list[list[RealInput]]:
+) -> list[list[RealNumber]]:
     """Offset a polyline by a distance.
 
     Parameters

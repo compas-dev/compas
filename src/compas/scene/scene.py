@@ -132,6 +132,8 @@ class Scene(Data):
         self.context = context if context is not None or not _detect_context else detect_current_context()
         self._items: dict[UUID, Data] = {}
         self._objects: dict[UUID, SceneObject] = _objects or {}
+        # How many spatial objects reference each item GUID, so that binding stays O(1).
+        self._object_item_references: dict[UUID, int] = {}
         self._annotations: list[SceneAnnotation] = list(_annotations or [])
         self._annotation_index: dict[UUID, SceneAnnotation] = {}
         self._nodes: dict[UUID, SceneNode] = {}
@@ -149,6 +151,7 @@ class Scene(Data):
             raise ValueError("The scene root should reference a Group.")
         for obj in self._objects.values():
             obj._scene = self
+            self._reference_item(obj)
         for entry in self._annotations:
             if entry.guid in self._objects or entry.guid in self._annotation_index:
                 raise ValueError(f"Duplicate scene element GUID: {entry.guid}.")
@@ -239,13 +242,14 @@ class Scene(Data):
             dimension style is attached to an unsupported annotation type.
 
         """
-        if item.guid not in self._referenced_item_guids():
+        entries = [entry for entry in self._annotations if entry.item_guid == item.guid]
+        spatial = item.guid in self._object_item_references
+        if not spatial and not entries:
             raise KeyError(f"Scene does not reference item {item.guid}.")
         existing = self._items.get(item.guid)
         if existing is not None and existing is not item:
             raise ValueError(f"A different data item with GUID {item.guid} is already bound.")
-        entries = [entry for entry in self._annotations if entry.item_guid == item.guid]
-        if any(obj.item_guid == item.guid for obj in self._objects.values()):
+        if spatial:
             self._validate_spatial_binding(item)
         for entry in entries:
             self._validate_annotation_binding(entry, item)
@@ -285,7 +289,7 @@ class Scene(Data):
             existing = staged.get(item.guid)
             if existing is not None and existing is not item:
                 raise ValueError(f"A different data item with GUID {item.guid} is already bound.")
-            if any(obj.item_guid == item.guid for obj in self._objects.values()):
+            if item.guid in self._object_item_references:
                 self._validate_spatial_binding(item)
             for entry in self._annotations:
                 if entry.item_guid == item.guid:
@@ -380,6 +384,7 @@ class Scene(Data):
         self.tree.add(node, parent=parent_node, index=index)
         self._nodes[sceneobject.guid] = node
         self._objects[sceneobject.guid] = sceneobject
+        self._reference_item(sceneobject)
         sceneobject._scene = self
         if sceneobject.item_guid is not None and sceneobject._item is not None:
             try:
@@ -388,6 +393,7 @@ class Scene(Data):
                 self.tree.remove(node)
                 del self._nodes[sceneobject.guid]
                 del self._objects[sceneobject.guid]
+                self._unreference_item(sceneobject)
                 sceneobject._scene = None
                 raise
         return sceneobject
@@ -585,6 +591,7 @@ class Scene(Data):
         self.tree.remove(node)
         for removed_node in removed_nodes:
             obj = self._objects.pop(removed_node.object_guid)
+            self._unreference_item(obj)
             self._nodes.pop(removed_node.object_guid)
             obj._item = self._items.get(obj.item_guid) if obj.item_guid is not None else None
             obj._scene = None
@@ -633,7 +640,9 @@ class Scene(Data):
         if existing is not None and existing is not item:
             raise ValueError("A different data item with the same GUID is already bound.")
         old_guid = sceneobject.item_guid
+        self._unreference_item(sceneobject)
         sceneobject._item_guid = item.guid
+        self._reference_item(sceneobject)
         sceneobject._item = item
         self._items[item.guid] = item
         sceneobject.invalidate()
@@ -798,8 +807,19 @@ class Scene(Data):
         return node
 
     def _referenced_item_guids(self) -> set[UUID]:
-        object_guids = {obj.item_guid for obj in self._objects.values() if obj.item_guid is not None}
-        return object_guids | {entry.item_guid for entry in self._annotations}
+        return set(self._object_item_references) | {entry.item_guid for entry in self._annotations}
+
+    def _reference_item(self, obj: SceneObject) -> None:
+        if obj.item_guid is not None:
+            self._object_item_references[obj.item_guid] = self._object_item_references.get(obj.item_guid, 0) + 1
+
+    def _unreference_item(self, obj: SceneObject) -> None:
+        if obj.item_guid is not None:
+            count = self._object_item_references[obj.item_guid] - 1
+            if count:
+                self._object_item_references[obj.item_guid] = count
+            else:
+                del self._object_item_references[obj.item_guid]
 
     def _prune_items(self) -> None:
         for guid in set(self._items) - self._referenced_item_guids():
