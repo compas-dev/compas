@@ -1,14 +1,11 @@
 import math
-from collections.abc import Iterable
 from collections.abc import Sequence
 from typing import Union
 
-from compas.linalg.matrices import multiply_matrices
+from compas import linalg
 from compas.linalg.matrices import multiply_matrix_vector
-from compas.linalg.matrices import transpose_matrix
-from compas.linalg.transformations import matrix_from_axis_and_angle
-from compas.linalg.transformations import matrix_from_change_of_basis
-from compas.linalg.transformations import matrix_from_scale_factors
+from compas.linalg.matrices4x4 import matrix_from_axis_and_angle
+from compas.linalg.matrices4x4 import matrix_from_scale_factors
 from compas.linalg.vectors import add_vectors
 from compas.linalg.vectors import add_vectors_xy
 from compas.linalg.vectors import cross_vectors
@@ -31,8 +28,15 @@ from .distance import closest_point_on_line_xy
 from .distance import closest_point_on_plane
 from .intersections import intersection_line_plane
 from .intersections import intersection_line_triangle
-
-_WORLD_XY = ([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0])
+from .transformations_deprecated import dehomogenize as dehomogenize
+from .transformations_deprecated import dehomogenize_and_unflatten_frames as dehomogenize_and_unflatten_frames
+from .transformations_deprecated import homogenize as homogenize
+from .transformations_deprecated import homogenize_and_flatten_frames as homogenize_and_flatten_frames
+from .transformations_deprecated import local_to_world_coordinates as local_to_world_coordinates
+from .transformations_deprecated import transform_frames as transform_frames
+from .transformations_deprecated import transform_points as transform_points
+from .transformations_deprecated import transform_vectors as transform_vectors
+from .transformations_deprecated import world_to_local_coordinates as world_to_local_coordinates
 
 
 # this function will not always work
@@ -89,250 +93,6 @@ def orthonormalize_axes(xaxis: RealSequence, yaxis: RealSequence) -> tuple[list[
         raise ValueError("Xaxis and yaxis cannot span a plane.")
     yaxis_orthogonal = cross_vectors(normalize_vector(zaxis), xaxis_normalized)
     return xaxis_normalized, yaxis_orthogonal
-
-
-def homogenize(xyz: RealSequences, w: float = 1.0) -> list[list[RealNumber]]:
-    """Homogenise a list of vectors.
-
-    Parameters
-    ----------
-    xyz
-        A list of points or vectors.
-    w
-        Homogenisation parameter.
-        Use `1.0` for points, and `0.0` for vectors.
-
-    Returns
-    -------
-    list[list[RealNumber]]
-        Homogenised data.
-
-    Notes
-    -----
-    Vectors described by XYZ components are homogenised by appending a homogenisation
-    parameter to the components, and by dividing each component by that parameter.
-    Homogenisatioon of vectors is often used in relation to transformations.
-
-    Examples
-    --------
-    >>> vectors = [[1.0, 0.0, 0.0]]
-    >>> homogenize(vectors)
-    [[1.0, 0.0, 0.0, 1.0]]
-
-    """
-    return [[x * w, y * w, z * w, w] if w else [x, y, z, 0.0] for x, y, z in xyz]
-
-
-def dehomogenize(xyzw: Sequence[Sequence[RealNumber]]) -> list[list[RealNumber]]:
-    """Dehomogenise a list of vectors.
-
-    Parameters
-    ----------
-    xyzw
-        A list of vectors.
-
-    Returns
-    -------
-    list[list[RealNumber]]
-        Dehomogenised vectors.
-
-    """
-    return [[x / w, y / w, z / w] if w else [x, y, z] for x, y, z, w in xyzw]
-
-
-def homogenize_and_flatten_frames(
-    frames: Sequence[Sequence[Sequence[RealNumber]]],
-) -> list[list[RealNumber]]:
-    """Homogenize a list of frames and flatten the 3D list into a 2D list.
-
-    Parameters
-    ----------
-    frames
-
-    Returns
-    -------
-    list[list[RealNumber]]
-        A list with 3 entries per frame: a homogenized point, and two homogenized vectors.
-
-    Examples
-    --------
-    >>> from compas.geometry import Frame
-    >>> frames = [Frame((1, 1, 1), (0, 1, 0), (1, 0, 0))]
-    >>> homogenize_and_flatten_frames(frames)
-    [[1.0, 1.0, 1.0, 1.0], [0.0, 1.0, 0.0, 0.0], [1.0, -0.0, 0.0, 0.0]]
-
-    """
-
-    def homogenize_frame(frame: Sequence[Sequence[RealNumber]]) -> list[list[RealNumber]]:
-        return homogenize([frame[0]], w=1.0) + homogenize([frame[1], frame[2]], w=0.0)
-
-    return [v for frame in frames for v in homogenize_frame(frame)]
-
-
-def dehomogenize_and_unflatten_frames(
-    points_and_vectors: Sequence[Sequence[RealNumber]],
-) -> list[list[list[RealNumber]]]:
-    """Dehomogenize a list of vectors and unflatten the 2D list into a 3D list.
-
-    Parameters
-    ----------
-    points_and_vectors
-        List of homogenized frames with 3 entries per frame: a homogenized point, and two homogenized vectors.
-
-    Returns
-    -------
-    list[list[list[RealNumber]]]
-        The dehmogenized frame data.
-
-    Examples
-    --------
-    >>> points_and_vectors = [(1.0, 1.0, 1.0, 1.0), (0.0, 1.0, 0.0, 0.0), (1.0, 0.0, 0.0, 0.0)]
-    >>> dehomogenize_and_unflatten_frames(points_and_vectors)
-    [[[1.0, 1.0, 1.0], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0]]]
-
-    """
-    frames = dehomogenize(points_and_vectors)
-    return [frames[i : i + 3] for i in range(0, len(frames), 3)]
-
-
-# ==============================================================================
-# transform
-# ==============================================================================
-
-
-def transform_points(points: RealSequences, T: Iterable[Iterable[RealNumber]]) -> list[list[RealNumber]]:
-    """Transform multiple points with one transformation matrix.
-
-    Parameters
-    ----------
-    points
-        A list of points to be transformed.
-    T
-        The transformation to apply.
-
-    Returns
-    -------
-    list[list[RealNumber]]
-        Transformed points.
-
-    Examples
-    --------
-    >>> points = [[1, 0, 0], [1, 2, 4], [4, 7, 1]]
-    >>> T = matrix_from_axis_and_angle([0, 2, 0], math.radians(45), point=[4, 5, 6])
-    >>> points_transformed = transform_points(points, T)
-
-    """
-    return dehomogenize(multiply_matrices(homogenize(points, w=1.0), transpose_matrix(T)))
-
-
-def transform_vectors(vectors: RealSequences, T: Iterable[Iterable[RealNumber]]) -> list[list[RealNumber]]:
-    """Transform multiple vectors with one transformation matrix.
-
-    Parameters
-    ----------
-    vectors
-        A list of vectors to be transformed.
-    T
-        The transformation to apply.
-
-    Returns
-    -------
-    list[list[RealNumber]]
-        Transformed vectors.
-
-    Examples
-    --------
-    >>> vectors = [[1, 0, 0], [1, 2, 4], [4, 7, 1]]
-    >>> T = matrix_from_axis_and_angle([0, 2, 0], math.radians(45), point=[4, 5, 6])
-    >>> vectors_transformed = transform_vectors(vectors, T)
-
-    """
-    return dehomogenize(multiply_matrices(homogenize(vectors, w=0.0), transpose_matrix(T)))
-
-
-def transform_frames(frames: Sequence[Sequence[Sequence[RealNumber]]], T: Sequence[Sequence[RealNumber]]) -> list[list[list[RealNumber]]]:
-    """Transform multiple frames with one transformation matrix.
-
-    Parameters
-    ----------
-    frames
-        A list of frames to be transformed.
-    T
-        The transformation to apply on the frames.
-
-    Returns
-    -------
-    list[list[list[RealNumber]]]
-        Transformed frames.
-
-    Examples
-    --------
-    >>> from math import radians
-    >>> from compas.geometry import Frame
-    >>> from compas.linalg import matrix_from_axis_and_angle
-    >>> frames = [Frame([1, 0, 0], [1, 2, 4], [4, 7, 1]), Frame([0, 2, 0], [5, 2, 1], [0, 2, 1])]
-    >>> T = matrix_from_axis_and_angle([0, 2, 0], radians(45), point=[4, 5, 6])
-    >>> transformed_frames = transform_frames(frames, T)
-
-    """
-    points_and_vectors = homogenize_and_flatten_frames(frames)
-    return dehomogenize_and_unflatten_frames(multiply_matrices(points_and_vectors, transpose_matrix(T)))
-
-
-def world_to_local_coordinates(frame: Sequence[Sequence[RealNumber]], xyz: Sequence[Sequence[RealNumber]]) -> list[list[RealNumber]]:
-    """Convert global coordinates to local coordinates.
-
-    Parameters
-    ----------
-    frame
-        The local coordinate system.
-    xyz
-        The global coordinates of the points to convert.
-
-    Returns
-    -------
-    list[list[RealNumber]]
-        The coordinates of the given points in the local coordinate system.
-
-    Examples
-    --------
-    >>> from compas.geometry import Point, Frame
-    >>> f = Frame([0, 1, 0], [3, 4, 1], [1, 5, 9])
-    >>> xyz = [Point(2, 3, 5)]
-    >>> print(Point(*world_to_local_coordinates(f, xyz)[0]))
-    Point(x=3.726, y=4.088, z=1.550)
-
-    """
-    T = matrix_from_change_of_basis(_WORLD_XY, frame)
-    return transform_points(xyz, T)
-
-
-def local_to_world_coordinates(frame: Sequence[Sequence[RealNumber]], xyz: Sequence[Sequence[RealNumber]]) -> list[list[RealNumber]]:
-    """Convert local coordinates to global coordinates.
-
-    Parameters
-    ----------
-    frame
-        The local coordinate system.
-    xyz
-        The global coordinates of the points to convert.
-
-    Returns
-    -------
-    list[list[RealNumber]]
-        The coordinates of the given points in the local coordinate system.
-
-    Examples
-    --------
-    >>> from compas.geometry import Point, Frame
-    >>> f = Frame([0, 1, 0], [3, 4, 1], [1, 5, 9])
-    >>> xyz = [Point(3.726, 4.088, 1.550)]
-    >>> print(Point(*local_to_world_coordinates(f, xyz)[0]))
-    Point(x=2.000, y=3.000, z=5.000)
-
-    """
-    T = matrix_from_change_of_basis(frame, _WORLD_XY)
-    return transform_points(xyz, T)
 
 
 # ==============================================================================
@@ -400,7 +160,7 @@ def scale_points(points: RealSequences, scale: RealNumber) -> list[list[RealNumb
 
     """
     T = matrix_from_scale_factors([scale, scale, scale])
-    return transform_points(points, T)
+    return _transform_point_list(points, T)
 
 
 def scale_points_xy(points: RealSequences, scale: RealNumber) -> list[list[RealNumber]]:
@@ -420,7 +180,7 @@ def scale_points_xy(points: RealSequences, scale: RealNumber) -> list[list[RealN
 
     """
     T = matrix_from_scale_factors([scale, scale, 0])
-    return transform_points(points, T)
+    return _transform_point_list(points, T)
 
 
 # ==============================================================================
@@ -469,8 +229,7 @@ def rotate_points(
         origin = [0.0, 0.0, 0.0]
 
     R = matrix_from_axis_and_angle(axis, angle, origin)
-    points = transform_points(points, R)
-    return points
+    return _transform_point_list(points, R)
 
 
 def rotate_points_xy(points: RealSequences, angle: float, origin: Union[RealSequence, None] = None) -> list[list[RealNumber]]:
@@ -1116,3 +875,8 @@ def orient_points(
     points = translate_points(points, vector)
 
     return points
+
+
+def _transform_point_list(points: RealSequences, matrix: Sequence[Sequence[RealNumber]]) -> list[list[RealNumber]]:
+    result = linalg.transform_points(points, matrix)
+    return result if isinstance(result, list) else result.tolist()

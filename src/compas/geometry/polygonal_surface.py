@@ -14,8 +14,8 @@ from compas.geometry import Line
 from compas.geometry import Point
 from compas.geometry import Polygon
 from compas.geometry import Transformation
-from compas.geometry import transform_points
 from compas.itertools import pairwise
+from compas.linalg import transform_points
 from compas.tolerance import TOL
 from compas.typing import IndexSequences
 from compas.typing import RealNumber

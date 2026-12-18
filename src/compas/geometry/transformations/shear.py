@@ -3,9 +3,9 @@ from typing import Union
 from typing_extensions import Self
 
 from compas.itertools import flatten
-from compas.linalg.transformations import decompose_matrix
-from compas.linalg.transformations import matrix_from_shear
-from compas.linalg.transformations import matrix_from_shear_entries
+from compas.linalg.matrices4x4 import decompose_matrix
+from compas.linalg.matrices4x4 import matrix_from_shear
+from compas.linalg.matrices4x4 import matrix_from_shear_entries
 from compas.tolerance import TOL
 from compas.typing import RealSequence
 from compas.typing import RealSequences

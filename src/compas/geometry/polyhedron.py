@@ -13,8 +13,8 @@ from compas.geometry import Polygon
 from compas.geometry import PolygonalSurface
 from compas.geometry import Transformation
 from compas.geometry import centroid_polyhedron
-from compas.geometry import transform_points
 from compas.geometry import volume_polyhedron
+from compas.linalg import transform_points
 from compas.tolerance import TOL
 from compas.typing import IndexSequences
 from compas.typing import RealNumber

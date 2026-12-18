@@ -28,7 +28,7 @@ from compas.geometry import centroid_points
 from compas.geometry import distance_point_point
 from compas.geometry import midpoint_line
 from compas.geometry import oriented_bounding_box
-from compas.geometry import transform_points
+from compas.linalg import transform_points
 from compas.linalg.vectors import add_vectors
 from compas.linalg.vectors import normalize_vector
 from compas.linalg.vectors import scale_vector
@@ -2628,7 +2628,7 @@ class Graph(Datastructure):
             Constructed adjacency matrix.
 
         """
-        from compas.linalg.operators import adjacency_matrix
+        from compas.linalg.matrices import adjacency_matrix
 
         node_index = self.node_index()
         adjacency = [[node_index[nbr] for nbr in self.neighbors(key)] for key in self.nodes()]
@@ -2648,7 +2648,7 @@ class Graph(Datastructure):
             Constructed connectivity matrix.
 
         """
-        from compas.linalg.operators import connectivity_matrix
+        from compas.linalg.matrices import connectivity_matrix
 
         node_index = self.node_index()
         edges = [(node_index[u], node_index[v]) for u, v in self.edges()]
@@ -2668,7 +2668,7 @@ class Graph(Datastructure):
             Constructed degree matrix.
 
         """
-        from compas.linalg.operators import degree_matrix
+        from compas.linalg.matrices import degree_matrix
 
         node_index = self.node_index()
         adjacency = [[node_index[nbr] for nbr in self.neighbors(key)] for key in self.nodes()]
@@ -2696,7 +2696,7 @@ class Graph(Datastructure):
         vectors could be used in a more natural way ``c = xyz + d``.
 
         """
-        from compas.linalg.operators import laplacian_matrix
+        from compas.linalg.matrices import laplacian_matrix
 
         node_index = self.node_index()
         edges = [(node_index[u], node_index[v]) for u, v in self.edges()]

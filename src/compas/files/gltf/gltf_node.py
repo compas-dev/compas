@@ -7,11 +7,11 @@ from typing import Union
 from typing_extensions import TypeAlias
 
 from compas.files.gltf.gltf_children import GLTFChildren
+from compas.linalg.matrices import identity_matrix
 from compas.linalg.matrices import multiply_matrices
-from compas.linalg.transformations import identity_matrix
-from compas.linalg.transformations import matrix_from_quaternion
-from compas.linalg.transformations import matrix_from_scale_factors
-from compas.linalg.transformations import matrix_from_translation
+from compas.linalg.matrices4x4 import matrix_from_quaternion
+from compas.linalg.matrices4x4 import matrix_from_scale_factors
+from compas.linalg.matrices4x4 import matrix_from_translation
 from compas.typing import RealNumber
 
 if TYPE_CHECKING:

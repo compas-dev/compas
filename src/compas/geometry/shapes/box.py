@@ -10,8 +10,8 @@ from compas.geometry import Point
 from compas.geometry import Transformation
 from compas.geometry import Vector
 from compas.geometry import centroid_points
-from compas.geometry import transform_points
 from compas.geometry._typing import QuadDiagonal
+from compas.linalg import transform_points
 from compas.typing import RealSequence
 from compas.typing import RealSequences
 

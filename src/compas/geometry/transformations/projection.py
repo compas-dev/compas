@@ -3,11 +3,11 @@ from typing import Union
 from typing_extensions import Self
 
 from compas.itertools import flatten
-from compas.linalg.transformations import decompose_matrix
-from compas.linalg.transformations import matrix_from_orthogonal_projection
-from compas.linalg.transformations import matrix_from_parallel_projection
-from compas.linalg.transformations import matrix_from_perspective_entries
-from compas.linalg.transformations import matrix_from_perspective_projection
+from compas.linalg.matrices4x4 import decompose_matrix
+from compas.linalg.matrices4x4 import matrix_from_orthogonal_projection
+from compas.linalg.matrices4x4 import matrix_from_parallel_projection
+from compas.linalg.matrices4x4 import matrix_from_perspective_entries
+from compas.linalg.matrices4x4 import matrix_from_perspective_projection
 from compas.tolerance import TOL
 from compas.typing import RealSequence
 from compas.typing import RealSequences

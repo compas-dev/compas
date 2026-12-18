@@ -6,6 +6,7 @@ from typing import overload
 from typing_extensions import Self
 
 from compas.itertools import pairwise
+from compas.linalg import transform_points
 from compas.tolerance import TOL
 from compas.typing import IndexedBufferProtocol
 from compas.typing import RealSequence
@@ -13,7 +14,6 @@ from compas.typing import RealSequences
 
 from ._core.predicates_3 import is_point_on_line
 from ._core.predicates_3 import is_point_on_polyline
-from ._core.transformations import transform_points
 from ._typing import TransformationLike
 from .geometry import Geometry
 from .line import Line

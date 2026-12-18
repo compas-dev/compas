@@ -62,7 +62,11 @@ from compas.geometry import trimesh_harmonic
 from compas.geometry import trimesh_isolines
 from compas.geometry import trimesh_lscm
 from compas.geometry import trimesh_massmatrix
-from compas.geometry import transform_points
+from compas.linalg import transform_points
+from compas.linalg.matrices import MatrixLike
+from compas.linalg.operators import MatrixResult
+from compas.linalg.solvers import solve_with_known
+from compas.linalg.transformations import identity_matrix
 from compas.geometry._core.predicates_2 import is_intersection_segment_segment_xy
 from compas.geometry._typing import CircleLike
 from compas.geometry._typing import PlaneType
@@ -74,6 +78,12 @@ from compas.datastructures.mesh.types import PointLike
 from compas.scene import SceneAttributeUpdate
 from compas.scene import SceneObject
 from compas.scene import SceneStateField
+
+
+def check_release_matrix_aliases(result: MatrixResult) -> MatrixLike:
+    assert_type(identity_matrix(dim=4), list[list[RealNumber]])
+    solve_with_known(np.eye(2), np.ones(2), np.zeros(2), [0])
+    return result
 
 
 def check_release_type_names(
@@ -244,6 +254,8 @@ assert_type(
 )
 assert_type(orthonormalize_axes(float32_array, int64_array), tuple[list[RealNumber], list[RealNumber]])
 transform_points(np.asarray([[1, 2, 3]], dtype=np.float32), np.eye(4, dtype=np.float64))
+assert_type(transform_points([[1, 2, 3]], np.eye(4)), list[list[RealNumber]])
+assert_type(transform_points([[1, 2, 3]], np.eye(4), use_numpy=True), FloatingArray)
 Point(1, 2, 3).transform(np.eye(4, dtype=np.float64))
 Transformation([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]])
 Transformation(

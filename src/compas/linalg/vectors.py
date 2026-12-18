@@ -2,6 +2,8 @@ from collections.abc import Sequence
 from math import sqrt
 from typing import overload
 
+from typing_extensions import deprecated
+
 from compas.typing import RealNumber
 from compas.typing import RealSequence
 
@@ -980,56 +982,15 @@ def vector_component_xy(u: RealSequence, v: RealSequence) -> list[RealNumber]:
     return scale_vector_xy(v, x)
 
 
-# ==============================================================================
-# linalg
-# ==============================================================================
-
-
+@deprecated("compas.linalg.homogenize_vectors is deprecated. Use compas.linalg.homogenize for the current weight convention.")
 def homogenize_vectors(vectors: Sequence[Sequence[float]], w: float = 1.0) -> list[list[float]]:
-    """Homogenise a list of vectors.
-
-    Parameters
-    ----------
-    vectors
-        A list of vectors.
-    w
-        Homogenisation parameter.
-
-    Returns
-    -------
-    list[list[float]]
-        Homogenised vectors.
-
-    Notes
-    -----
-    Vectors described by XYZ components are homogenised by appending a homogenisation
-    parameter to the components, and by dividing each component by that parameter.
-    Homogenisatioon of vectors is often used in relation to transformations.
-
-    Examples
-    --------
-    >>> vectors = [[1.0, 0.0, 0.0]]
-    >>> homogenize_vectors(vectors)
-    [[1.0, 0.0, 0.0, 1.0]]
-
-    """
+    """Append the weight and divide each component by it."""
     return [[x / w, y / w, z / w, w] for x, y, z in vectors]
 
 
+@deprecated("compas.linalg.dehomogenize_vectors is deprecated. Use compas.linalg.dehomogenize for the current weight convention.")
 def dehomogenize_vectors(vectors: Sequence[Sequence[float]]) -> list[list[float]]:
-    """Dehomogenise a list of vectors.
-
-    Parameters
-    ----------
-    vectors
-        A list of vectors.
-
-    Returns
-    -------
-    list[list[float]]
-        Dehomogenised vectors.
-
-    """
+    """Remove the weight and multiply each component by it."""
     return [[x * w, y * w, z * w] for x, y, z, w in vectors]
 
 
