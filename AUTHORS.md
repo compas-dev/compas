@@ -12,6 +12,7 @@
 
 ## Contributors
 
+- Anthony Mercer <<anthony@praviel.com>> [@anthonymerx](https://github.com/anthonymerx)
 - Andrew Liew <<a.liew@sheffield.ac.uk>> [@andrewliew](https://github.com/andrewliew)
 - Tomás Méndez Echenagucia <<mendez@arch.ethz.ch>> [@tmsmendez](https://github.com/tmsmendez)
 - Matthias Rippmann <<rippmann@arch.ethz.ch>> [@Rippmann](https://github.com/Rippmann)

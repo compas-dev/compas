@@ -1,3 +1,4 @@
+import sys
 from collections.abc import Sequence
 from itertools import chain
 from typing import Any
@@ -12,6 +13,7 @@ from compas.geometry import distance_point_line
 from compas.geometry import distance_point_plane
 from compas.geometry import distance_point_point
 from compas.geometry import normal_polygon
+from compas.geometry.bestfit import bestfit_plane
 from compas.itertools import window
 from compas.linalg.vectors import cross_vectors
 from compas.linalg.vectors import dot_vectors
@@ -99,6 +101,16 @@ def is_colinear_line_line(line1: Sequence[Sequence[float]], line2: Sequence[Sequ
     return is_colinear(a, b, c, tol) and is_colinear(a, b, d, tol)
 
 
+def _cross_rounding_error(u: VectorLike, v: VectorLike) -> float:
+    """Bound the rounding error of the cross product of two vectors that are point differences."""
+    terms = [
+        abs(u[1] * v[2]) + abs(u[2] * v[1]),
+        abs(u[2] * v[0]) + abs(u[0] * v[2]),
+        abs(u[0] * v[1]) + abs(u[1] * v[0]),
+    ]
+    return 3 * sys.float_info.epsilon * length_vector(terms)
+
+
 def is_coplanar(points: PointsLike, tol: Union[float, None] = None) -> bool:
     """Determine if the points are coplanar.
 
@@ -107,7 +119,8 @@ def is_coplanar(points: PointsLike, tol: Union[float, None] = None) -> bool:
     points
         A sequence of point locations.
     tol
-        A tolerance for planarity validation.
+        Absolute distance tolerance for planarity validation.
+        Defaults to the global absolute tolerance.
 
     Returns
     -------
@@ -122,30 +135,64 @@ def is_coplanar(points: PointsLike, tol: Union[float, None] = None) -> bool:
 
     Notes
     -----
-    Compute the normal vector (cross product) of the vectors formed by the first three points.
-    Taking the first point as base point, include one more vector at a time and check if that vector is perpendicular to the normal vector.
-    If all vectors are perpendicular, the points are coplanar.
+    Construct a stable frame from the point farthest from the first one and the
+    point farthest from that baseline. Points within the tolerance of the
+    baseline are considered collinear, and so are points whose cross products
+    with the baseline do not exceed their rounding error. Otherwise, take the
+    normal perpendicular to the baseline and center the plane between the
+    extreme projections of all points. If this plane exceeds the tolerance, fit
+    a plane to all points in the local frame and repeat the centered distance
+    check.
+    The tolerance applies to every point, including the frame's basis points.
 
     """
     if len(points) < 4:
         return True
 
-    # A Sequence may be immutable, so make a mutable copy before consuming points.
-    temp = list(points)
+    a = points[0]
+    b_index = max(range(1, len(points)), key=lambda i: distance_point_point(a, points[i]))
+    b = points[b_index]
+    baseline = subtract_vectors(b, a)
+    baseline_length = length_vector(baseline)
+    if TOL.is_zero(baseline_length, tol):
+        return True
 
-    a = temp.pop(0)
-    b = temp.pop(0)
-    c = temp.pop(0)
-    while True:
-        if not is_colinear(a, b, c, tol):
-            break
-        if not temp:
-            return True
-        a, b, c = b, c, temp.pop(0)
+    # Every point within the tolerance of the baseline means the points are collinear.
+    vectors = [subtract_vectors(point, a) for point in points]
+    normals = [cross_vectors(baseline, vector) for vector in vectors]
+    if TOL.is_zero(max(length_vector(normal) for normal in normals) / baseline_length, tol):
+        return True
 
-    n = cross_vectors(subtract_vectors(b, a), subtract_vectors(c, a))
+    # Take the normal that exceeds its rounding error by the most, so that rounding
+    # noise never decides the plane. If none does, the points are collinear.
+    margins = [length_vector(normal) - _cross_rounding_error(baseline, vector) for normal, vector in zip(normals, vectors)]
+    c = max(range(len(points)), key=lambda i: margins[i])
+    if margins[c] <= 0:
+        return True
 
-    return all(is_perpendicular_vector_vector(n, subtract_vectors(d, a), tol) for d in temp)
+    # Rounding also tilts the normal along the baseline, which would tilt the plane
+    # along the points, so remove that component unless it is within the rounding
+    # error of its own computation.
+    u = [value / baseline_length for value in baseline]
+    n = normals[c]
+    along = dot_vectors(n, u)
+    if abs(along) > 4 * sys.float_info.epsilon * length_vector(n):
+        n = [n[i] - along * u[i] for i in range(3)]
+    length = length_vector(n)
+    n = [value / length for value in n]
+    distances = [dot_vectors(n, vector) for vector in vectors]
+    if TOL.is_zero(0.5 * (max(distances) - min(distances)), tol):
+        return True
+
+    # Fit in a local frame with the longest baseline along its first axis.
+    v = cross_vectors(n, u)
+    local = [[dot_vectors(vector, u), dot_vectors(vector, v), distance] for vector, distance in zip(vectors, distances)]
+    _, normal = bestfit_plane(local)
+    world_normal = [normal[0] * u[i] + normal[1] * v[i] + normal[2] * n[i] for i in range(3)]
+    projections = [dot_vectors(point, normal) for point in local]
+
+    # A centered offset permits residuals on the basis points as well as the other samples.
+    return bool(TOL.is_zero(0.5 * (max(projections) - min(projections)) / length_vector(world_normal), tol))
 
 
 # =============================================================================
