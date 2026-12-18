@@ -121,6 +121,7 @@ from ._core.predicates_2 import (
     is_point_in_convex_polygon_xy,
     is_point_in_circle_xy,
     is_polygon_in_polygon_xy,
+    point_to_polygon_relationship_xy,
 )
 from ._core.predicates_3 import (
     is_colinear,
@@ -426,6 +427,7 @@ __all__ = [
     "is_point_in_convex_polygon_xy",
     "is_point_in_circle_xy",
     "is_polygon_in_polygon_xy",
+    "point_to_polygon_relationship_xy",
     "is_colinear",
     "is_colinear_line_line",
     "is_coplanar",

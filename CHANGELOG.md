@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 * Added `Brep.from_polygon`, which constructs a planar face with holes, and `Brep.distance_to_brep`, with the `from_polygon` and `brep_distance` extension points.
+* Added `point_to_polygon_relationship_xy` for tolerance-aware classification of points inside, on the boundary of, or outside a polygon in XY.
 
 ### Changed
 
