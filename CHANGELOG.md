@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Changed the documentation copyright notice to COMPAS Association only, matching `LICENSE`.
 * Changed `compas.__copyright__` to COMPAS Association 2017-2026 and updated the end year in `LICENSE`.
 * Updated the year range in the citation on the Citing page to 2017-2026.
+* Fixed `Box.from_bounding_box` for flat bounding boxes, which raised a `ValueError`, for example in `Mesh.aabb` of a planar mesh parallel to the YZ or ZX plane.
 * Changed the minimum Python version to 3.9.7. `import compas.geometry` failed on Python 3.9.0 to 3.9.6, whose `typing.ForwardRef` does not accept `module`. Rhino 8 and Grasshopper embed a later 3.9.
 * Consolidated general matrix operations in `compas.linalg.matrices` and homogeneous matrix construction and extraction in `compas.linalg.matrices4x4`. Renamed `translation_from_matrix` to `translation_from_matrix4x4`.
 * Unified batch transformation, coordinate conversion, and homogenization functions in `compas.linalg`. Batch operations dispatch automatically and return arrays for NumPy inputs or lists for Python sequences. Homogenization multiplies by nonzero weight on encoding and divides by it on decoding.
