@@ -21,10 +21,10 @@ from compas.geometry import normal_triangle
 from compas.itertools import pairwise
 from compas.linalg import transform_points
 from compas.tolerance import TOL
-from compas.typing import PointLike
-from compas.typing import PointsLike
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
-from ._typing import TransformationType
+from ._typing import TransformationLike
 from .triangulation import Triangulator
 from .triangulation import _validate_triangulation
 from .triangulation import triangulate_polygon
@@ -93,7 +93,7 @@ class Polygon(Geometry):
     # Dunder methods
     # ==========================================================================
 
-    def __init__(self, points: PointsLike, name: Union[str, None] = None) -> None:
+    def __init__(self, points: RealSequences, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._points: list[Point] = []
         self._lines: Union[list[Line], None] = None
@@ -117,7 +117,7 @@ class Polygon(Geometry):
     def __getitem__(self, key: Union[int, slice]) -> Union[Point, list[Point]]:
         return self.points[key]
 
-    def __setitem__(self, key: int, value: PointLike) -> None:
+    def __setitem__(self, key: int, value: RealSequence) -> None:
         self.points[key] = Point(value[0], value[1], value[2])
         self._lines = None
 
@@ -146,7 +146,7 @@ class Polygon(Geometry):
         return self._points
 
     @points.setter
-    def points(self, points: PointsLike) -> None:
+    def points(self, points: RealSequences) -> None:
         previous = Point(points[0][0], points[0][1], points[0][2])
         self._points = [previous]
         for index, xyz in enumerate(points):
@@ -235,7 +235,7 @@ class Polygon(Geometry):
     # ==========================================================================
 
     @classmethod
-    def from_rectangle(cls, point: PointLike, width: float, height: float) -> Self:
+    def from_rectangle(cls, point: RealSequence, width: float, height: float) -> Self:
         """Construct a rectangle.
 
         Parameters
@@ -388,7 +388,7 @@ class Polygon(Geometry):
     # Transformations
     # =============================================================================
 
-    def transform(self, transformation: TransformationType) -> None:
+    def transform(self, transformation: TransformationLike) -> None:
         """Transform this polygon.
 
         Parameters

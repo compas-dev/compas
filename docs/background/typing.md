@@ -8,22 +8,33 @@ conversion.
 
 The public aliases in `compas.typing` cover the numeric families used by COMPAS APIs:
 
-- `RealInput` accepts the built-in `int` and `float` families and NumPy integer
+- `RealNumber` accepts the built-in `int` and `float` families and NumPy integer
   and floating scalar families.
-- `IntegralInput` accepts the built-in `int` family and the NumPy integer scalar
+- `IntegralNumber` accepts the built-in `int` family and the NumPy integer scalar
   family.
-- `NumericArray`, `FloatingArray`, and `IntegerArray` describe NumPy arrays by
+- `RealArray`, `FloatingArray`, and `IntegerArray` describe NumPy arrays by
   scalar family. `Float64Array` and `Int32Array` describe the two cases where an
   exact dtype is part of the contract.
-- `FloatSequenceLike` describes a neutral indexed numeric sequence, such as a
-  quaternion. `PointLike` and `VectorLike` accept the same structure but state
-  whether an argument is positional or directional.
-- `PointsLike`, `IndicesLike`, `PointGroupsLike`, and `IndexGroupsLike` combine
-  structural Python inputs with the corresponding NumPy array families.
+- `RealSequence` describes a sliceable sequence of real numbers.
+  `RealSequences` describes an indexed collection of those sequences, and
+  `RealSequenceGroups` describes an indexed collection of those collections.
+- `IndexSequence` describes an indexed collection of values accepted by
+  `operator.index()`. `IndexSequences` describes an indexed collection of
+  those sequences.
+
+The sequence aliases also accept NumPy arrays of the corresponding scalar
+family. The operation specifies any required shape or sequence length.
+
+## Structured geometry data
+
 - `VerticesFaces` is the single neutral structural `(vertices, faces)` tuple.
   It can describe an input or result without requiring a `Mesh`,
   `PolygonalSurface`, or `Tessellation` object. Whether faces must be triangles
-  is an operation contract, not part of the alias name.
+  is specified by the operation.
+- Aliases such as `LineLike` and `TransformationLike` also accept concrete
+  geometry objects. They are defined in `compas.geometry._typing`.
+- `CircleData` describes a `(plane, radius)` pair. `CircleLike` accepts the
+  pair or a `Circle` object.
 
 These aliases intentionally support duck typing. APIs should operate on the
 capabilities they need instead of requiring a particular concrete container or
@@ -35,18 +46,16 @@ built-in integer family. NumPy's `bool_` is not a NumPy integer and is excluded.
 An API that cannot meaningfully accept boolean values should reject them at its
 own runtime boundary; the shared aliases do not add a blanket runtime check.
 
-Every member of `RealInput` supports `float(value)`. A coordinate element can
+Every member of `RealNumber` supports `float(value)`. A coordinate element can
 therefore be handed directly to an existing scalar setter that already
 normalizes with `float(...)`, such as `point.x = point_like[0]`. This does not
 authorize additional conversions in numerical functions: values continue to
 participate in direct arithmetic where that is the established behavior.
 
-`CoordinateProtocol` includes length, iteration, integer indexing, and slicing.
-A slice returns a neutral `Sequence`, because a two-component slice is not
-necessarily a point or vector. `Point` and `Vector` explicitly implement this
-protocol. `CoordinateProtocol` and `PointsProtocol` are runtime-checkable only
-for existing structural equality behavior; the `Like` aliases are static
-unions and must not be used as runtime validation gates.
+`IndexedBufferProtocol[T]` describes length, iteration, and integer indexing.
+`SliceableBufferProtocol[T]` adds slicing, which returns a `Sequence[T]`.
+`Point` and `Vector` implement the sliceable protocol. Existing structural
+equality checks use the unsubscripted protocols at runtime.
 
 ## Static types and runtime invariants
 
@@ -62,9 +71,8 @@ For example, `Tessellation` accepts Python structural buffers and NumPy numeric
 arrays while its `vertices`, `triangles`, and `to_vertices_and_triangles()`
 annotations preserve the concrete input buffer types. Optional aligned buffers
 accept the same broad families without adding generic parameters. Nested
-structural buffers are described by `IndicesProtocol`, `IndexGroupsProtocol`, and
-`PointGroupsProtocol`, so compatible native wrappers do not have to inherit
-from `Sequence`. Validation
+structural buffers use `IndexedBufferProtocol` with the corresponding element
+type, so compatible native wrappers can satisfy the contract structurally. Validation
 uses the operations required by the invariants (`index` for triangle indices
 and finiteness testing for coordinates); it does not copy, coerce, mutate, or
 take ownership of supplied buffers.
@@ -74,10 +82,10 @@ copying it. Python mutable lists are invariant, so a pre-bound
 `list[list[int]]` or `list[list[numpy.float64]]` cannot be widened to the
 matrix's writable element type soundly: a later floating-point assignment
 would violate the caller's narrower annotation. Context-typed numeric literals
-and core matrix results remain accepted. APIs using the neutral
-`TransformationType` boundary also accept NumPy matrix arrays. Callers that
-want retained mutable nested lists should annotate their elements with
-`RealInput` or `float` at the ownership boundary.
+and core matrix results remain accepted. APIs using `TransformationLike` also
+accept NumPy matrix arrays. Callers that want retained mutable nested lists
+should annotate their elements with `RealNumber` or `float` at the ownership
+boundary.
 
 Copying constructors use the structural aliases when their existing ownership
 path already consumes those values. `Plane`, `Line`, `Frame`, `Polyline`,
@@ -85,10 +93,6 @@ path already consumes those values. `Plane`, `Line`, `Frame`, `Polyline`,
 `PolygonalSurface` and `Polyhedron` additionally accept NumPy integral face
 indices, normalize copied indices to Python `int`, and reject Python and NumPy
 booleans as indices. No separate eager validation pass is implied.
-
-The former private `compas._typing` module and its overlapping coordinate and
-mesh aliases were removed. Integrations should import the shared vocabulary
-from `compas.typing`.
 
 ## Static fixture convention
 
@@ -98,7 +102,7 @@ diagnostics. Every diagnostic in the negative fixture is declared on the same
 line with an exact rule marker:
 
 ```python
-value: IntegralInput = 1.5  # expected-error: reportAssignmentType
+value: IntegralNumber = 1.5  # expected-error: reportAssignmentType
 ```
 
 The pytest harness compares the diagnostic file, line, and rule with these

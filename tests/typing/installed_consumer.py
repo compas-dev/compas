@@ -7,6 +7,7 @@ from typing_extensions import assert_type
 import numpy as np
 
 from compas.datastructures import Mesh
+from compas.datastructures.mesh.types import PointLike
 from compas.geometry import Arc
 from compas.geometry import Bezier
 from compas.geometry import Box
@@ -34,8 +35,10 @@ from compas.geometry import triangulate_polygon_minimum_area
 from compas.geometry import triangulate_polygon_projected
 from compas.geometry import triangulate_quadrilateral
 from compas.geometry import trimesh_gaussian_curvature
-from compas.typing import PointLike
-from compas.typing import RealInput
+from compas.geometry._typing import PlaneType
+from compas.typing import PointsLike
+from compas.typing import RealSequence
+from compas.typing import RealNumber
 from compas.typing import VerticesFaces
 from compas.scene import SceneAttributeUpdate
 from compas.scene import SceneObject
@@ -45,7 +48,7 @@ from compas.scene import SceneStateField
 vertices = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]
 triangles = [[0, 1, 2]]
 tessellation = Tessellation(vertices, triangles)
-numpy_point: PointLike = np.asarray([0.0, 0.0, 0.0], dtype=np.float32)
+numpy_point: RealSequence = np.asarray([0.0, 0.0, 0.0], dtype=np.float32)
 numpy_mesh: VerticesFaces = (
     np.asarray(vertices, dtype=np.float32),
     np.asarray(triangles, dtype=np.int32),
@@ -86,6 +89,12 @@ def check_curve_polyline(curve: Union[Arc, Bezier, Circle, Ellipse, Hyperbola, L
     assert_type(curve.to_polyline(n=8, domain=(0.75, 0.25)), Polyline)
 
 
+def check_release_typing_imports(point: PointLike, points: PointsLike, plane: PlaneType) -> None:
+    assert_type(Point(point[0], point[1], point[2]), Point)
+    assert_type(Polygon(points), Polygon)
+    Point(0, 0, 0).on_plane(plane)
+
+
 assert_type(Point(0.0, 0.0, 0.0).x, float)
 assert_type(tessellation.number_of_triangles, int)
 assert_type(tessellation.to_vertices_and_triangles(), tuple[list[list[float]], list[list[int]]])
@@ -112,6 +121,6 @@ assert_type(triangulate_polygon_projected(vertices, max_deviation=0.01), list[li
 assert_type(triangulate_quadrilateral([*vertices, [1.0, 1.0, 0.0]]), list[list[int]])
 assert_type(trimesh_gaussian_curvature((vertices, triangles)), list[float])
 assert_type(trimesh_gaussian_curvature(numpy_mesh), list[float])
-assert_type(closest_point_on_polyline_xy(numpy_point, vertices[:2]), list[RealInput])
-assert_type(closest_point_on_polygon_xy(numpy_point, vertices), list[RealInput])
-assert_type(orthonormalize_axes([1.0, 0.0, 0.0], [0.0, 1.0, 0.0]), tuple[list[RealInput], list[RealInput]])
+assert_type(closest_point_on_polyline_xy(numpy_point, vertices[:2]), list[RealNumber])
+assert_type(closest_point_on_polygon_xy(numpy_point, vertices), list[RealNumber])
+assert_type(orthonormalize_axes([1.0, 0.0, 0.0], [0.0, 1.0, 0.0]), tuple[list[RealNumber], list[RealNumber]])

@@ -37,7 +37,7 @@ from compas.tolerance import TOL
 from compas.topology import astar_shortest_path
 from compas.topology import breadth_first_traverse
 from compas.topology import connected_components
-from compas.typing import PointLike
+from compas.typing import RealSequence
 
 from .duality import graph_find_cycles
 from .operations.join import graph_join_edges
@@ -341,7 +341,7 @@ class Graph(Datastructure):
         return graph
 
     @classmethod
-    def from_pointcloud(cls, cloud: Iterable[PointLike], degree: int = 3) -> Self:
+    def from_pointcloud(cls, cloud: Iterable[RealSequence], degree: int = 3) -> Self:
         """Construct a graph from random connections between the points of a pointcloud.
 
         Parameters

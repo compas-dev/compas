@@ -10,7 +10,7 @@ from typing import Union
 from typing_extensions import TypeAlias
 
 from compas.tolerance import TOL
-from compas.typing import PointsLike
+from compas.typing import RealSequences
 
 from ._typing import QuadDiagonal
 
@@ -23,7 +23,7 @@ __all__ = [
     "triangulate_quadrilateral",
 ]
 
-Triangulator: TypeAlias = Callable[[PointsLike], Iterable[Iterable[SupportsIndex]]]
+Triangulator: TypeAlias = Callable[[RealSequences], Iterable[Iterable[SupportsIndex]]]
 
 
 def _validate_quad_diagonal(diagonal: QuadDiagonal) -> None:
@@ -33,7 +33,7 @@ def _validate_quad_diagonal(diagonal: QuadDiagonal) -> None:
 
 def _validate_triangulation(
     triangles: Iterable[Iterable[SupportsIndex]],
-    vertices: PointsLike,
+    vertices: RealSequences,
 ) -> list[list[int]]:
     """Validate and normalize a complete local triangulation."""
     vertex_count = len(vertices)
@@ -90,13 +90,13 @@ def _positive_finite(value: float, name: str) -> float:
     return value
 
 
-def _validate_finite_polygon(vertices: PointsLike) -> None:
+def _validate_finite_polygon(vertices: RealSequences) -> None:
     for vertex in vertices:
         if len(vertex) != 3 or any(not isfinite(vertex[axis]) for axis in range(3)):
             raise ValueError("Polygon vertices should have exactly three finite coordinates.")
 
 
-def _validate_polygon_boundary(vertices: PointsLike) -> None:
+def _validate_polygon_boundary(vertices: RealSequences) -> None:
     from compas.geometry import distance_point_point
     from compas.geometry import intersection_segment_segment
     from compas.geometry import is_point_on_segment
@@ -126,7 +126,7 @@ def _validate_polygon_boundary(vertices: PointsLike) -> None:
                 raise ValueError("A polygon boundary should not self-intersect.")
 
 
-def _minimum_area_triangulation(vertices: PointsLike) -> list[list[int]]:
+def _minimum_area_triangulation(vertices: RealSequences) -> list[list[int]]:
     from compas.geometry import area_triangle
 
     _validate_polygon_boundary(vertices)
@@ -176,7 +176,7 @@ def _minimum_area_triangulation(vertices: PointsLike) -> list[list[int]]:
     return triangles
 
 
-def _projected_ear_clipping(vertices: PointsLike, max_deviation: float) -> list[list[int]]:
+def _projected_ear_clipping(vertices: RealSequences, max_deviation: float) -> list[list[int]]:
     from compas.geometry import Frame
     from compas.geometry import Plane
     from compas.geometry import Polygon
@@ -200,7 +200,7 @@ def _projected_ear_clipping(vertices: PointsLike, max_deviation: float) -> list[
 
 
 def triangulate_quadrilateral(
-    vertices: PointsLike,
+    vertices: RealSequences,
     *,
     diagonal: QuadDiagonal = "shortest",
 ) -> list[list[int]]:
@@ -277,7 +277,7 @@ def triangulate_quadrilateral(
     return triangles
 
 
-def triangulate_polygon_earclip(vertices: PointsLike) -> list[list[int]]:
+def triangulate_polygon_earclip(vertices: RealSequences) -> list[list[int]]:
     """Triangulate an ordered planar polygon by ear clipping.
 
     Parameters
@@ -305,7 +305,7 @@ def triangulate_polygon_earclip(vertices: PointsLike) -> list[list[int]]:
     return earclip_polygon(Polygon(source))
 
 
-def triangulate_polygon_projected(vertices: PointsLike, *, max_deviation: float) -> list[list[int]]:
+def triangulate_polygon_projected(vertices: RealSequences, *, max_deviation: float) -> list[list[int]]:
     """Triangulate a near-planar polygon through its best-fit plane.
 
     Parameters
@@ -329,7 +329,7 @@ def triangulate_polygon_projected(vertices: PointsLike, *, max_deviation: float)
     return _projected_ear_clipping(source, checked_deviation)
 
 
-def triangulate_polygon_minimum_area(vertices: PointsLike) -> list[list[int]]:
+def triangulate_polygon_minimum_area(vertices: RealSequences) -> list[list[int]]:
     """Triangulate an ordered 3D polygon with minimum total triangle area.
 
     Parameters
@@ -361,7 +361,7 @@ def triangulate_polygon_minimum_area(vertices: PointsLike) -> list[list[int]]:
     return _minimum_area_triangulation(source)
 
 
-def triangulate_polygon(vertices: PointsLike, *, quad_diagonal: QuadDiagonal = "shortest") -> list[list[int]]:
+def triangulate_polygon(vertices: RealSequences, *, quad_diagonal: QuadDiagonal = "shortest") -> list[list[int]]:
     """Triangulate one polygon represented by ordered vertex coordinates.
 
     Parameters

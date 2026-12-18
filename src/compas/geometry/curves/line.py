@@ -12,11 +12,10 @@ from compas.geometry import Line
 from compas.geometry import Point
 from compas.geometry import Vector
 from compas.itertools import linspace
-from compas.typing import PointLike
-from compas.typing import RealInput
-from compas.typing import VectorLike
+from compas.typing import RealNumber
+from compas.typing import RealSequence
 
-from .._typing import TransformationType
+from .._typing import TransformationLike
 from .curve import Curve
 
 if TYPE_CHECKING:
@@ -63,7 +62,7 @@ class LineCurve(Curve):
     def __from_data__(cls, data: dict[str, Any]) -> Self:
         return cls(data["start"], data["end"])
 
-    def __init__(self, start: PointLike, end: PointLike, name: Union[str, None] = None) -> None:
+    def __init__(self, start: RealSequence, end: RealSequence, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._line = Line(start, end)
 
@@ -96,7 +95,7 @@ class LineCurve(Curve):
         return self._line.start
 
     @start.setter
-    def start(self, point: PointLike) -> None:
+    def start(self, point: RealSequence) -> None:
         self._line.start = point
 
     @property
@@ -105,7 +104,7 @@ class LineCurve(Curve):
         return self._line.end
 
     @end.setter
-    def end(self, point: PointLike) -> None:
+    def end(self, point: RealSequence) -> None:
         self._line.end = point
 
     @property
@@ -146,7 +145,7 @@ class LineCurve(Curve):
         return cls(line.start, line.end)
 
     @classmethod
-    def from_point_and_vector(cls, point: PointLike, vector: VectorLike) -> Self:
+    def from_point_and_vector(cls, point: RealSequence, vector: RealSequence) -> Self:
         """Construct a linear curve from a point and vector.
 
         Parameters
@@ -165,7 +164,7 @@ class LineCurve(Curve):
         return cls.from_line(Line.from_point_and_vector(point, vector))
 
     @classmethod
-    def from_point_direction_length(cls, point: PointLike, direction: VectorLike, length: float) -> Self:
+    def from_point_direction_length(cls, point: RealSequence, direction: RealSequence, length: float) -> Self:
         """Construct a linear curve from a point, direction, and length.
 
         Parameters
@@ -209,7 +208,7 @@ class LineCurve(Curve):
         """
         return self._to_polyline(n, domain)
 
-    def point_at(self, t: RealInput, world: bool = True) -> Point:
+    def point_at(self, t: RealNumber, world: bool = True) -> Point:
         """Compute the point at a normalized parameter.
 
         Parameters
@@ -254,12 +253,12 @@ class LineCurve(Curve):
         self._line.flip()
 
     @overload
-    def closest_point(self, point: PointLike, return_parameter: Literal[False] = False) -> Point: ...
+    def closest_point(self, point: RealSequence, return_parameter: Literal[False] = False) -> Point: ...
 
     @overload
-    def closest_point(self, point: PointLike, return_parameter: Literal[True]) -> tuple[Point, float]: ...
+    def closest_point(self, point: RealSequence, return_parameter: Literal[True]) -> tuple[Point, float]: ...
 
-    def closest_point(self, point: PointLike, return_parameter: bool = False) -> Union[Point, tuple[Point, float]]:
+    def closest_point(self, point: RealSequence, return_parameter: bool = False) -> Union[Point, tuple[Point, float]]:
         """Compute the closest point on the finite curve.
 
         Parameters
@@ -319,7 +318,7 @@ class LineCurve(Curve):
             return parameters, [self.point_at(parameter) for parameter in parameters]
         return parameters
 
-    def transform(self, transformation: TransformationType) -> None:
+    def transform(self, transformation: TransformationLike) -> None:
         """Transform the curve endpoints.
 
         Parameters
@@ -331,6 +330,6 @@ class LineCurve(Curve):
         self._line.transform(transformation)
 
     @staticmethod
-    def _validate_parameter(t: RealInput) -> None:
+    def _validate_parameter(t: RealNumber) -> None:
         if t < 0.0 or t > 1.0:
             raise ValueError("The parameter should be in the domain [0, 1].")

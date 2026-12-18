@@ -17,9 +17,9 @@ from compas.itertools import linspace
 from compas.plugins import PluginNotInstalledError
 from compas.plugins import pluggable
 from compas.typing import FilePath
-from compas.typing import PointLike
+from compas.typing import RealSequence
 
-from .._typing import TransformationType
+from .._typing import TransformationLike
 
 if TYPE_CHECKING:
     from compas.geometry import Point
@@ -376,7 +376,7 @@ class Curve(Geometry):
     # Transformations
     # ==============================================================================
 
-    def transform(self, transformation: TransformationType) -> None:
+    def transform(self, transformation: TransformationLike) -> None:
         """Transform the local coordinate system of the curve.
 
         Parameters
@@ -582,12 +582,12 @@ class Curve(Geometry):
         return copy
 
     @overload
-    def closest_point(self, point: PointLike, return_parameter: Literal[False] = False) -> "Point": ...
+    def closest_point(self, point: RealSequence, return_parameter: Literal[False] = False) -> "Point": ...
 
     @overload
-    def closest_point(self, point: PointLike, return_parameter: Literal[True]) -> tuple["Point", float]: ...
+    def closest_point(self, point: RealSequence, return_parameter: Literal[True]) -> tuple["Point", float]: ...
 
-    def closest_point(self, point: PointLike, return_parameter: bool = False) -> "Union[Point, tuple[Point, float]]":
+    def closest_point(self, point: RealSequence, return_parameter: bool = False) -> "Union[Point, tuple[Point, float]]":
         """Compute the closest point on the curve to a given point.
 
         Parameters

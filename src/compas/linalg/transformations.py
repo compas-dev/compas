@@ -9,10 +9,10 @@ from typing import overload
 import numpy as np
 from typing_extensions import TypeAlias
 
-from compas.typing import FloatSequenceLike
-from compas.typing import PointsLike
-from compas.typing import PointsProtocol
-from compas.typing import RealInput
+from compas.typing import IndexedBufferProtocol
+from compas.typing import RealNumber
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 from . import matrices
 from . import matrices4x4
@@ -23,7 +23,7 @@ from .vectors import dot_vectors
 
 if TYPE_CHECKING:
     from compas.typing import FloatingArray
-    from compas.typing import NumericArray
+    from compas.typing import RealArray
 
     from .matrices import identity_matrix
     from .matrices4x4 import axis_and_angle_from_matrix
@@ -86,8 +86,8 @@ __all__ = [
     "translation_from_matrix",
 ]
 
-_MatrixRows: TypeAlias = Union[Iterable[Iterable[RealInput]], "NumericArray"]
-_CoordinateRows: TypeAlias = Union[PointsProtocol, Sequence[FloatSequenceLike]]
+_MatrixRows: TypeAlias = Union[Iterable[Iterable[RealNumber]], "RealArray"]
+_CoordinateRows: TypeAlias = Union[IndexedBufferProtocol[RealSequence], Sequence[RealSequence]]
 
 # Include the cost of converting Python inputs and results at the crossover.
 _ARRAY_TRANSFORM_MIN = 256
@@ -95,7 +95,7 @@ _ARRAY_FRAME_MIN = 64
 _ARRAY_WORLD_TO_LOCAL_MIN = 8
 
 
-def _batch_array(data: object, minimum: int, *, frames: bool = False) -> "Union[NumericArray, None]":
+def _batch_array(data: object, minimum: int, *, frames: bool = False) -> "Union[RealArray, None]":
     if isinstance(data, np.ndarray):
         return data
     if not isinstance(data, (list, tuple)) or len(data) < minimum:
@@ -109,10 +109,10 @@ def _batch_array(data: object, minimum: int, *, frames: bool = False) -> "Union[
         return None
     if array.dtype.kind not in "iuf" or array.shape[1:] != ((3, 3) if frames else (3,)):
         return None
-    return cast("NumericArray", array)
+    return cast("RealArray", array)
 
 
-def _numeric_rows(data: "NumericArray", shape: tuple[int, ...]) -> "FloatingArray":
+def _numeric_rows(data: "RealArray", shape: tuple[int, ...]) -> "FloatingArray":
     if data.shape == (0,):
         return np.empty((0, *shape))
     if data.shape[1:] != shape:
@@ -128,22 +128,22 @@ def _dehomogenize_array(xyzw: "FloatingArray") -> "FloatingArray":
 
 
 @overload
-def homogenize(xyz: "NumericArray", w: float = 1.0, *, use_numpy: bool = False) -> "FloatingArray": ...
+def homogenize(xyz: "RealArray", w: float = 1.0, *, use_numpy: bool = False) -> "FloatingArray": ...
 
 
 @overload
-def homogenize(xyz: PointsLike, w: float = 1.0, *, use_numpy: Literal[True]) -> "FloatingArray": ...
+def homogenize(xyz: RealSequences, w: float = 1.0, *, use_numpy: Literal[True]) -> "FloatingArray": ...
 
 
 @overload
-def homogenize(xyz: _CoordinateRows, w: float = 1.0, *, use_numpy: Literal[False] = False) -> list[list[RealInput]]: ...
+def homogenize(xyz: _CoordinateRows, w: float = 1.0, *, use_numpy: Literal[False] = False) -> list[list[RealNumber]]: ...
 
 
 @overload
-def homogenize(xyz: PointsLike, w: float = 1.0, *, use_numpy: bool) -> "Union[FloatingArray, list[list[RealInput]]]": ...
+def homogenize(xyz: RealSequences, w: float = 1.0, *, use_numpy: bool) -> "Union[FloatingArray, list[list[RealNumber]]]": ...
 
 
-def homogenize(xyz: PointsLike, w: float = 1.0, *, use_numpy: bool = False) -> "Union[FloatingArray, list[list[RealInput]]]":
+def homogenize(xyz: RealSequences, w: float = 1.0, *, use_numpy: bool = False) -> "Union[FloatingArray, list[list[RealNumber]]]":
     """Encode XYZ coordinates as homogeneous rows.
 
     Parameters
@@ -183,22 +183,22 @@ def homogenize(xyz: PointsLike, w: float = 1.0, *, use_numpy: bool = False) -> "
 
 
 @overload
-def dehomogenize(xyzw: "NumericArray", *, use_numpy: bool = False) -> "FloatingArray": ...
+def dehomogenize(xyzw: "RealArray", *, use_numpy: bool = False) -> "FloatingArray": ...
 
 
 @overload
-def dehomogenize(xyzw: PointsLike, *, use_numpy: Literal[True]) -> "FloatingArray": ...
+def dehomogenize(xyzw: RealSequences, *, use_numpy: Literal[True]) -> "FloatingArray": ...
 
 
 @overload
-def dehomogenize(xyzw: _CoordinateRows, *, use_numpy: Literal[False] = False) -> list[list[RealInput]]: ...
+def dehomogenize(xyzw: _CoordinateRows, *, use_numpy: Literal[False] = False) -> list[list[RealNumber]]: ...
 
 
 @overload
-def dehomogenize(xyzw: PointsLike, *, use_numpy: bool) -> "Union[FloatingArray, list[list[RealInput]]]": ...
+def dehomogenize(xyzw: RealSequences, *, use_numpy: bool) -> "Union[FloatingArray, list[list[RealNumber]]]": ...
 
 
-def dehomogenize(xyzw: PointsLike, *, use_numpy: bool = False) -> "Union[FloatingArray, list[list[RealInput]]]":
+def dehomogenize(xyzw: RealSequences, *, use_numpy: bool = False) -> "Union[FloatingArray, list[list[RealNumber]]]":
     """Decode homogeneous rows to XYZ coordinates.
 
     Parameters
@@ -229,7 +229,7 @@ def dehomogenize(xyzw: PointsLike, *, use_numpy: bool = False) -> "Union[Floatin
     return [[x / w, y / w, z / w] if w else [x, y, z] for x, y, z, w in xyzw]
 
 
-def _matrix_rows(T: _MatrixRows) -> list[tuple[RealInput, ...]]:
+def _matrix_rows(T: _MatrixRows) -> list[tuple[RealNumber, ...]]:
     rows = [tuple(row) for row in T]
     if len(rows) != 4 or any(len(row) != 4 for row in rows):
         raise ValueError("Expected a 4x4 transformation matrix.")
@@ -243,7 +243,7 @@ def _matrix_array(T: _MatrixRows) -> "FloatingArray":
     return np.asarray(matrix, dtype=np.result_type(matrix.dtype, np.float64))
 
 
-def _apply_matrix(xyz: Iterable[FloatSequenceLike], T: Sequence[Sequence[RealInput]], w: float) -> list[list[RealInput]]:
+def _apply_matrix(xyz: Iterable[RealSequence], T: Sequence[Sequence[RealNumber]], w: float) -> list[list[RealNumber]]:
     a, b, c, d = T
     affine = tuple(d) == (0, 0, 0, 1)
     result = []
@@ -269,7 +269,7 @@ def _apply_matrix_array(xyz: "FloatingArray", T: "FloatingArray", weights: "Unio
     return _dehomogenize_array(xyzw @ T.T)
 
 
-def _transform_rows(xyz: PointsLike, T: _MatrixRows, w: float, use_numpy: bool) -> "Union[FloatingArray, list[list[RealInput]]]":
+def _transform_rows(xyz: RealSequences, T: _MatrixRows, w: float, use_numpy: bool) -> "Union[FloatingArray, list[list[RealNumber]]]":
     if use_numpy:
         xyz = np.asarray(xyz)
     data = _batch_array(xyz, _ARRAY_TRANSFORM_MIN)
@@ -281,22 +281,22 @@ def _transform_rows(xyz: PointsLike, T: _MatrixRows, w: float, use_numpy: bool) 
 
 
 @overload
-def transform_points(points: "NumericArray", T: _MatrixRows, *, use_numpy: bool = False) -> "FloatingArray": ...
+def transform_points(points: "RealArray", T: _MatrixRows, *, use_numpy: bool = False) -> "FloatingArray": ...
 
 
 @overload
-def transform_points(points: PointsLike, T: _MatrixRows, *, use_numpy: Literal[True]) -> "FloatingArray": ...
+def transform_points(points: RealSequences, T: _MatrixRows, *, use_numpy: Literal[True]) -> "FloatingArray": ...
 
 
 @overload
-def transform_points(points: _CoordinateRows, T: _MatrixRows, *, use_numpy: Literal[False] = False) -> list[list[RealInput]]: ...
+def transform_points(points: _CoordinateRows, T: _MatrixRows, *, use_numpy: Literal[False] = False) -> list[list[RealNumber]]: ...
 
 
 @overload
-def transform_points(points: PointsLike, T: _MatrixRows, *, use_numpy: bool) -> "Union[FloatingArray, list[list[RealInput]]]": ...
+def transform_points(points: RealSequences, T: _MatrixRows, *, use_numpy: bool) -> "Union[FloatingArray, list[list[RealNumber]]]": ...
 
 
-def transform_points(points: PointsLike, T: _MatrixRows, *, use_numpy: bool = False) -> "Union[FloatingArray, list[list[RealInput]]]":
+def transform_points(points: RealSequences, T: _MatrixRows, *, use_numpy: bool = False) -> "Union[FloatingArray, list[list[RealNumber]]]":
     """Transform a batch of points with a 4x4 matrix.
 
     Parameters
@@ -321,22 +321,22 @@ def transform_points(points: PointsLike, T: _MatrixRows, *, use_numpy: bool = Fa
 
 
 @overload
-def transform_vectors(vectors: "NumericArray", T: _MatrixRows, *, use_numpy: bool = False) -> "FloatingArray": ...
+def transform_vectors(vectors: "RealArray", T: _MatrixRows, *, use_numpy: bool = False) -> "FloatingArray": ...
 
 
 @overload
-def transform_vectors(vectors: PointsLike, T: _MatrixRows, *, use_numpy: Literal[True]) -> "FloatingArray": ...
+def transform_vectors(vectors: RealSequences, T: _MatrixRows, *, use_numpy: Literal[True]) -> "FloatingArray": ...
 
 
 @overload
-def transform_vectors(vectors: _CoordinateRows, T: _MatrixRows, *, use_numpy: Literal[False] = False) -> list[list[RealInput]]: ...
+def transform_vectors(vectors: _CoordinateRows, T: _MatrixRows, *, use_numpy: Literal[False] = False) -> list[list[RealNumber]]: ...
 
 
 @overload
-def transform_vectors(vectors: PointsLike, T: _MatrixRows, *, use_numpy: bool) -> "Union[FloatingArray, list[list[RealInput]]]": ...
+def transform_vectors(vectors: RealSequences, T: _MatrixRows, *, use_numpy: bool) -> "Union[FloatingArray, list[list[RealNumber]]]": ...
 
 
-def transform_vectors(vectors: PointsLike, T: _MatrixRows, *, use_numpy: bool = False) -> "Union[FloatingArray, list[list[RealInput]]]":
+def transform_vectors(vectors: RealSequences, T: _MatrixRows, *, use_numpy: bool = False) -> "Union[FloatingArray, list[list[RealNumber]]]":
     """Transform a batch of direction vectors with a 4x4 matrix.
 
     Parameters
@@ -361,22 +361,22 @@ def transform_vectors(vectors: PointsLike, T: _MatrixRows, *, use_numpy: bool = 
 
 
 @overload
-def transform_frames(frames: "NumericArray", T: _MatrixRows, *, use_numpy: bool = False) -> "FloatingArray": ...
+def transform_frames(frames: "RealArray", T: _MatrixRows, *, use_numpy: bool = False) -> "FloatingArray": ...
 
 
 @overload
-def transform_frames(frames: "Union[Sequence[PointsLike], NumericArray]", T: _MatrixRows, *, use_numpy: Literal[True]) -> "FloatingArray": ...
+def transform_frames(frames: "Union[Sequence[RealSequences], RealArray]", T: _MatrixRows, *, use_numpy: Literal[True]) -> "FloatingArray": ...
 
 
 @overload
-def transform_frames(frames: Sequence[PointsLike], T: _MatrixRows, *, use_numpy: Literal[False] = False) -> list[list[list[RealInput]]]: ...
+def transform_frames(frames: Sequence[RealSequences], T: _MatrixRows, *, use_numpy: Literal[False] = False) -> list[list[list[RealNumber]]]: ...
 
 
 @overload
-def transform_frames(frames: "Union[Sequence[PointsLike], NumericArray]", T: _MatrixRows, *, use_numpy: bool) -> "Union[FloatingArray, list[list[list[RealInput]]]]": ...
+def transform_frames(frames: "Union[Sequence[RealSequences], RealArray]", T: _MatrixRows, *, use_numpy: bool) -> "Union[FloatingArray, list[list[list[RealNumber]]]]": ...
 
 
-def transform_frames(frames: "Union[Sequence[PointsLike], NumericArray]", T: _MatrixRows, *, use_numpy: bool = False) -> "Union[FloatingArray, list[list[list[RealInput]]]]":
+def transform_frames(frames: "Union[Sequence[RealSequences], RealArray]", T: _MatrixRows, *, use_numpy: bool = False) -> "Union[FloatingArray, list[list[list[RealNumber]]]]":
     """Transform a batch of frame origins and axes with a 4x4 matrix.
 
     Parameters
@@ -409,7 +409,7 @@ def transform_frames(frames: "Union[Sequence[PointsLike], NumericArray]", T: _Ma
     return [_apply_matrix([frame[0]], rows, 1.0) + _apply_matrix([frame[1], frame[2]], rows, 0.0) for frame in frames]
 
 
-def _frame_basis(frame: "Union[_CoordinateRows, NumericArray]") -> tuple[FloatSequenceLike, FloatSequenceLike, FloatSequenceLike, list[RealInput]]:
+def _frame_basis(frame: "Union[_CoordinateRows, RealArray]") -> tuple[RealSequence, RealSequence, RealSequence, list[RealNumber]]:
     if isinstance(frame, np.ndarray):
         frame = frame.astype(float, copy=False)
     origin, xaxis, yaxis = frame
@@ -417,22 +417,22 @@ def _frame_basis(frame: "Union[_CoordinateRows, NumericArray]") -> tuple[FloatSe
 
 
 @overload
-def world_to_local_coordinates(frame: PointsLike, xyz: "NumericArray", *, use_numpy: bool = False) -> "FloatingArray": ...
+def world_to_local_coordinates(frame: RealSequences, xyz: "RealArray", *, use_numpy: bool = False) -> "FloatingArray": ...
 
 
 @overload
-def world_to_local_coordinates(frame: PointsLike, xyz: PointsLike, *, use_numpy: Literal[True]) -> "FloatingArray": ...
+def world_to_local_coordinates(frame: RealSequences, xyz: RealSequences, *, use_numpy: Literal[True]) -> "FloatingArray": ...
 
 
 @overload
-def world_to_local_coordinates(frame: PointsLike, xyz: _CoordinateRows, *, use_numpy: Literal[False] = False) -> list[list[RealInput]]: ...
+def world_to_local_coordinates(frame: RealSequences, xyz: _CoordinateRows, *, use_numpy: Literal[False] = False) -> list[list[RealNumber]]: ...
 
 
 @overload
-def world_to_local_coordinates(frame: PointsLike, xyz: PointsLike, *, use_numpy: bool) -> "Union[FloatingArray, list[list[RealInput]]]": ...
+def world_to_local_coordinates(frame: RealSequences, xyz: RealSequences, *, use_numpy: bool) -> "Union[FloatingArray, list[list[RealNumber]]]": ...
 
 
-def world_to_local_coordinates(frame: PointsLike, xyz: PointsLike, *, use_numpy: bool = False) -> "Union[FloatingArray, list[list[RealInput]]]":
+def world_to_local_coordinates(frame: RealSequences, xyz: RealSequences, *, use_numpy: bool = False) -> "Union[FloatingArray, list[list[RealNumber]]]":
     """Convert a batch of coordinates from world to local coordinates.
 
     Parameters
@@ -479,22 +479,22 @@ def world_to_local_coordinates(frame: PointsLike, xyz: PointsLike, *, use_numpy:
 
 
 @overload
-def local_to_world_coordinates(frame: PointsLike, rst: "NumericArray", *, use_numpy: bool = False) -> "FloatingArray": ...
+def local_to_world_coordinates(frame: RealSequences, rst: "RealArray", *, use_numpy: bool = False) -> "FloatingArray": ...
 
 
 @overload
-def local_to_world_coordinates(frame: PointsLike, rst: PointsLike, *, use_numpy: Literal[True]) -> "FloatingArray": ...
+def local_to_world_coordinates(frame: RealSequences, rst: RealSequences, *, use_numpy: Literal[True]) -> "FloatingArray": ...
 
 
 @overload
-def local_to_world_coordinates(frame: PointsLike, rst: _CoordinateRows, *, use_numpy: Literal[False] = False) -> list[list[RealInput]]: ...
+def local_to_world_coordinates(frame: RealSequences, rst: _CoordinateRows, *, use_numpy: Literal[False] = False) -> list[list[RealNumber]]: ...
 
 
 @overload
-def local_to_world_coordinates(frame: PointsLike, rst: PointsLike, *, use_numpy: bool) -> "Union[FloatingArray, list[list[RealInput]]]": ...
+def local_to_world_coordinates(frame: RealSequences, rst: RealSequences, *, use_numpy: bool) -> "Union[FloatingArray, list[list[RealNumber]]]": ...
 
 
-def local_to_world_coordinates(frame: PointsLike, rst: PointsLike, *, use_numpy: bool = False) -> "Union[FloatingArray, list[list[RealInput]]]":
+def local_to_world_coordinates(frame: RealSequences, rst: RealSequences, *, use_numpy: bool = False) -> "Union[FloatingArray, list[list[RealNumber]]]":
     """Convert a batch of coordinates from local to world coordinates.
 
     Parameters

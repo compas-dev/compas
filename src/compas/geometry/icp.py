@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 from typing import Union
 
-from compas.typing import PointsLike
+from compas.typing import RealSequences
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
@@ -32,7 +32,7 @@ def _bestfit_transform(source: "NDArray", target: "NDArray") -> "NDArray":
     return transformation
 
 
-def icp(source: PointsLike, target: PointsLike, tol: Union[float, None] = None, maxiter: int = 100) -> "tuple[NDArray, NDArray]":
+def icp(source: RealSequences, target: RealSequences, tol: Union[float, None] = None, maxiter: int = 100) -> "tuple[NDArray, NDArray]":
     """Align two point clouds using the iterative closest point method.
 
     Parameters

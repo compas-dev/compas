@@ -6,19 +6,19 @@ import numpy as np  # pyright: ignore[reportMissingImports]
 from compas.linalg import cross_vectors
 from compas.linalg import length_vector
 from compas.linalg import subtract_vectors
-from compas.typing import PointLike
-from compas.typing import RealInput
+from compas.typing import RealNumber
+from compas.typing import RealSequence
 
 if TYPE_CHECKING:
     from compas.geometry import Frame
     from compas.geometry import Polygon
 
 
-def _signed_area_xy(points: Sequence[PointLike]) -> RealInput:
+def _signed_area_xy(points: Sequence[RealSequence]) -> RealNumber:
     return 0.5 * sum(points[index][0] * points[(index + 1) % len(points)][1] - points[(index + 1) % len(points)][0] * points[index][1] for index in range(len(points)))
 
 
-def _validate_boundaries_xy(boundaries: Sequence[Sequence[PointLike]]) -> None:
+def _validate_boundaries_xy(boundaries: Sequence[Sequence[RealSequence]]) -> None:
     from shapely import LinearRing  # pyright: ignore[reportMissingModuleSource]
     from shapely import Polygon as ShapelyPolygon  # pyright: ignore[reportMissingModuleSource]
     from shapely.validation import explain_validity  # pyright: ignore[reportMissingModuleSource]
@@ -81,7 +81,7 @@ def _earclip_boundaries(outer: "Polygon", holes: Sequence["Polygon"] = ()) -> tu
     vertices = [[float(value) for value in point] for boundary in boundaries for point in boundary.points]
     transformation = Transformation.from_frame_to_frame(_projection_frame(outer), Frame.worldXY())
     points = [point.transformed(transformation) for boundary in boundaries for point in boundary.points]
-    boundaries_xy: list[Sequence[PointLike]] = []
+    boundaries_xy: list[Sequence[RealSequence]] = []
     start = 0
     for boundary in boundaries:
         end = start + len(boundary)

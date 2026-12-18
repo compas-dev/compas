@@ -22,13 +22,12 @@ from compas.linalg.matrices4x4 import quaternion_from_matrix
 from compas.linalg.vectors import argmax
 from compas.linalg.vectors import cross_vectors
 from compas.linalg.vectors import subtract_vectors
-from compas.typing import PointLike
-from compas.typing import PointsProtocol
-from compas.typing import VectorLike
+from compas.typing import IndexedBufferProtocol
+from compas.typing import RealSequence
 
-from ._typing import PlaneType
-from ._typing import QuaternionType
-from ._typing import TransformationType
+from ._typing import PlaneLike
+from ._typing import QuaternionLike
+from ._typing import TransformationLike
 from .point import Point
 from .quaternion import Quaternion
 from .vector import Vector
@@ -167,9 +166,9 @@ class Frame(Geometry):
 
     def __init__(
         self,
-        point: PointLike,
-        xaxis: Union[VectorLike, None] = None,
-        yaxis: Union[VectorLike, None] = None,
+        point: RealSequence,
+        xaxis: Union[RealSequence, None] = None,
+        yaxis: Union[RealSequence, None] = None,
         name: Union[str, None] = None,
     ) -> None:
         super().__init__(name=name)
@@ -209,7 +208,7 @@ class Frame(Geometry):
             return self.yaxis
         raise KeyError
 
-    def __setitem__(self, key: int, value: PointLike) -> None:
+    def __setitem__(self, key: int, value: RealSequence) -> None:
         if key == 0:
             self.point = value
             return
@@ -225,7 +224,7 @@ class Frame(Geometry):
         return iter((self.point, self.xaxis, self.yaxis))
 
     def __eq__(self, other: object) -> bool:
-        if not isinstance(other, PointsProtocol):
+        if not isinstance(other, IndexedBufferProtocol):
             return False
         if len(self) != len(other):
             return False
@@ -261,7 +260,7 @@ class Frame(Geometry):
         return self._point
 
     @point.setter
-    def point(self, point: PointLike) -> None:
+    def point(self, point: RealSequence) -> None:
         self._point = Point(point[0], point[1], point[2])
 
     @property
@@ -290,7 +289,7 @@ class Frame(Geometry):
         return self._xaxis
 
     @xaxis.setter
-    def xaxis(self, vector: VectorLike) -> None:
+    def xaxis(self, vector: RealSequence) -> None:
         xaxis = Vector(vector[0], vector[1], vector[2])
         if not xaxis.length:
             raise ValueError("The X axis cannot be a zero vector.")
@@ -332,7 +331,7 @@ class Frame(Geometry):
         return self._yaxis
 
     @yaxis.setter
-    def yaxis(self, vector: VectorLike) -> None:
+    def yaxis(self, vector: RealSequence) -> None:
         yaxis = Vector(vector[0], vector[1], vector[2])
         if not yaxis.length:
             raise ValueError("The Y axis cannot be a zero vector.")
@@ -478,7 +477,7 @@ class Frame(Geometry):
         return cls._from_trusted_data((0, 0, 0), (0, 1, 0), (0, 0, 1))
 
     @classmethod
-    def from_points(cls, point: PointLike, point_xaxis: PointLike, point_xyplane: PointLike) -> Self:
+    def from_points(cls, point: RealSequence, point_xaxis: RealSequence, point_xyplane: RealSequence) -> Self:
         """Constructs a frame from 3 points.
 
         Parameters
@@ -512,7 +511,7 @@ class Frame(Geometry):
         return cls(point, xaxis, yaxis)
 
     @classmethod
-    def from_rotation(cls, rotation: Transformation, point: PointLike = (0, 0, 0)) -> Self:
+    def from_rotation(cls, rotation: Transformation, point: RealSequence = (0, 0, 0)) -> Self:
         """Constructs a frame from a Rotation.
 
         Parameters
@@ -643,7 +642,7 @@ class Frame(Geometry):
         return cls.from_matrix(matrix)
 
     @classmethod
-    def from_quaternion(cls, quaternion: QuaternionType, point: PointLike = (0, 0, 0)) -> Self:
+    def from_quaternion(cls, quaternion: QuaternionLike, point: RealSequence = (0, 0, 0)) -> Self:
         """Construct a frame from a rotation represented by quaternion coefficients.
 
         Parameters
@@ -673,7 +672,7 @@ class Frame(Geometry):
         return cls._from_trusted_data(point, xaxis, yaxis)
 
     @classmethod
-    def from_axis_angle_vector(cls, axis_angle_vector: VectorLike, point: PointLike = (0, 0, 0)) -> Self:
+    def from_axis_angle_vector(cls, axis_angle_vector: RealSequence, point: RealSequence = (0, 0, 0)) -> Self:
         """Construct a frame from an axis-angle vector representing the rotation.
 
         Parameters
@@ -709,7 +708,7 @@ class Frame(Geometry):
         euler_angles: Sequence[float],
         static: bool = True,
         axes: str = "xyz",
-        point: PointLike = (0, 0, 0),
+        point: RealSequence = (0, 0, 0),
     ) -> Self:
         """Construct a frame from a rotation represented by Euler angles.
 
@@ -745,7 +744,7 @@ class Frame(Geometry):
         return cls._from_trusted_data(point, xaxis, yaxis)
 
     @classmethod
-    def from_plane(cls, plane: PlaneType) -> Self:
+    def from_plane(cls, plane: PlaneLike) -> Self:
         """Constructs a frame from a plane.
 
         Xaxis and yaxis are arbitrarily selected based on the plane's normal.
@@ -945,9 +944,9 @@ class Frame(Geometry):
     def to_local_coordinates(self, obj_in_wcf: GeometryType) -> GeometryType: ...
 
     @overload
-    def to_local_coordinates(self, obj_in_wcf: PointLike) -> Point: ...
+    def to_local_coordinates(self, obj_in_wcf: RealSequence) -> Point: ...
 
-    def to_local_coordinates(self, obj_in_wcf: Union[PointLike, Geometry]) -> Union[Point, Geometry]:
+    def to_local_coordinates(self, obj_in_wcf: Union[RealSequence, Geometry]) -> Union[Point, Geometry]:
         """Returns the object's coordinates in the local coordinate system of the frame.
 
         Parameters
@@ -985,9 +984,9 @@ class Frame(Geometry):
     def to_world_coordinates(self, obj_in_lcf: GeometryType) -> GeometryType: ...
 
     @overload
-    def to_world_coordinates(self, obj_in_lcf: PointLike) -> Point: ...
+    def to_world_coordinates(self, obj_in_lcf: RealSequence) -> Point: ...
 
-    def to_world_coordinates(self, obj_in_lcf: Union[PointLike, Geometry]) -> Union[Point, Geometry]:
+    def to_world_coordinates(self, obj_in_lcf: Union[RealSequence, Geometry]) -> Union[Point, Geometry]:
         """Returns the object's coordinates in the global coordinate frame.
 
         Parameters
@@ -1025,7 +1024,7 @@ class Frame(Geometry):
     # Transformations
     # ==========================================================================
 
-    def transform(self, transformation: TransformationType) -> None:
+    def transform(self, transformation: TransformationLike) -> None:
         """Transform the frame.
 
         Parameters
@@ -1065,9 +1064,9 @@ class Frame(Geometry):
     @classmethod
     def _from_trusted_data(
         cls,
-        point: PointLike,
-        xaxis: VectorLike,
-        yaxis: VectorLike,
+        point: RealSequence,
+        xaxis: RealSequence,
+        yaxis: RealSequence,
         name: Union[str, None] = None,
     ) -> Self:
         """Construct a frame by copying coordinates known to be valid.

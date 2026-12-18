@@ -18,36 +18,36 @@ from typing_extensions import deprecated
 from compas.linalg import matrix_from_change_of_basis
 from compas.linalg import multiply_matrices
 from compas.linalg import transpose_matrix
-from compas.typing import PointsLike
-from compas.typing import RealInput
+from compas.typing import RealNumber
+from compas.typing import RealSequences
 
 _WORLD_XY = ([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0])
 
 
-def _homogenize(xyz: PointsLike, w: float = 1.0) -> list[list[RealInput]]:
+def _homogenize(xyz: RealSequences, w: float = 1.0) -> list[list[RealNumber]]:
     return [[x * w, y * w, z * w, w] if w else [x, y, z, 0.0] for x, y, z in xyz]
 
 
 @deprecated("compas.geometry._core.transformations.homogenize is deprecated. Use compas.linalg.homogenize.")
-def homogenize(xyz: PointsLike, w: float = 1.0) -> list[list[RealInput]]:
+def homogenize(xyz: RealSequences, w: float = 1.0) -> list[list[RealNumber]]:
     """Encode XYZ rows using the old list-based helper."""
     return _homogenize(xyz, w)
 
 
-def _dehomogenize(xyzw: Sequence[Sequence[RealInput]]) -> list[list[RealInput]]:
+def _dehomogenize(xyzw: Sequence[Sequence[RealNumber]]) -> list[list[RealNumber]]:
     return [[x / w, y / w, z / w] if w else [x, y, z] for x, y, z, w in xyzw]
 
 
 @deprecated("compas.geometry._core.transformations.dehomogenize is deprecated. Use compas.linalg.dehomogenize.")
-def dehomogenize(xyzw: Sequence[Sequence[RealInput]]) -> list[list[RealInput]]:
+def dehomogenize(xyzw: Sequence[Sequence[RealNumber]]) -> list[list[RealNumber]]:
     """Decode homogeneous rows into lists."""
     return _dehomogenize(xyzw)
 
 
 def _homogenize_and_flatten_frames(
-    frames: Sequence[Sequence[Sequence[RealInput]]],
-) -> list[list[RealInput]]:
-    def homogenize_frame(frame: Sequence[Sequence[RealInput]]) -> list[list[RealInput]]:
+    frames: Sequence[Sequence[Sequence[RealNumber]]],
+) -> list[list[RealNumber]]:
+    def homogenize_frame(frame: Sequence[Sequence[RealNumber]]) -> list[list[RealNumber]]:
         return _homogenize([frame[0]], w=1.0) + _homogenize([frame[1], frame[2]], w=0.0)
 
     return [v for frame in frames for v in homogenize_frame(frame)]
@@ -55,59 +55,59 @@ def _homogenize_and_flatten_frames(
 
 @deprecated("compas.geometry._core.transformations.homogenize_and_flatten_frames is deprecated. Use compas.linalg.transform_frames.")
 def homogenize_and_flatten_frames(
-    frames: Sequence[Sequence[Sequence[RealInput]]],
-) -> list[list[RealInput]]:
+    frames: Sequence[Sequence[Sequence[RealNumber]]],
+) -> list[list[RealNumber]]:
     """Pack a sequence of frames into homogeneous rows."""
     return _homogenize_and_flatten_frames(frames)
 
 
 def _dehomogenize_and_unflatten_frames(
-    points_and_vectors: Sequence[Sequence[RealInput]],
-) -> list[list[list[RealInput]]]:
+    points_and_vectors: Sequence[Sequence[RealNumber]],
+) -> list[list[list[RealNumber]]]:
     frames = _dehomogenize(points_and_vectors)
     return [frames[i : i + 3] for i in range(0, len(frames), 3)]
 
 
 @deprecated("compas.geometry._core.transformations.dehomogenize_and_unflatten_frames is deprecated. Use compas.linalg.transform_frames.")
 def dehomogenize_and_unflatten_frames(
-    points_and_vectors: Sequence[Sequence[RealInput]],
-) -> list[list[list[RealInput]]]:
+    points_and_vectors: Sequence[Sequence[RealNumber]],
+) -> list[list[list[RealNumber]]]:
     """Unpack homogeneous rows into a list of frames."""
     return _dehomogenize_and_unflatten_frames(points_and_vectors)
 
 
-def _transform_points(points: PointsLike, T: Iterable[Iterable[RealInput]]) -> list[list[RealInput]]:
+def _transform_points(points: RealSequences, T: Iterable[Iterable[RealNumber]]) -> list[list[RealNumber]]:
     return _dehomogenize(multiply_matrices(_homogenize(points, w=1.0), transpose_matrix(T)))
 
 
 @deprecated("compas.geometry.transform_points is deprecated. Use compas.linalg.transform_points.")
-def transform_points(points: PointsLike, T: Iterable[Iterable[RealInput]]) -> list[list[RealInput]]:
+def transform_points(points: RealSequences, T: Iterable[Iterable[RealNumber]]) -> list[list[RealNumber]]:
     """Transform points and return a list."""
     return _transform_points(points, T)
 
 
 @deprecated("compas.geometry.transform_vectors is deprecated. Use compas.linalg.transform_vectors.")
-def transform_vectors(vectors: PointsLike, T: Iterable[Iterable[RealInput]]) -> list[list[RealInput]]:
+def transform_vectors(vectors: RealSequences, T: Iterable[Iterable[RealNumber]]) -> list[list[RealNumber]]:
     """Transform direction vectors and return a list."""
     return _dehomogenize(multiply_matrices(_homogenize(vectors, w=0.0), transpose_matrix(T)))
 
 
 @deprecated("compas.geometry.transform_frames is deprecated. Use compas.linalg.transform_frames.")
-def transform_frames(frames: Sequence[Sequence[Sequence[RealInput]]], T: Sequence[Sequence[RealInput]]) -> list[list[list[RealInput]]]:
+def transform_frames(frames: Sequence[Sequence[Sequence[RealNumber]]], T: Sequence[Sequence[RealNumber]]) -> list[list[list[RealNumber]]]:
     """Transform frames and return a list."""
     points_and_vectors = _homogenize_and_flatten_frames(frames)
     return _dehomogenize_and_unflatten_frames(multiply_matrices(points_and_vectors, transpose_matrix(T)))
 
 
 @deprecated("compas.geometry.world_to_local_coordinates is deprecated. Use compas.linalg.world_to_local_coordinates.")
-def world_to_local_coordinates(frame: Sequence[Sequence[RealInput]], xyz: Sequence[Sequence[RealInput]]) -> list[list[RealInput]]:
+def world_to_local_coordinates(frame: Sequence[Sequence[RealNumber]], xyz: Sequence[Sequence[RealNumber]]) -> list[list[RealNumber]]:
     """Convert world coordinates to local coordinates and return a list."""
     T = matrix_from_change_of_basis(_WORLD_XY, frame)
     return _transform_points(xyz, T)
 
 
 @deprecated("compas.geometry.local_to_world_coordinates is deprecated. Use compas.linalg.local_to_world_coordinates.")
-def local_to_world_coordinates(frame: Sequence[Sequence[RealInput]], xyz: Sequence[Sequence[RealInput]]) -> list[list[RealInput]]:
+def local_to_world_coordinates(frame: Sequence[Sequence[RealNumber]], xyz: Sequence[Sequence[RealNumber]]) -> list[list[RealNumber]]:
     """Convert local coordinates to world coordinates and return a list."""
     T = matrix_from_change_of_basis(frame, _WORLD_XY)
     return _transform_points(xyz, T)
@@ -169,14 +169,14 @@ def dehomogenize_and_unflatten_frames_numpy(points_and_vectors: ArrayLike) -> ND
     return _dehomogenize_and_unflatten_frames_numpy(points_and_vectors)
 
 
-def _transform_points_numpy(points: ArrayLike, T: Union[Iterable[Iterable[RealInput]], ArrayLike]) -> NDArray[Any]:
+def _transform_points_numpy(points: ArrayLike, T: Union[Iterable[Iterable[RealNumber]], ArrayLike]) -> NDArray[Any]:
     T = asarray(T)
     points = _homogenize_numpy(points, w=1.0)
     return _dehomogenize_numpy(points.dot(T.T))
 
 
 @deprecated("compas.geometry.transform_points_numpy is deprecated. Use compas.linalg.transform_points(..., use_numpy=True).")
-def transform_points_numpy(points: ArrayLike, T: Union[Iterable[Iterable[RealInput]], ArrayLike]) -> NDArray[Any]:
+def transform_points_numpy(points: ArrayLike, T: Union[Iterable[Iterable[RealNumber]], ArrayLike]) -> NDArray[Any]:
     """Transform points and return a NumPy array."""
     return _transform_points_numpy(points, T)
 

@@ -9,8 +9,8 @@ from compas.linalg.matrices4x4 import decompose_matrix
 from compas.linalg.matrices4x4 import matrix_from_frame
 from compas.linalg.matrices4x4 import matrix_from_scale_factors
 from compas.tolerance import TOL
-from compas.typing import FloatSequenceLike
-from compas.typing import PointsLike
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 from .transformation import MatrixInput
 from .transformation import Transformation
@@ -70,7 +70,7 @@ class Scale(Transformation):
     # ==========================================================================
 
     @classmethod
-    def from_factors(cls, factors: FloatSequenceLike, frame: Union[PointsLike, None] = None) -> Self:
+    def from_factors(cls, factors: RealSequence, frame: Union[RealSequences, None] = None) -> Self:
         """Construct a scale transformation from scale factors.
 
         Parameters

@@ -15,11 +15,9 @@ from typing import Union
 from typing_extensions import deprecated
 
 from compas.tolerance import TOL
-from compas.typing import FloatSequenceLike
-from compas.typing import PointLike
-from compas.typing import PointsLike
-from compas.typing import RealInput
-from compas.typing import VectorLike
+from compas.typing import RealNumber
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 from .matrices import identity_matrix
 from .matrices import matrix_determinant
@@ -70,8 +68,8 @@ _NEXT_SPEC = [1, 2, 0, 1]
 
 
 def decompose_matrix(
-    M: Sequence[Sequence[RealInput]],
-) -> tuple[list[RealInput], list[RealInput], list[float], list[RealInput], list[RealInput]]:
+    M: Sequence[Sequence[RealNumber]],
+) -> tuple[list[RealNumber], list[RealNumber], list[float], list[RealNumber], list[RealNumber]]:
     """Calculates the components of rotation, translation, scale, shear, and
     perspective of a given transformation matrix `M`.[^decompose-matrix-slabaugh]
 
@@ -134,7 +132,7 @@ def decompose_matrix(
             Mt[i][j] /= Mt[3][3]
 
     # copy Mt[:3, :3] into row
-    row: list[list[RealInput]] = [
+    row: list[list[RealNumber]] = [
         [0.0, 0.0, 0.0],
         [0.0, 0.0, 0.0],
         [0.0, 0.0, 0.0],
@@ -147,8 +145,8 @@ def decompose_matrix(
     translation = [M[0][3], M[1][3], M[2][3]]
 
     # scale, shear, angles
-    scale: list[RealInput] = [0.0, 0.0, 0.0]
-    shear: list[RealInput] = [0.0, 0.0, 0.0]
+    scale: list[RealNumber] = [0.0, 0.0, 0.0]
+    shear: list[RealNumber] = [0.0, 0.0, 0.0]
     angles = [0.0, 0.0, 0.0]
 
     scale[0] = norm_vector(row[0])
@@ -207,7 +205,7 @@ def decompose_matrix(
         angles = [alpha, beta, gamma]
 
     # perspective
-    perspective: list[RealInput]
+    perspective: list[RealNumber]
     if not TOL.is_zero(Mt[0][3]) and not TOL.is_zero(Mt[1][3]) and not TOL.is_zero(Mt[2][3]):
         P = deepcopy(Mt)
         P[0][3], P[1][3], P[2][3], P[3][3] = 0.0, 0.0, 0.0, 1.0
@@ -225,7 +223,7 @@ def compose_matrix(
     angles: Union[Sequence[float], None] = None,
     translation: Union[Sequence[float], None] = None,
     perspective: Union[Sequence[float], None] = None,
-) -> list[list[RealInput]]:
+) -> list[list[RealNumber]]:
     """Calculates a matrix from the components of scale, shear, euler_angles, translation and perspective.
 
     Parameters
@@ -243,7 +241,7 @@ def compose_matrix(
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         The 4x4 matrix that combines the provided transformation components.
 
     See Also
@@ -265,7 +263,7 @@ def compose_matrix(
     True
 
     """
-    M: list[list[RealInput]] = [[1.0 if i == j else 0.0 for i in range(4)] for j in range(4)]
+    M: list[list[RealNumber]] = [[1.0 if i == j else 0.0 for i in range(4)] for j in range(4)]
     if perspective is not None:
         P = matrix_from_perspective_entries(perspective)
         M = multiply_matrices(M, P)
@@ -287,7 +285,7 @@ def compose_matrix(
     return M
 
 
-def matrix_from_frame(frame: PointsLike) -> list[list[RealInput]]:
+def matrix_from_frame(frame: RealSequences) -> list[list[RealNumber]]:
     """Computes a change of basis transformation from world XY to the frame.
 
     Parameters
@@ -297,7 +295,7 @@ def matrix_from_frame(frame: PointsLike) -> list[list[RealInput]]:
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         A 4x4 transformation matrix representing the transformation from
         world coordinates to frame coordinates.
 
@@ -319,7 +317,7 @@ def matrix_from_frame(frame: PointsLike) -> list[list[RealInput]]:
     return M
 
 
-def matrix_from_frame_to_frame(frame_from: Sequence[Sequence[RealInput]], frame_to: Sequence[Sequence[RealInput]]) -> list[list[RealInput]]:
+def matrix_from_frame_to_frame(frame_from: Sequence[Sequence[RealNumber]], frame_to: Sequence[Sequence[RealNumber]]) -> list[list[RealNumber]]:
     """Computes a transformation between two frames.
 
     This transformation allows to transform geometry from one Cartesian
@@ -335,7 +333,7 @@ def matrix_from_frame_to_frame(frame_from: Sequence[Sequence[RealInput]], frame_
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         A 4x4 transformation matrix representing the transformation
         from one frame to another.
 
@@ -352,7 +350,7 @@ def matrix_from_frame_to_frame(frame_from: Sequence[Sequence[RealInput]], frame_
     return multiply_matrices(T2, matrix_inverse(T1))
 
 
-def matrix_from_change_of_basis(frame_from: Sequence[Sequence[RealInput]], frame_to: Sequence[Sequence[RealInput]]) -> list[list[RealInput]]:
+def matrix_from_change_of_basis(frame_from: Sequence[Sequence[RealNumber]], frame_to: Sequence[Sequence[RealNumber]]) -> list[list[RealNumber]]:
     """Computes a change of basis transformation between two frames.
 
     A basis change is essentially a remapping of geometry from one
@@ -367,7 +365,7 @@ def matrix_from_change_of_basis(frame_from: Sequence[Sequence[RealInput]], frame
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         A 4x4 transformation matrix representing a change of basis.
 
     Examples
@@ -383,7 +381,7 @@ def matrix_from_change_of_basis(frame_from: Sequence[Sequence[RealInput]], frame
     return multiply_matrices(matrix_inverse(T2), T1)
 
 
-def matrix_from_euler_angles(euler_angles: Union[FloatSequenceLike, Sequence[SupportsFloat]], static: bool = True, axes: str = "xyz") -> list[list[float]]:
+def matrix_from_euler_angles(euler_angles: Union[RealSequence, Sequence[SupportsFloat]], static: bool = True, axes: str = "xyz") -> list[list[float]]:
     """Calculates a rotation matrix from Euler angles.
 
     In 3D space any orientation can be achieved by composing three elemental
@@ -466,7 +464,7 @@ def matrix_from_euler_angles(euler_angles: Union[FloatSequenceLike, Sequence[Sup
     return M
 
 
-def euler_angles_from_matrix(M: Sequence[Sequence[RealInput]], static: bool = True, axes: str = "xyz") -> list[float]:
+def euler_angles_from_matrix(M: Sequence[Sequence[RealNumber]], static: bool = True, axes: str = "xyz") -> list[float]:
     """Returns Euler angles from the rotation matrix M according to specified
     axis sequence and type of rotation.
 
@@ -535,7 +533,7 @@ def euler_angles_from_matrix(M: Sequence[Sequence[RealInput]], static: bool = Tr
     return [ax, ay, az]
 
 
-def matrix_from_axis_and_angle(axis: VectorLike, angle: float, point: Union[PointLike, None] = None) -> list[list[RealInput]]:
+def matrix_from_axis_and_angle(axis: RealSequence, angle: float, point: Union[RealSequence, None] = None) -> list[list[RealNumber]]:
     """Calculates a rotation matrix from an rotation axis, an angle and an optional
     point of rotation.
 
@@ -550,7 +548,7 @@ def matrix_from_axis_and_angle(axis: VectorLike, angle: float, point: Union[Poin
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         A 4x4 transformation matrix representing a rotation.
 
     Raises
@@ -610,7 +608,7 @@ def matrix_from_axis_and_angle(axis: VectorLike, angle: float, point: Union[Poin
     return M
 
 
-def matrix_from_axis_angle_vector(axis_angle_vector: VectorLike, point: PointLike = (0, 0, 0)) -> list[list[RealInput]]:
+def matrix_from_axis_angle_vector(axis_angle_vector: RealSequence, point: RealSequence = (0, 0, 0)) -> list[list[RealNumber]]:
     """Calculates a rotation matrix from an axis-angle vector.
 
     Parameters
@@ -623,7 +621,7 @@ def matrix_from_axis_angle_vector(axis_angle_vector: VectorLike, point: PointLik
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         The 4x4 transformation matrix representing a rotation.
 
     Notes
@@ -647,7 +645,7 @@ def matrix_from_axis_angle_vector(axis_angle_vector: VectorLike, point: PointLik
     return matrix_from_axis_and_angle(axis, angle, point)
 
 
-def axis_and_angle_from_matrix(M: Sequence[Sequence[RealInput]]) -> tuple[list[RealInput], float]:
+def axis_and_angle_from_matrix(M: Sequence[Sequence[RealNumber]]) -> tuple[list[RealNumber], float]:
     """Returns the axis and the angle of the rotation matrix M.
 
     Parameters
@@ -712,7 +710,7 @@ def axis_and_angle_from_matrix(M: Sequence[Sequence[RealInput]]) -> tuple[list[R
     return [x, y, z], angle
 
 
-def axis_angle_vector_from_matrix(M: Sequence[Sequence[RealInput]]) -> list[RealInput]:
+def axis_angle_vector_from_matrix(M: Sequence[Sequence[RealNumber]]) -> list[RealNumber]:
     """Returns the axis-angle vector of the rotation matrix M.
 
     Parameters
@@ -730,7 +728,7 @@ def axis_angle_vector_from_matrix(M: Sequence[Sequence[RealInput]]) -> list[Real
     return scale_vector(axis, angle)
 
 
-def matrix_from_quaternion(quaternion: FloatSequenceLike) -> list[list[RealInput]]:
+def matrix_from_quaternion(quaternion: RealSequence) -> list[list[RealNumber]]:
     """Calculates a rotation matrix from quaternion coefficients.
 
     Parameters
@@ -740,7 +738,7 @@ def matrix_from_quaternion(quaternion: FloatSequenceLike) -> list[list[RealInput
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         The 4x4 transformation matrix representing a rotation.
 
     Raises
@@ -778,7 +776,7 @@ def matrix_from_quaternion(quaternion: FloatSequenceLike) -> list[list[RealInput
     return rotation
 
 
-def quaternion_from_matrix(M: Sequence[Sequence[RealInput]]) -> list[RealInput]:
+def quaternion_from_matrix(M: Sequence[Sequence[RealNumber]]) -> list[RealNumber]:
     """Returns the 4 quaternion coefficients from a rotation matrix.
 
     Parameters
@@ -833,7 +831,7 @@ def quaternion_from_matrix(M: Sequence[Sequence[RealInput]]) -> list[RealInput]:
     return [qw, qx, qy, qz]
 
 
-def matrix_from_basis_vectors(xaxis: VectorLike, yaxis: VectorLike) -> list[list[RealInput]]:
+def matrix_from_basis_vectors(xaxis: RealSequence, yaxis: RealSequence) -> list[list[RealNumber]]:
     """Creates a rotation matrix from basis vectors (= orthonormal vectors).
 
     Parameters
@@ -845,7 +843,7 @@ def matrix_from_basis_vectors(xaxis: VectorLike, yaxis: VectorLike) -> list[list
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         A 4x4 transformation matrix representing a rotation.
 
     Notes
@@ -876,7 +874,7 @@ def matrix_from_basis_vectors(xaxis: VectorLike, yaxis: VectorLike) -> list[list
     return R
 
 
-def basis_vectors_from_matrix(R: Sequence[Sequence[RealInput]]) -> tuple[list[RealInput], list[RealInput]]:
+def basis_vectors_from_matrix(R: Sequence[Sequence[RealNumber]]) -> tuple[list[RealNumber], list[RealNumber]]:
     """Returns the basis vectors from the rotation matrix R.
 
     Parameters
@@ -912,7 +910,7 @@ def basis_vectors_from_matrix(R: Sequence[Sequence[RealInput]]) -> tuple[list[Re
     return xaxis, yaxis
 
 
-def matrix_from_translation(translation: VectorLike) -> list[list[RealInput]]:
+def matrix_from_translation(translation: RealSequence) -> list[list[RealNumber]]:
     """Returns a 4x4 translation matrix in row-major order.
 
     Parameters
@@ -922,7 +920,7 @@ def matrix_from_translation(translation: VectorLike) -> list[list[RealInput]]:
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         The 4x4 transformation matrix representing a translation.
 
     Notes
@@ -947,7 +945,7 @@ def matrix_from_translation(translation: VectorLike) -> list[list[RealInput]]:
     return M
 
 
-def translation_from_matrix4x4(M: Sequence[Sequence[RealInput]]) -> list[RealInput]:
+def translation_from_matrix4x4(M: Sequence[Sequence[RealNumber]]) -> list[RealNumber]:
     """Returns the 3 values of translation from the matrix M.
 
     Parameters
@@ -965,14 +963,14 @@ def translation_from_matrix4x4(M: Sequence[Sequence[RealInput]]) -> list[RealInp
 
 
 @deprecated("compas.linalg.translation_from_matrix is deprecated. Use compas.linalg.translation_from_matrix4x4.")
-def translation_from_matrix(M: Sequence[Sequence[RealInput]]) -> list[RealInput]:
+def translation_from_matrix(M: Sequence[Sequence[RealNumber]]) -> list[RealNumber]:
     """Return the translation vector of a 4-by-4 matrix."""
     return translation_from_matrix4x4(M)
 
 
 def matrix_from_orthogonal_projection(
-    plane: PointsLike,
-) -> list[list[RealInput]]:
+    plane: RealSequences,
+) -> list[list[RealNumber]]:
     """Returns an orthogonal projection matrix to project onto a plane.
 
     Parameters
@@ -982,7 +980,7 @@ def matrix_from_orthogonal_projection(
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         The 4x4 transformation matrix representing an orthogonal projection.
 
     Raises
@@ -1012,7 +1010,7 @@ def matrix_from_orthogonal_projection(
     return T
 
 
-def matrix_from_parallel_projection(plane: PointsLike, direction: VectorLike) -> list[list[RealInput]]:
+def matrix_from_parallel_projection(plane: RealSequences, direction: RealSequence) -> list[list[RealNumber]]:
     """Returns an parallel projection matrix to project onto a plane.
 
     Parameters
@@ -1024,7 +1022,7 @@ def matrix_from_parallel_projection(plane: PointsLike, direction: VectorLike) ->
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         A 4-by-4 transformation matrix.
 
     Raises
@@ -1059,7 +1057,7 @@ def matrix_from_parallel_projection(plane: PointsLike, direction: VectorLike) ->
     return T
 
 
-def matrix_from_perspective_projection(plane: PointsLike, center_of_projection: PointLike) -> list[list[RealInput]]:
+def matrix_from_perspective_projection(plane: RealSequences, center_of_projection: RealSequence) -> list[list[RealNumber]]:
     """Returns a perspective projection matrix to project onto a plane along lines that emanate from a single point, called the center of projection.
 
     Parameters
@@ -1071,7 +1069,7 @@ def matrix_from_perspective_projection(plane: PointsLike, center_of_projection: 
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         A 4-by-4 transformation matrix.
 
     Examples
@@ -1103,7 +1101,7 @@ def matrix_from_perspective_projection(plane: PointsLike, center_of_projection: 
     return T
 
 
-def matrix_from_perspective_entries(perspective: FloatSequenceLike) -> list[list[RealInput]]:
+def matrix_from_perspective_entries(perspective: RealSequence) -> list[list[RealNumber]]:
     """Returns a matrix from perspective entries.
 
     Parameters
@@ -1113,7 +1111,7 @@ def matrix_from_perspective_entries(perspective: FloatSequenceLike) -> list[list
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         A 4-by-4 transformation matrix.
 
     Notes
@@ -1133,7 +1131,7 @@ def matrix_from_perspective_entries(perspective: FloatSequenceLike) -> list[list
     return M
 
 
-def matrix_from_shear_entries(shear_entries: FloatSequenceLike) -> list[list[RealInput]]:
+def matrix_from_shear_entries(shear_entries: RealSequence) -> list[list[RealNumber]]:
     """Returns a shear matrix from the 3 factors for x-y, x-z, and y-z axes.
 
     Parameters
@@ -1143,7 +1141,7 @@ def matrix_from_shear_entries(shear_entries: FloatSequenceLike) -> list[list[Rea
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         A 4-by-4 transformation matrix.
 
     Notes
@@ -1167,7 +1165,7 @@ def matrix_from_shear_entries(shear_entries: FloatSequenceLike) -> list[list[Rea
     return M
 
 
-def matrix_from_shear(angle: float, direction: VectorLike, point: PointLike, normal: VectorLike) -> list[list[RealInput]]:
+def matrix_from_shear(angle: float, direction: RealSequence, point: RealSequence, normal: RealSequence) -> list[list[RealNumber]]:
     """Constructs a shear matrix by an angle along the direction vector on the
     shear plane (defined by point and normal).
 
@@ -1185,7 +1183,7 @@ def matrix_from_shear(angle: float, direction: VectorLike, point: PointLike, nor
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         A 4-by-4 transformation matrix.
 
     Raises
@@ -1227,7 +1225,7 @@ def matrix_from_shear(angle: float, direction: VectorLike, point: PointLike, nor
     return M
 
 
-def matrix_from_scale_factors(scale_factors: FloatSequenceLike) -> list[list[RealInput]]:
+def matrix_from_scale_factors(scale_factors: RealSequence) -> list[list[RealNumber]]:
     """Returns a 4x4 scaling transformation.
 
     Parameters
@@ -1237,7 +1235,7 @@ def matrix_from_scale_factors(scale_factors: FloatSequenceLike) -> list[list[Rea
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         A 4-by-4 transformation matrix.
 
     Notes

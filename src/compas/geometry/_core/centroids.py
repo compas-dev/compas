@@ -13,13 +13,13 @@ from compas.linalg.vectors import scale_vector
 from compas.linalg.vectors import subtract_vectors
 from compas.linalg.vectors import subtract_vectors_xy
 from compas.linalg.vectors import sum_vectors
-from compas.typing import PointLike
-from compas.typing import PointsLike
-from compas.typing import RealInput
+from compas.typing import RealNumber
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 from compas.typing import VerticesFaces
 
 
-def midpoint_point_point(a: PointLike, b: PointLike) -> list[RealInput]:
+def midpoint_point_point(a: RealSequence, b: RealSequence) -> list[RealNumber]:
     """Compute the midpoint of two points.
 
     Parameters
@@ -38,7 +38,7 @@ def midpoint_point_point(a: PointLike, b: PointLike) -> list[RealInput]:
     return [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1]), 0.5 * (a[2] + b[2])]
 
 
-def midpoint_point_point_xy(a: PointLike, b: PointLike) -> list[RealInput]:
+def midpoint_point_point_xy(a: RealSequence, b: RealSequence) -> list[RealNumber]:
     """Compute the midpoint of two points lying in the XY-plane.
 
     Parameters
@@ -57,7 +57,7 @@ def midpoint_point_point_xy(a: PointLike, b: PointLike) -> list[RealInput]:
     return [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1]), 0.0]
 
 
-def midpoint_line(line: PointsLike) -> list[RealInput]:
+def midpoint_line(line: RealSequences) -> list[RealNumber]:
     """Compute the midpoint of a line defined by two points.
 
     Parameters
@@ -79,7 +79,7 @@ def midpoint_line(line: PointsLike) -> list[RealInput]:
     return midpoint_point_point(*line)
 
 
-def midpoint_line_xy(line: PointsLike) -> list[RealInput]:
+def midpoint_line_xy(line: RealSequences) -> list[RealNumber]:
     """Compute the midpoint of a line defined by two points.
 
     Parameters
@@ -101,7 +101,7 @@ def midpoint_line_xy(line: PointsLike) -> list[RealInput]:
     return midpoint_point_point_xy(*line)
 
 
-def centroid_points(points: PointsLike) -> list[RealInput]:
+def centroid_points(points: RealSequences) -> list[RealNumber]:
     """Compute the centroid of a set of points.
 
     Parameters
@@ -131,7 +131,7 @@ def centroid_points(points: PointsLike) -> list[RealInput]:
     return [sum(x) / p, sum(y) / p, sum(z) / p]
 
 
-def centroid_points_weighted(points: Sequence[Sequence[float]], weights: Sequence[float]) -> list[RealInput]:
+def centroid_points_weighted(points: Sequence[Sequence[float]], weights: Sequence[float]) -> list[RealNumber]:
     """Compute the weighted centroid of a set of points. The weights can be any between minus and plus infinity.
 
     Parameters
@@ -152,7 +152,7 @@ def centroid_points_weighted(points: Sequence[Sequence[float]], weights: Sequenc
     return vector
 
 
-def centroid_points_xy(points: PointsLike) -> list[RealInput]:
+def centroid_points_xy(points: RealSequences) -> list[RealNumber]:
     """Compute the centroid of a set of points lying in the XY-plane.
 
     Parameters
@@ -182,7 +182,7 @@ def centroid_points_xy(points: PointsLike) -> list[RealInput]:
     return [sum(x) / p, sum(y) / p, 0.0]
 
 
-def centroid_polygon(polygon: PointsLike) -> PointLike:
+def centroid_polygon(polygon: RealSequences) -> RealSequence:
     r"""Compute the centroid of the surface of a polygon.
 
     Parameters
@@ -192,7 +192,7 @@ def centroid_polygon(polygon: PointsLike) -> PointLike:
 
     Returns
     -------
-    PointLike
+    RealSequence
         The XYZ coordinates of the centroid.
 
     Raises
@@ -288,7 +288,7 @@ def centroid_polygon(polygon: PointsLike) -> PointLike:
     return [cx / A2, cy / A2, cz / A2]
 
 
-def centroid_polygon_xy(polygon: PointsLike) -> list[RealInput]:
+def centroid_polygon_xy(polygon: RealSequences) -> list[RealNumber]:
     r"""Compute the centroid of the surface of a polygon projected to the XY plane.
 
     Parameters
@@ -387,7 +387,7 @@ def centroid_polygon_xy(polygon: PointsLike) -> list[RealInput]:
     return [cx / A2, cy / A2, 0.0]
 
 
-def centroid_polygon_vertices(polygon: PointsLike) -> list[RealInput]:
+def centroid_polygon_vertices(polygon: RealSequences) -> list[RealNumber]:
     """Compute the centroid of the vertices of a polygon.
 
     Parameters
@@ -404,7 +404,7 @@ def centroid_polygon_vertices(polygon: PointsLike) -> list[RealInput]:
     return centroid_points(polygon)
 
 
-def centroid_polygon_vertices_xy(polygon: PointsLike) -> list[RealInput]:
+def centroid_polygon_vertices_xy(polygon: RealSequences) -> list[RealNumber]:
     """Compute the centroid of the vertices of a polygon projected to the XY plane.
 
     Parameters
@@ -493,7 +493,7 @@ def centroid_polygon_edges_xy(polygon: Sequence[Sequence[float]]) -> list[float]
     return [cx / L, cy / L, 0.0]
 
 
-def centroid_polyhedron(polyhedron: VerticesFaces) -> list[RealInput]:
+def centroid_polyhedron(polyhedron: VerticesFaces) -> list[RealNumber]:
     """Compute the center of mass of a polyhedron.
 
     Parameters

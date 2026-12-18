@@ -1,12 +1,12 @@
 from collections.abc import Sequence
 
-from compas.geometry._typing import PlaneType
+from compas.geometry._typing import PlaneLike
 from compas.plugins import pluggable
-from compas.typing import PointGroupsLike
+from compas.typing import RealSequenceGroups
 from compas.typing import VerticesFaces
 
 
-def trimesh_slice(mesh: VerticesFaces, planes: Sequence[PlaneType]) -> PointGroupsLike:
+def trimesh_slice(mesh: VerticesFaces, planes: Sequence[PlaneLike]) -> RealSequenceGroups:
     """Slice a triangle mesh with multiple planes.
 
     Parameters
@@ -18,7 +18,7 @@ def trimesh_slice(mesh: VerticesFaces, planes: Sequence[PlaneType]) -> PointGrou
 
     Returns
     -------
-    PointGroupsLike
+    RealSequenceGroups
         Slice polyline coordinate buffers.
 
     Notes
@@ -30,5 +30,5 @@ def trimesh_slice(mesh: VerticesFaces, planes: Sequence[PlaneType]) -> PointGrou
 
 
 @pluggable(category="trimesh")
-def _trimesh_slice(mesh: VerticesFaces, planes: Sequence[PlaneType]) -> PointGroupsLike:
+def _trimesh_slice(mesh: VerticesFaces, planes: Sequence[PlaneLike]) -> RealSequenceGroups:
     raise NotImplementedError

@@ -56,6 +56,16 @@ All extension points select one implementation, the available plugin with the
 highest priority, except where the Notes column states that all plugins are
 called.
 
+## Return values
+
+Plugin dispatch returns the implementation's result directly. Use the declared
+return annotation and the documented shape and ordering for the operation.
+Structural return types such as `VerticesFaces` and `RealSequences` accept
+NumPy buffers alongside Python sequences. Where a return annotation includes a
+SciPy sparse type, a plugin can return that representation directly. For
+example, `trimesh_massmatrix` accepts either the per-vertex mass values or a
+sparse diagonal matrix containing them.
+
 ## Extension points by category
 
 ### `booleans`

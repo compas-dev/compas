@@ -18,10 +18,9 @@ from compas.linalg.vectors import subtract_vectors
 from compas.linalg.vectors import subtract_vectors_xy
 from compas.linalg.vectors import vector_component
 from compas.linalg.vectors import vector_component_xy
-from compas.typing import PointLike
-from compas.typing import PointsLike
-from compas.typing import RealInput
-from compas.typing import VectorLike
+from compas.typing import RealNumber
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 from .angles import angle_vectors
 from .distance import closest_point_on_line
@@ -42,7 +41,7 @@ from .transformations_deprecated import world_to_local_coordinates as world_to_l
 
 # this function will not always work
 # it is also a duplicate of stuff found in matrices and frame
-def local_axes(a: PointLike, b: PointLike, c: PointLike) -> tuple[list[RealInput], list[RealInput], list[RealInput]]:
+def local_axes(a: RealSequence, b: RealSequence, c: RealSequence) -> tuple[list[RealNumber], list[RealNumber], list[RealNumber]]:
     # Raw coordinate sequences do not necessarily support vector subtraction.
     u = subtract_vectors(b, a)
     v = subtract_vectors(c, a)
@@ -51,7 +50,7 @@ def local_axes(a: PointLike, b: PointLike, c: PointLike) -> tuple[list[RealInput
     return normalize_vector(u), normalize_vector(v), normalize_vector(w)
 
 
-def orthonormalize_axes(xaxis: VectorLike, yaxis: VectorLike) -> tuple[list[RealInput], list[RealInput]]:
+def orthonormalize_axes(xaxis: RealSequence, yaxis: RealSequence) -> tuple[list[RealNumber], list[RealNumber]]:
     """Corrects xaxis and yaxis to be unit vectors and orthonormal.
 
     Parameters
@@ -63,7 +62,7 @@ def orthonormalize_axes(xaxis: VectorLike, yaxis: VectorLike) -> tuple[list[Real
 
     Returns
     -------
-    tuple[list[RealInput], list[RealInput]]
+    tuple[list[RealNumber], list[RealNumber]]
         The corrected x and y axes, in that order.
 
     Raises
@@ -101,7 +100,7 @@ def orthonormalize_axes(xaxis: VectorLike, yaxis: VectorLike) -> tuple[list[Real
 # ==============================================================================
 
 
-def translate_points(points: PointsLike, vector: VectorLike) -> list[list[RealInput]]:
+def translate_points(points: RealSequences, vector: RealSequence) -> list[list[RealNumber]]:
     """Translate points.
 
     Parameters
@@ -113,14 +112,14 @@ def translate_points(points: PointsLike, vector: VectorLike) -> list[list[RealIn
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         The translated points.
 
     """
     return [add_vectors(point, vector) for point in points]
 
 
-def translate_points_xy(points: PointsLike, vector: VectorLike) -> list[list[RealInput]]:
+def translate_points_xy(points: RealSequences, vector: RealSequence) -> list[list[RealNumber]]:
     """Translate points and in the XY plane.
 
     Parameters
@@ -132,7 +131,7 @@ def translate_points_xy(points: PointsLike, vector: VectorLike) -> list[list[Rea
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         The translated points in the XY plane (Z=0).
 
     """
@@ -144,7 +143,7 @@ def translate_points_xy(points: PointsLike, vector: VectorLike) -> list[list[Rea
 # ==============================================================================
 
 
-def scale_points(points: PointsLike, scale: RealInput) -> list[list[RealInput]]:
+def scale_points(points: RealSequences, scale: RealNumber) -> list[list[RealNumber]]:
     """Scale points.
 
     Parameters
@@ -156,7 +155,7 @@ def scale_points(points: PointsLike, scale: RealInput) -> list[list[RealInput]]:
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         The scaled points.
 
     """
@@ -164,7 +163,7 @@ def scale_points(points: PointsLike, scale: RealInput) -> list[list[RealInput]]:
     return _transform_point_list(points, T)
 
 
-def scale_points_xy(points: PointsLike, scale: RealInput) -> list[list[RealInput]]:
+def scale_points_xy(points: RealSequences, scale: RealNumber) -> list[list[RealNumber]]:
     """Scale points in the XY plane.
 
     Parameters
@@ -176,7 +175,7 @@ def scale_points_xy(points: PointsLike, scale: RealInput) -> list[list[RealInput
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         The scaled points in the XY plane (Z=0).
 
     """
@@ -190,11 +189,11 @@ def scale_points_xy(points: PointsLike, scale: RealInput) -> list[list[RealInput
 
 
 def rotate_points(
-    points: PointsLike,
+    points: RealSequences,
     angle: float,
-    axis: Union[VectorLike, None] = None,
-    origin: Union[PointLike, None] = None,
-) -> list[list[RealInput]]:
+    axis: Union[RealSequence, None] = None,
+    origin: Union[RealSequence, None] = None,
+) -> list[list[RealNumber]]:
     """Rotates points around an arbitrary axis in 3D.
 
     Parameters
@@ -212,7 +211,7 @@ def rotate_points(
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         The rotated points
 
     Notes
@@ -233,7 +232,7 @@ def rotate_points(
     return _transform_point_list(points, R)
 
 
-def rotate_points_xy(points: PointsLike, angle: float, origin: Union[PointLike, None] = None) -> list[list[RealInput]]:
+def rotate_points_xy(points: RealSequences, angle: float, origin: Union[RealSequence, None] = None) -> list[list[RealNumber]]:
     """Rotates points in the XY plane around the Z axis at a specific origin.
 
     Parameters
@@ -248,7 +247,7 @@ def rotate_points_xy(points: PointsLike, angle: float, origin: Union[PointLike, 
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         The rotated points in the XY plane (Z=0).
 
     """
@@ -272,7 +271,7 @@ def rotate_points_xy(points: PointsLike, angle: float, origin: Union[PointLike, 
 # ==============================================================================
 
 
-def mirror_vector_vector(v1: VectorLike, v2: VectorLike) -> list[RealInput]:
+def mirror_vector_vector(v1: RealSequence, v2: RealSequence) -> list[RealNumber]:
     """Mirrors vector about vector.
 
     Parameters
@@ -299,7 +298,7 @@ def mirror_vector_vector(v1: VectorLike, v2: VectorLike) -> list[RealInput]:
     return subtract_vectors(v1, scale_vector(v2, 2 * dot_vectors(v1, v2)))
 
 
-def mirror_point_point(point: PointLike, mirror: PointLike) -> list[RealInput]:
+def mirror_point_point(point: RealSequence, mirror: RealSequence) -> list[RealNumber]:
     """Mirror a point about a point.
 
     Parameters
@@ -318,7 +317,7 @@ def mirror_point_point(point: PointLike, mirror: PointLike) -> list[RealInput]:
     return add_vectors(mirror, subtract_vectors(mirror, point))
 
 
-def mirror_point_point_xy(point: PointLike, mirror: PointLike) -> list[RealInput]:
+def mirror_point_point_xy(point: RealSequence, mirror: RealSequence) -> list[RealNumber]:
     """Mirror a point about a point.
 
     Parameters
@@ -337,7 +336,7 @@ def mirror_point_point_xy(point: PointLike, mirror: PointLike) -> list[RealInput
     return add_vectors_xy(mirror, subtract_vectors_xy(mirror, point))
 
 
-def mirror_points_point(points: PointsLike, mirror: PointLike) -> list[list[RealInput]]:
+def mirror_points_point(points: RealSequences, mirror: RealSequence) -> list[list[RealNumber]]:
     """Mirror multiple points about a point.
 
     Parameters
@@ -349,14 +348,14 @@ def mirror_points_point(points: PointsLike, mirror: PointLike) -> list[list[Real
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         The mirrored points, with Z=0.
 
     """
     return [mirror_point_point(point, mirror) for point in points]
 
 
-def mirror_points_point_xy(points: PointsLike, mirror: PointLike) -> list[list[RealInput]]:
+def mirror_points_point_xy(points: RealSequences, mirror: RealSequence) -> list[list[RealNumber]]:
     """Mirror multiple points about a point.
 
     Parameters
@@ -368,14 +367,14 @@ def mirror_points_point_xy(points: PointsLike, mirror: PointLike) -> list[list[R
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         The mirrored points, with Z=0.
 
     """
     return [mirror_point_point_xy(point, mirror) for point in points]
 
 
-def mirror_point_line(point: PointLike, line: PointsLike) -> list[RealInput]:
+def mirror_point_line(point: RealSequence, line: RealSequences) -> list[RealNumber]:
     """Mirror a point about a line.
 
     Parameters
@@ -395,7 +394,7 @@ def mirror_point_line(point: PointLike, line: PointsLike) -> list[RealInput]:
     return add_vectors(closest, subtract_vectors(closest, point))
 
 
-def mirror_point_line_xy(point: PointLike, line: PointsLike) -> list[RealInput]:
+def mirror_point_line_xy(point: RealSequence, line: RealSequences) -> list[RealNumber]:
     """Mirror a point about a line.
 
     Parameters
@@ -416,7 +415,7 @@ def mirror_point_line_xy(point: PointLike, line: PointsLike) -> list[RealInput]:
     return add_vectors_xy(closest, subtract_vectors_xy(closest, point))
 
 
-def mirror_points_line(points: PointsLike, line: PointsLike) -> list[list[RealInput]]:
+def mirror_points_line(points: RealSequences, line: RealSequences) -> list[list[RealNumber]]:
     """Mirror a point about a line.
 
     Parameters
@@ -428,14 +427,14 @@ def mirror_points_line(points: PointsLike, line: PointsLike) -> list[list[RealIn
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         The mirrored points.
 
     """
     return [mirror_point_line(point, line) for point in points]
 
 
-def mirror_points_line_xy(points: PointsLike, line: PointsLike) -> list[list[RealInput]]:
+def mirror_points_line_xy(points: RealSequences, line: RealSequences) -> list[list[RealNumber]]:
     """Mirror a point about a line.
 
     Parameters
@@ -447,14 +446,14 @@ def mirror_points_line_xy(points: PointsLike, line: PointsLike) -> list[list[Rea
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         The mirrored points.
 
     """
     return [mirror_point_line_xy(point, line) for point in points]
 
 
-def mirror_point_plane(point: PointLike, plane: PointsLike) -> list[RealInput]:
+def mirror_point_plane(point: RealSequence, plane: RealSequences) -> list[RealNumber]:
     """Mirror a point about a plane.
 
     Parameters
@@ -474,7 +473,7 @@ def mirror_point_plane(point: PointLike, plane: PointsLike) -> list[RealInput]:
     return add_vectors(closest, subtract_vectors(closest, point))
 
 
-def mirror_points_plane(points: PointsLike, plane: PointsLike) -> list[list[RealInput]]:
+def mirror_points_plane(points: RealSequences, plane: RealSequences) -> list[list[RealNumber]]:
     """Mirror a point about a plane.
 
     Parameters
@@ -486,7 +485,7 @@ def mirror_points_plane(points: PointsLike, plane: PointsLike) -> list[list[Real
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         The mirrored points.
 
     """
@@ -500,7 +499,7 @@ def mirror_points_plane(points: PointsLike, plane: PointsLike) -> list[list[Real
 # ==============================================================================
 
 
-def project_point_plane(point: PointLike, plane: PointsLike) -> list[RealInput]:
+def project_point_plane(point: RealSequence, plane: RealSequences) -> list[RealNumber]:
     """Project a point onto a plane.
 
     Parameters
@@ -548,7 +547,7 @@ def project_point_plane(point: PointLike, plane: PointsLike) -> list[RealInput]:
     return subtract_vectors(point, snormal)
 
 
-def project_points_plane(points: PointsLike, plane: PointsLike) -> list[list[RealInput]]:
+def project_points_plane(points: RealSequences, plane: RealSequences) -> list[list[RealNumber]]:
     """Project multiple points onto a plane.
 
     Parameters
@@ -560,7 +559,7 @@ def project_points_plane(points: PointsLike, plane: PointsLike) -> list[list[Rea
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         The projected points.
 
     See Also
@@ -571,7 +570,7 @@ def project_points_plane(points: PointsLike, plane: PointsLike) -> list[list[Rea
     return [project_point_plane(point, plane) for point in points]
 
 
-def project_point_line(point: PointLike, line: PointsLike) -> list[RealInput]:
+def project_point_line(point: RealSequence, line: RealSequences) -> list[RealNumber]:
     """Project a point onto a line.
 
     Parameters
@@ -603,7 +602,7 @@ def project_point_line(point: PointLike, line: PointsLike) -> list[RealInput]:
     return add_vectors(a, c)
 
 
-def project_point_line_xy(point: PointLike, line: PointsLike) -> list[RealInput]:
+def project_point_line_xy(point: RealSequence, line: RealSequences) -> list[RealNumber]:
     """Project a point onto a line in the XY plane.
 
     Parameters
@@ -634,7 +633,7 @@ def project_point_line_xy(point: PointLike, line: PointsLike) -> list[RealInput]
     return add_vectors_xy(a, c)
 
 
-def project_points_line(points: PointsLike, line: PointsLike) -> list[list[RealInput]]:
+def project_points_line(points: RealSequences, line: RealSequences) -> list[list[RealNumber]]:
     """Project points onto a line.
 
     Parameters
@@ -646,7 +645,7 @@ def project_points_line(points: PointsLike, line: PointsLike) -> list[list[RealI
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         XYZ coordinates of the projected points.
 
     Notes
@@ -661,7 +660,7 @@ def project_points_line(points: PointsLike, line: PointsLike) -> list[list[RealI
     return [project_point_line(point, line) for point in points]
 
 
-def project_points_line_xy(points: PointsLike, line: PointsLike) -> list[list[RealInput]]:
+def project_points_line_xy(points: RealSequences, line: RealSequences) -> list[list[RealNumber]]:
     """Project points onto a line in the XY plane.
 
     Parameters
@@ -673,7 +672,7 @@ def project_points_line_xy(points: PointsLike, line: PointsLike) -> list[list[Re
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         XYZ coordinates of the projected points, with Z=0.
 
     Notes
@@ -694,10 +693,10 @@ def project_points_line_xy(points: PointsLike, line: PointsLike) -> list[list[Re
 
 
 def reflect_line_plane(
-    line: PointsLike,
-    plane: PointsLike,
+    line: RealSequences,
+    plane: RealSequences,
     tol: Union[float, None] = None,
-) -> Union[tuple[list[RealInput], list[RealInput]], None]:
+) -> Union[tuple[list[RealNumber], list[RealNumber]], None]:
     """Bounce a line of a reflection plane.
 
     Parameters
@@ -749,10 +748,10 @@ def reflect_line_plane(
 
 
 def reflect_line_triangle(
-    line: PointsLike,
-    triangle: PointsLike,
+    line: RealSequences,
+    triangle: RealSequences,
     tol: Union[float, None] = None,
-) -> Union[tuple[list[RealInput], list[RealInput]], None]:
+) -> Union[tuple[list[RealNumber], list[RealNumber]], None]:
     """Bounce a line of a reflection triangle.
 
     Parameters
@@ -815,10 +814,10 @@ def reflect_line_triangle(
 
 
 def orient_points(
-    points: PointsLike,
-    reference_plane: PointsLike,
-    target_plane: PointsLike,
-) -> list[list[RealInput]]:
+    points: RealSequences,
+    reference_plane: RealSequences,
+    target_plane: RealSequences,
+) -> list[list[RealNumber]]:
     """Orient points from one plane to another.
 
     Parameters
@@ -832,7 +831,7 @@ def orient_points(
 
     Returns
     -------
-    list[list[RealInput]]
+    list[list[RealNumber]]
         XYZ coordinates of the oriented points.
 
     Notes
@@ -878,6 +877,6 @@ def orient_points(
     return points
 
 
-def _transform_point_list(points: PointsLike, matrix: Sequence[Sequence[RealInput]]) -> list[list[RealInput]]:
+def _transform_point_list(points: RealSequences, matrix: Sequence[Sequence[RealNumber]]) -> list[list[RealNumber]]:
     result = linalg.transform_points(points, matrix)
     return result if isinstance(result, list) else result.tolist()

@@ -10,7 +10,7 @@ from compas.linalg.vectors import cross_vectors
 from compas.linalg.vectors import dot_vectors
 from compas.linalg.vectors import normalize_vector
 from compas.tolerance import TOL
-from compas.typing import PointsLike
+from compas.typing import RealSequences
 
 from .transformation import MatrixInput
 from .transformation import Transformation
@@ -62,7 +62,7 @@ class Reflection(Transformation):
     # ==========================================================================
 
     @classmethod
-    def from_plane(cls, plane: PointsLike) -> Self:
+    def from_plane(cls, plane: RealSequences) -> Self:
         """Construct a reflection transformation across a plane.
 
         Parameters
@@ -93,7 +93,7 @@ class Reflection(Transformation):
         return cls(matrix)
 
     @classmethod
-    def from_frame(cls, frame: PointsLike) -> Self:
+    def from_frame(cls, frame: RealSequences) -> Self:
         """Construct a reflection transformation across a frame's XY plane.
 
         Parameters

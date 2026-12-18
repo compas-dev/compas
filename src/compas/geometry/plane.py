@@ -11,13 +11,12 @@ from compas.geometry import Geometry
 from compas.geometry import bestfit_plane
 from compas.linalg.vectors import cross_vectors
 from compas.tolerance import TOL
-from compas.typing import PointLike
-from compas.typing import PointsLike
-from compas.typing import PointsProtocol
-from compas.typing import RealInput
-from compas.typing import VectorLike
+from compas.typing import IndexedBufferProtocol
+from compas.typing import RealNumber
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
-from ._typing import TransformationType
+from ._typing import TransformationLike
 from .point import Point
 from .vector import Vector
 
@@ -97,7 +96,7 @@ class Plane(Geometry):
     # Dunder methods
     # ==========================================================================
 
-    def __init__(self, point: PointLike, normal: VectorLike, name: Union[str, None] = None) -> None:
+    def __init__(self, point: RealSequence, normal: RealSequence, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._point: Union[Point, None] = None
         self._normal: Union[Vector, None] = None
@@ -128,7 +127,7 @@ class Plane(Geometry):
             return self.normal
         raise KeyError
 
-    def __setitem__(self, key: int, value: PointLike) -> None:
+    def __setitem__(self, key: int, value: RealSequence) -> None:
         if key == 0:
             self.point = value
             return
@@ -141,7 +140,7 @@ class Plane(Geometry):
         return iter([self.point, self.normal])
 
     def __eq__(self, other: object) -> bool:
-        if not isinstance(other, PointsProtocol):
+        if not isinstance(other, IndexedBufferProtocol):
             return False
         if len(other) != 2:
             return False
@@ -177,7 +176,7 @@ class Plane(Geometry):
         return self._point
 
     @point.setter
-    def point(self, point: PointLike) -> None:
+    def point(self, point: RealSequence) -> None:
         self._point = Point(point[0], point[1], point[2])
 
     @property
@@ -206,7 +205,7 @@ class Plane(Geometry):
         return self._normal
 
     @normal.setter
-    def normal(self, vector: VectorLike) -> None:
+    def normal(self, vector: RealSequence) -> None:
         self._normal = Vector(vector[0], vector[1], vector[2])
         self._normal.unitize()
 
@@ -243,7 +242,7 @@ class Plane(Geometry):
     # ==========================================================================
 
     @classmethod
-    def from_three_points(cls, a: PointLike, b: PointLike, c: PointLike) -> Self:
+    def from_three_points(cls, a: RealSequence, b: RealSequence, c: RealSequence) -> Self:
         """Construct a plane from three points in three-dimensional space.
 
         Parameters
@@ -278,7 +277,7 @@ class Plane(Geometry):
         return cls(a, normal)
 
     @classmethod
-    def from_point_and_two_vectors(cls, point: PointLike, u: VectorLike, v: VectorLike) -> Self:
+    def from_point_and_two_vectors(cls, point: RealSequence, u: RealSequence, v: RealSequence) -> Self:
         """Construct a plane from a base point and two vectors.
 
         Parameters
@@ -404,7 +403,7 @@ class Plane(Geometry):
         return cls(frame.point, frame.normal)
 
     @classmethod
-    def from_points(cls, points: PointsLike) -> Self:
+    def from_points(cls, points: RealSequences) -> Self:
         """Construct a plane from a collection of points.
 
         If the list contains more than three points, a plane is constructed that minimizes the distance to all points.
@@ -501,7 +500,7 @@ class Plane(Geometry):
         """
         return TOL.is_zero(self.normal.dot(other.normal), tol)
 
-    def contains_point(self, point: PointLike, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+    def contains_point(self, point: RealSequence, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Verify if a given point lies in the plane.
 
         Parameters
@@ -530,7 +529,7 @@ class Plane(Geometry):
 
     # move to Point.distance_to_plane?
     # point.distance_to_plane(plane)
-    def distance_to_point(self, point: PointLike) -> RealInput:
+    def distance_to_point(self, point: RealSequence) -> RealNumber:
         """Compute the distance from a given point to the plane.
 
         Parameters
@@ -556,7 +555,7 @@ class Plane(Geometry):
     # move to Point.closest_on_plane?
     # point.closest_on_plane(plane)
     # remove entirely?
-    def closest_point(self, point: PointLike) -> Point:
+    def closest_point(self, point: RealSequence) -> Point:
         """Compute the closest point on the plane to a given point.
 
         Parameters
@@ -585,7 +584,7 @@ class Plane(Geometry):
     # move to Point.projected_on_plane?
     # point.projected_on_plane(plane)
     # point.project_on_plane(plane)
-    def projected_point(self, point: PointLike, direction: Union[VectorLike, None] = None) -> Union[Point, None]:
+    def projected_point(self, point: RealSequence, direction: Union[RealSequence, None] = None) -> Union[Point, None]:
         """Returns the projection of a given point onto the plane.
 
         Parameters
@@ -624,7 +623,7 @@ class Plane(Geometry):
     # move to Point.mirrored_by_plane?
     # point.mirrored_by_plane(plane)
     # point.mirror_by_plane(plane)
-    def mirrored_point(self, point: PointLike) -> Point:
+    def mirrored_point(self, point: RealSequence) -> Point:
         """Returns the mirror image of a given point.
 
         Parameters
@@ -672,7 +671,7 @@ class Plane(Geometry):
     # Transformations
     # ==========================================================================
 
-    def transform(self, transformation: TransformationType) -> None:
+    def transform(self, transformation: TransformationLike) -> None:
         """Transform this plane.
 
         Parameters
