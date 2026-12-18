@@ -31,14 +31,28 @@ Multiple scene objects can be created for the same COMPAS data object, each with
 Core provides stable semantic scene-object types for data whose visualisation
 needs additional backend-neutral settings:
 
-- `ShapeObject` and `SurfaceObject` store the `u` and `v` discretization
+- `BoxObject` adds optional corner markers with `show_vertices`, `vertex_size`, and `vertex_color` alongside the box fill and edge controls.
+- `BrepObject` keeps the original BRep bound to the scene. It displays trimmed faces by default and stores independent opt-in edge and vertex display settings. These channels refer to the BRep's topology.
+- `ShapeObject` and `SurfaceObject` store the `u_resolution` and `v_resolution` discretization
   counts used to display analytic shapes and parametric surfaces. These counts
   are editable for producer axes that affect the polygonal representation;
   changing them does not mutate the represented analytic geometry.
-- `FrameObject` and `PlaneObject` store their display `size`.
-- `VectorObject` stores the vector's display `anchor`.
-- `MeshObject` stores `hide_coplanaredges` and `use_vertexcolors` in addition
+- `FrameObject` and `PlaneObject` store an editable `axis_length` or `base_size` in scene units. Frames expose `show_origin`. Planes expose `show_base` for the patch, perimeter, and base point, and `show_normal` for the normal arrow.
+- `PointObject` uses `color` and `show` for its single marker and stores `point_size`
+  in logical pixels.
+- `LineObject` uses `color` and `show` for the line segment and stores
+  `stroke_width` in logical pixels. It keeps the original `Line` bound to the scene.
+- `CircleObject` has separate stroke and center visibility switches. The stroke
+  uses `color` and `stroke_width`. The center marker uses `center_color` and
+  `center_size`. It is hidden by default.
+- `CurveObject` represents `Bezier`, `LineCurve`, and `NurbsCurve` with editable stroke and endpoint styles. Its `resolution` is the number of display segments over the curve's native domain.
+- `VectorObject` stores the vector's editable display `anchor` in item coordinates and the `show_anchor` setting.
+- `MeshObject` stores `hide_coplanar_edges` and `use_vertex_colors` in addition
   to its vertex, edge, and face settings.
+- `PolygonalSurfaceObject` provides the same component selection and styling using the original vertex, edge, and face indices of a `PolygonalSurface`.
+- `PolyhedronObject` styles the original indexed boundary of a `Polyhedron`.
+- `PlanarRegionObject` configures fill and the exterior and hole boundaries independently.
+- `PointcloudObject` exposes `show_points` and `point_size` for the cloud alongside its base color.
 
 These settings describe durable presentation intent. A visualisation backend
 decides how to draw them; changing the backend does not change the scene-object
@@ -58,7 +72,7 @@ False
 True
 ```
 
-## Visualiation Settings
+## Visualisation Settings
 
 Scene objects have visualisation settings that can be changed by setting the corresponding attributes.
 All scene objects have a color attribute.
@@ -94,6 +108,40 @@ For example, meshes can have different colors for the vertices, the edges, and t
 And the colors of vertices, edges, and faces can be specified individually, per element.
 See the section about mesh visualisation for more information.
 
+### Naming convention for display settings
+
+Use the name of the component the setting affects. A channel may expose
+`show_<component>`, `<component>_color`, and a size or width. Use a plural noun
+for a collection's visibility and a singular noun for its style. For example,
+`show_vertices` controls a set of vertices styled by `vertex_color` and
+`vertex_size`. Use `size` for a point marker and `width` for a stroke. Both use
+logical pixels. Name world-space dimensions for what they measure, such as
+`axis_length` and `base_size`.
+
+Every scene object has `name`, `show`, `color`, and `opacity`. Use `show` for
+the whole object. Use `color` as the primary color or the fallback for channels
+with their own color overrides. Add component controls when users can show or
+style that component independently.
+
+| Type group | Component and setting names |
+| --- | --- |
+| Point, Line, Vector, Plane, Frame | A Point has `point_size`. A Line and a Vector use `stroke_width`. A Vector has `anchor`, `show_anchor`, `anchor_color`, and `anchor_size`. A Plane uses `show_base` for the patch, perimeter, and base point, and `show_normal` for its normal arrow. Its dimensions and styles use `base_size`, `boundary_color`, `boundary_width`, `base_point_color`, `base_point_size`, `normal_color`, and `normal_width` where applicable. A Frame uses `axis_length`, `axis_width`, `show_origin`, `origin_color`, and `origin_size`. |
+| Polyline, Polygon, PolygonalSurface | A Polyline uses `stroke_width` for its path. A Polygon uses `show_fill` and `show_boundary`, with `boundary_color` and `boundary_width` for the perimeter. PolygonalSurface uses the same indexed vertex, edge, and face settings as Mesh. |
+| Curves | Use `stroke_width` and, if the stroke can be toggled separately, `show_stroke`. Use `show_center`, `center_color`, and `center_size` for a center marker. Use `show_endpoints`, `endpoint_color`, and `endpoint_size` for endpoint markers. When an authored display interval is needed, use `start_parameter` and `end_parameter`. Use `resolution` for a configurable curve sampling count. |
+| Surfaces | Use `show_fill` for the surface and `show_boundary`, `boundary_color`, and `boundary_width` for its perimeter when available. An optional parametric grid uses `show_isocurves`, `isocurve_color`, and `isocurve_width`. Use `u_resolution` and `v_resolution` for the corresponding discretization counts. |
+| Shapes | Use `show_fill` for the solid's shaded exterior and `show_edges`, `edge_color`, and `edge_width` for its geometric edges when available. Use `u_resolution` and `v_resolution` for discretization in the directions supported by the shape. |
+| Meshes | Use `show_vertices`, `show_edges`, and `show_faces` with optional `vertex_keys`, `edge_keys`, and `face_keys`. Use `vertex_color`, `edge_color`, and `face_color`, with `vertex_size` and `edge_width`. Use `hide_coplanar_edges` and `use_vertex_colors` where supported. Volumetric meshes also have `show_cells`, `cell_keys`, and `cell_color`. |
+| Graphs | Use `show_nodes` and `show_edges` with optional `node_keys` and `edge_keys`. Use `node_color`, `node_size`, `edge_color`, and `edge_width`. |
+
+A component switch is a boolean and its key selection is a separate field.
+An empty key selection means all source components of that kind. Turning a
+channel off preserves its selection. Use `edges` and `boundary` for source
+topology or geometric boundaries. Triangles generated for rendering and
+parametric isocurves have their own meanings.
+
+Core uses the same names in the Python API, editable declarations, and saved
+scene settings.
+
 ### Editable Attributes
 
 Stable scene-object classes declare which of their attributes may be exposed by
@@ -103,7 +151,7 @@ construct controls and refresh their views.
 
 ```pycon
 >>> attributes = type(sceneobj).editable_attributes()
->>> "show_surfaces" in attributes
+>>> "show_fill" in attributes
 True
 >>> sceneobj.update_editable_attribute("opacity", 0.5)
 >>> sceneobj.opacity
@@ -155,8 +203,8 @@ The scene-object payload has two state layers:
 - Type-specific state declared by `SceneStateField` is stored under the
   declaring class's namespace in the `extensions` mapping.
 
-For example, a shape scene object may serialize geometry display settings and
-shape resolution separately:
+For example, a shape scene object stores its display channels and resolution
+in its own namespace.
 
 ```python
 from compas.colors import Color
@@ -169,13 +217,11 @@ payload = {
     "opacity": 1.0,
     "show": True,
     "extensions": {
-        "compas.scene.GeometryObject": {
-            "show_points": False,
-            "show_lines": True,
-        },
         "compas.scene.ShapeObject": {
-            "u": 16,
-            "v": 16,
+            "show_fill": True,
+            "show_edges": True,
+            "u_resolution": 16,
+            "v_resolution": 16,
         },
     },
 }
@@ -298,7 +344,12 @@ entry without deleting its independently owned item.
 
 ## Saving Scenes and Data
 
-A serialized scene contains its hierarchy, ordered annotation collection,
+Use `scene.add_annotation_group(name, members)` to organize annotations by
+their entry GUIDs. A hidden group suppresses its members while retaining each
+entry's own visibility. Groups are stored in the scene and carry no spatial
+transformation.
+
+A serialized scene contains its hierarchy, ordered annotation collection, annotation groups,
 presentation state, and references to data objects by GUID. It does not embed
 or own those data objects. Serialize the data separately when it should outlive
 the current Python process.
@@ -331,6 +382,25 @@ To use a different scene object as the parent, pass it to `Scene.add`.
 >>> type(boxobj.parent).__name__
 'GeometryObject'
 ```
+
+### Migrating older scenes
+
+Load current scene files with `Scene.from_json`. To migrate a scene from schema
+4 through 8 or an unversioned scene with embedded items, read the JSON with the
+standard library and call `Scene.from_legacy_data`.
+
+```python
+import json
+
+from compas.scene import Scene
+
+with open("legacy-scene.json", encoding="utf-8") as source:
+    scene = Scene.from_legacy_data(json.load(source))
+```
+
+Pass `item_store=` with independently saved items keyed by GUID to upgrade
+generic shape occurrences that refer to boxes. Other references can also be
+bound by GUID after migration. Saving the result writes the current schema.
 
 ## Object transformations
 

@@ -4,29 +4,31 @@ from uuid import uuid4
 import pytest
 
 from compas.colors import Color
-from compas.geometry import Box
-from compas.geometry import Translation
+from compas.data import json_dumps
 from compas.datastructures import Graph
 from compas.datastructures import Mesh
 from compas.datastructures import VolMesh
-from compas.scene import GraphObject
-from compas.scene import GeometryObject
-from compas.scene import MeshObject
+from compas.geometry import Box
+from compas.geometry import Line
+from compas.geometry import Translation
+from compas.scene import DimensionStyle
+from compas.scene import DistanceDimension
+from compas.scene import DistanceDimensionLayout
 from compas.scene import FrameObject
+from compas.scene import GeometryObject
+from compas.scene import GraphObject
+from compas.scene import MeshObject
 from compas.scene import PlaneObject
-from compas.scene import ShapeObject
-from compas.scene import SurfaceObject
-from compas.scene import VectorObject
+from compas.scene import PointAnchor
 from compas.scene import Scene
-from compas.scene import SceneAnnotation
 from compas.scene import SceneItemNotBoundError
 from compas.scene import SceneObject
 from compas.scene import SceneStateField
+from compas.scene import BoxObject
+from compas.scene import ShapeObject
+from compas.scene import SurfaceObject
 from compas.scene import TextAnnotation
-from compas.scene import DistanceDimension
-from compas.scene import DistanceDimensionLayout
-from compas.scene import DimensionStyle
-from compas.scene import PointAnchor
+from compas.scene import VectorObject
 from compas.scene import VolMeshObject
 
 
@@ -69,7 +71,7 @@ def test_scene_serialization_separates_objects_from_hierarchy():
     box = scene.add(Box(), name="Box")
     data = scene.__data__
 
-    assert data["version"] == 6
+    assert data["version"] == Scene.SCHEMA_VERSION == 9
     assert [obj.guid for obj in data["objects"]] == [scene.root.guid, box.guid]
     assert data["annotations"] == []
     assert data["hierarchy"] == {
@@ -95,64 +97,41 @@ def test_scene_serialization_keeps_ordered_annotations_outside_hierarchy():
 def test_scene_schema_before_v4_is_a_clean_break():
     data = Scene().__data__
     data["version"] = 3
+    del data["annotation_groups"]
 
     with pytest.raises(ValueError, match="Unsupported scene schema version: 3"):
         Scene.__from_data__(data)
 
 
-def test_scene_schema_v4_distance_annotation_migrates_layout_on_binding():
-    dimension = DistanceDimension(PointAnchor([0, 0, 0]), PointAnchor([1, 0, 0]))
-    current_entry = SceneAnnotation(dimension)
-    legacy_entry_data = current_entry.__data__
-    del legacy_entry_data["layout"]
-    del legacy_entry_data["version"]
-    legacy_entry = SceneAnnotation.__from_data__(legacy_entry_data)
-    scene_data = Scene().__data__
-    scene_data["version"] = 4
-    scene_data["annotations"] = [legacy_entry]
-
-    restored = Scene.__from_data__(scene_data)
-
-    assert restored.annotations[0].layout is None
-    restored.bind(dimension)
-    assert restored.annotations[0].layout == DistanceDimensionLayout()
-
-
-def test_scene_schema_v4_text_annotation_keeps_layout_none_on_binding():
-    text = TextAnnotation("A", [0, 0, 0])
-    current_entry = SceneAnnotation(text)
-    legacy_entry_data = current_entry.__data__
-    del legacy_entry_data["layout"]
-    del legacy_entry_data["version"]
-    legacy_entry = SceneAnnotation.__from_data__(legacy_entry_data)
-    scene_data = Scene().__data__
-    scene_data["version"] = 4
-    scene_data["annotations"] = [legacy_entry]
-
-    restored = Scene.__from_data__(scene_data)
-    restored.bind(text)
-
-    assert restored.annotations[0].layout is None
-
-
-def test_real_schema_v4_json_migrates_unversioned_annotation_payload_before_binding():
-    dimension = DistanceDimension(PointAnchor([0, 0, 0]), PointAnchor([1, 0, 0]))
+@pytest.mark.parametrize(
+    ("item", "expected_layout"),
+    [
+        (DistanceDimension(PointAnchor([0, 0, 0]), PointAnchor([1, 0, 0])), DistanceDimensionLayout()),
+        (TextAnnotation("A", [0, 0, 0]), None),
+    ],
+)
+def test_scene_schema_v4_annotations_require_explicit_migration(item, expected_layout):
     scene = Scene(context=None, _detect_context=False)
-    scene.add_annotation(dimension)
+    scene.add_annotation(item)
     payload = json.loads(scene.to_jsonstring())
     payload["data"]["version"] = 4
+    del payload["data"]["annotation_groups"]
     entry_data = payload["data"]["annotations"][0]["data"]
     del entry_data["version"]
+    del entry_data["color"]
     del entry_data["layout"]
 
-    restored = Scene.from_jsonstring(json.dumps(payload))
+    with pytest.raises(ValueError, match="Scene.from_legacy_data"):
+        Scene.from_jsonstring(json.dumps(payload))
 
+    restored = Scene.from_legacy_data(payload)
     assert restored.annotations[0].layout is None
-    restored.bind(dimension)
-    assert restored.annotations[0].layout == DistanceDimensionLayout()
+    restored.bind(item)
+    assert restored.annotations[0].layout == expected_layout
+    assert restored.__data__["version"] == Scene.SCHEMA_VERSION
 
 
-def test_schema_v6_json_rejects_versioned_annotation_missing_layout():
+def test_current_scene_rejects_annotation_missing_layout():
     dimension = DistanceDimension(PointAnchor([0, 0, 0]), PointAnchor([1, 0, 0]))
     scene = Scene(context=None, _detect_context=False)
     scene.add_annotation(dimension)
@@ -163,17 +142,20 @@ def test_schema_v6_json_rejects_versioned_annotation_missing_layout():
         Scene.from_jsonstring(json.dumps(payload))
 
 
-def test_schema_v6_json_rejects_unversioned_legacy_annotation_shape():
+def test_schema_v6_migration_rejects_unversioned_legacy_annotation_shape():
     dimension = DistanceDimension(PointAnchor([0, 0, 0]), PointAnchor([1, 0, 0]))
     scene = Scene(context=None, _detect_context=False)
     scene.add_annotation(dimension)
     payload = json.loads(scene.to_jsonstring())
+    payload["data"]["version"] = 6
+    del payload["data"]["annotation_groups"]
     entry_data = payload["data"]["annotations"][0]["data"]
     del entry_data["version"]
+    del entry_data["color"]
     del entry_data["layout"]
 
     with pytest.raises(ValueError, match="version 6 requires current scene-annotation entries"):
-        Scene.from_jsonstring(json.dumps(payload))
+        Scene.from_legacy_data(payload)
 
 
 def test_scene_schema_v5_migrates_legacy_dimension_style_without_changing_appearance():
@@ -182,13 +164,15 @@ def test_scene_schema_v5_migrates_legacy_dimension_style_without_changing_appear
     scene.add_annotation(dimension, style=DimensionStyle(line_width=4.5))
     payload = json.loads(scene.to_jsonstring())
     payload["data"]["version"] = 5
+    del payload["data"]["annotation_groups"]
     entry_data = payload["data"]["annotations"][0]["data"]
     entry_data["version"] = 2
+    del entry_data["color"]
     style_data = entry_data["style"]["data"]
     del style_data["version"]
     del style_data["extension_line_width"]
 
-    restored = Scene.from_jsonstring(json.dumps(payload))
+    restored = Scene.from_legacy_data(payload)
 
     assert restored.annotations[0].style.line_width == 4.5
     assert restored.annotations[0].style.extension_line_width == 4.5
@@ -199,15 +183,20 @@ def test_scene_schema_v6_rejects_legacy_dimension_style():
     scene = Scene(context=None, _detect_context=False)
     scene.add_annotation(dimension)
     payload = json.loads(scene.to_jsonstring())
-    style_data = payload["data"]["annotations"][0]["data"]["style"]["data"]
+    payload["data"]["version"] = 6
+    del payload["data"]["annotation_groups"]
+    entry_data = payload["data"]["annotations"][0]["data"]
+    entry_data["version"] = 3
+    del entry_data["color"]
+    style_data = entry_data["style"]["data"]
     del style_data["version"]
     del style_data["extension_line_width"]
 
     with pytest.raises(ValueError, match="version 6 requires current dimension-style payloads"):
-        Scene.from_jsonstring(json.dumps(payload))
+        Scene.from_legacy_data(payload)
 
 
-def test_scene_schema_v6_rejects_current_style_missing_extension_line_width():
+def test_current_scene_rejects_dimension_style_missing_extension_line_width():
     dimension = DistanceDimension(PointAnchor([0, 0, 0]), PointAnchor([1, 0, 0]))
     scene = Scene(context=None, _detect_context=False)
     scene.add_annotation(dimension)
@@ -303,17 +292,18 @@ def test_type_specific_sceneobject_state_roundtrips():
     mesh = Mesh.from_vertices_and_faces([[0, 0, 0], [1, 0, 0], [0, 1, 0]], [[0, 1, 2]])
     graph = Graph()
     graph.add_node(0, x=0, y=0, z=0)
+    graph.add_edge(("layer", 1), 0)
     volmesh = VolMesh.from_vertices_and_cells([[0, 0, 0]], [])
     scene = Scene()
     meshobject = scene.add(
         mesh,
         show_vertices=True,
-        vertexsize=3.0,
-        hide_coplanaredges=True,
-        use_vertexcolors=True,
+        vertex_size=3.0,
+        hide_coplanar_edges=True,
+        use_vertex_colors=True,
     )
-    graphobject = scene.add(graph, show_nodes=False, edgewidth=2.0)
-    volmeshobject = scene.add(volmesh, show_cells=False, vertexsize=4.0)
+    graphobject = scene.add(graph, show_nodes=False, node_keys=[("layer", 1)], edge_keys=[(("layer", 1), 0)], edge_width=2.0)
+    volmeshobject = scene.add(volmesh, show_cells=False, cell_keys=[0], vertex_keys=[0], vertex_size=4.0)
 
     restored = Scene.from_jsonstring(scene.to_jsonstring())
 
@@ -322,18 +312,25 @@ def test_type_specific_sceneobject_state_roundtrips():
     restored_volmesh = restored.object(volmeshobject.guid)
     assert isinstance(restored_mesh, MeshObject)
     assert restored_mesh.show_vertices is True
-    assert restored_mesh.vertexsize == 3.0
-    assert restored_mesh.hide_coplanaredges is True
-    assert restored_mesh.use_vertexcolors is True
+    assert restored_mesh.vertex_size == 3.0
+    assert restored_mesh.hide_coplanar_edges is True
+    assert restored_mesh.use_vertex_colors is True
     assert isinstance(restored_graph, GraphObject)
     assert restored_graph.show_nodes is False
-    assert restored_graph.edgewidth == 2.0
+    assert restored_graph.node_keys == [("layer", 1)]
+    assert restored_graph.edge_keys == [(("layer", 1), 0)]
+    restored_graph.update_editable_attribute("show_nodes", True)
+    assert restored_graph.node_keys == [("layer", 1)]
+    with pytest.raises(TypeError, match="requires a boolean"):
+        restored_graph.update_editable_attribute("show_nodes", [0])
+    assert restored_graph.edge_width == 2.0
     assert isinstance(restored_volmesh, VolMeshObject)
     assert restored_volmesh.show_cells is False
-    assert restored_volmesh.vertexsize == 4.0
+    assert restored_volmesh.cell_keys == [0] and restored_volmesh.vertex_keys == [0]
+    assert restored_volmesh.vertex_size == 4.0
 
 
-@pytest.mark.parametrize(("attribute", "key"), [("facecolor", 0), ("edgecolor", (0, 1)), ("vertexcolor", 0)])
+@pytest.mark.parametrize(("attribute", "key"), [("face_color", 0), ("edge_color", (0, 1)), ("vertex_color", 0)])
 def test_mesh_color_overrides_roundtrip_without_explicit_color_keys(attribute, key):
     mesh = Mesh.from_vertices_and_faces([[0, 0, 0], [1, 0, 0], [0, 1, 0]], [[0, 1, 2]])
     scene = Scene()
@@ -347,19 +344,59 @@ def test_mesh_color_overrides_roundtrip_without_explicit_color_keys(attribute, k
     assert colors[key] == Color.red()
 
 
+def test_legacy_box_migration_preserves_occurrences_and_vertex_settings():
+    from compas.geometry import Box
+    from compas.geometry import Translation
+
+    scene = Scene()
+    box = Box(1, 2, 3)
+    group = scene.add_group("Assembly")
+    placement = Translation.from_vector([4, 5, 6])
+    first = scene.add_object(ShapeObject(item=box, name="Left", show_fill=False, edge_color=Color.green(), edge_width=3, transformation=placement), parent=group)
+    second = scene.add_object(ShapeObject(item=box, name="Right", show_edges=False))
+    payload = json.loads(scene.to_jsonstring())
+    payload["data"]["version"] = 8
+    items = {box.guid: box}
+
+    restored = Scene.from_legacy_data(payload, item_store=items)
+    left, right = restored.object(first.guid), restored.object(second.guid)
+    assert isinstance(left, BoxObject) and isinstance(right, BoxObject)
+    assert left.box is right.box is box
+    assert left.name == "Left" and left.parent.guid == group.guid and left.transformation == placement
+    assert not left.show_fill and left.edge_color == Color.green() and left.edge_width == 3
+    assert not right.show_edges and not left.show_vertices and not right.show_vertices
+    assert "show_vertices" in left.editable_attributes()
+    assert "u_resolution" not in left.editable_attributes() and "v_resolution" not in left.editable_attributes()
+
+
+@pytest.mark.parametrize("bind", [Scene.bind, lambda scene, item: scene.bind_many([item]), lambda scene, item: scene.attach_item_store({item.guid: item})])
+def test_normal_scene_binding_preserves_generic_shape_occurrences(bind):
+    scene = Scene()
+    box = Box()
+    original = scene.add_object(ShapeObject(item=box))
+
+    restored = Scene.from_jsonstring(scene.to_jsonstring())
+    occurrence = restored.object(original.guid)
+    bind(restored, box)
+
+    assert type(occurrence) is ShapeObject
+    assert restored.object(original.guid) is occurrence
+    assert occurrence.item is box
+
+
 def test_geometry_specific_sceneobject_state_roundtrips():
     from compas.geometry import Box
     from compas.geometry import Frame
-    from compas.geometry import Plane
     from compas.geometry import PlanarSurface
+    from compas.geometry import Plane
     from compas.geometry import Point
     from compas.geometry import Vector
 
     scene = Scene()
-    shapeobject = scene.add(Box(), u=8, v=12)
-    surfaceobject = scene.add(PlanarSurface(), u=5, v=7)
-    frameobject = scene.add(Frame.worldXY(), size=2.0)
-    planeobject = scene.add(Plane.worldXY(), size=3.0)
+    shapeobject = scene.add(Box(), show_edges=False, show_vertices=True, vertex_size=9, vertex_color=Color.red())
+    surfaceobject = scene.add(PlanarSurface(), u_resolution=5, v_resolution=7, show_boundary=False, show_isocurves=True, isocurve_color=Color.green())
+    frameobject = scene.add(Frame.worldXY(), axis_length=2.0, axis_width=3, show_origin=True)
+    planeobject = scene.add(Plane.worldXY(), base_size=3.0, boundary_width=2, normal_width=4)
     vectorobject = scene.add(Vector(1, 2, 3), anchor=Point(4, 5, 6))
 
     restored = Scene.from_jsonstring(scene.to_jsonstring())
@@ -369,14 +406,17 @@ def test_geometry_specific_sceneobject_state_roundtrips():
     restored_frame = restored.object(frameobject.guid)
     restored_plane = restored.object(planeobject.guid)
     restored_vector = restored.object(vectorobject.guid)
-    assert isinstance(restored_shape, ShapeObject)
-    assert (restored_shape.u, restored_shape.v) == (8, 12)
+    assert isinstance(restored_shape, BoxObject)
+    assert restored_shape.show_fill and not restored_shape.show_edges
+    assert restored_shape.show_vertices and restored_shape.vertex_size == 9 and restored_shape.vertex_color == Color.red()
     assert isinstance(restored_surface, SurfaceObject)
-    assert (restored_surface.u, restored_surface.v) == (5, 7)
+    assert (restored_surface.u_resolution, restored_surface.v_resolution) == (5, 7)
+    assert not restored_surface.show_boundary and restored_surface.show_isocurves
+    assert restored_surface.isocurve_color == Color.green()
     assert isinstance(restored_frame, FrameObject)
-    assert restored_frame.size == 2.0
+    assert restored_frame.axis_length == 2.0 and restored_frame.axis_width == 3 and restored_frame.show_origin
     assert isinstance(restored_plane, PlaneObject)
-    assert restored_plane.size == 3.0
+    assert restored_plane.base_size == 3.0 and restored_plane.boundary_width == 2 and restored_plane.normal_width == 4
     assert isinstance(restored_vector, VectorObject)
     assert restored_vector.anchor == Point(4, 5, 6)
 
@@ -423,3 +463,245 @@ def test_scene_rejects_invalid_closed_schema(change, message):
 
     with pytest.raises((TypeError, ValueError), match=message):
         Scene.__from_data__(data)
+
+
+def test_mesh_migrates_saved_component_lists_and_round_trips_hidden_subsets():
+    mesh = Mesh.from_vertices_and_faces([[0, 0, 0], [1, 0, 0], [0, 1, 0]], [[0, 1, 2]])
+    scene = Scene()
+    target = scene.add(mesh)
+    legacy = json.loads(scene.to_jsonstring())
+    state = legacy["data"]["objects"][1]["data"]["extensions"]["compas.scene.MeshObject"]
+    for key in ("vertex_keys", "edge_keys", "face_keys"):
+        state.pop(key)
+    state.update(show_vertices=[0], show_edges=[[0, 1]], show_faces=[])
+
+    with pytest.raises(ValueError, match="Invalid scene-state field"):
+        Scene.from_legacy_data(legacy)
+    legacy["data"]["version"] = 6
+    del legacy["data"]["annotation_groups"]
+    restored = Scene.from_legacy_data(legacy).object(target.guid)
+    assert restored.show_vertices is True and restored.vertex_keys == [0]
+    assert restored.show_edges is True and restored.edge_keys == [(0, 1)]
+    assert restored.show_faces is False and restored.face_keys == []
+    restored.show_edges = False
+    current = MeshObject.from_jsonstring(restored.to_jsonstring())
+    assert current.show_edges is False and current.edge_keys == [(0, 1)]
+    with pytest.raises(TypeError, match="requires a boolean"):
+        current.update_editable_attribute("show_edges", [(0, 1)])
+    assert current.show_edges is False
+
+    with pytest.raises(TypeError):
+        current.update_editable_attribute("edge_keys", [0, 1])
+    assert current.edge_keys == [(0, 1)]
+
+
+@pytest.mark.parametrize("version", [None, 6])
+def test_migrate_scene_preserves_geometry_settings_and_ids(version):
+    from compas.geometry import Frame
+    from compas.geometry import Plane
+    from compas.geometry import Vector
+
+    scene = Scene("Survey")
+    group = scene.add_group("Reference geometry", transformation=Translation.from_vector([1, 2, 3]))
+    frame = scene.add(Frame.worldXY(), parent=group)
+    plane = scene.add(Plane.worldXY(), parent=group)
+    vector = scene.add(Vector(1, 0, 0), parent=group)
+    data = json.loads(scene.to_jsonstring())
+    del data["data"]["annotation_groups"]
+    if version is None:
+        del data["data"]["version"]
+    else:
+        data["data"]["version"] = version
+    records = {record["guid"]: record["data"] for record in data["data"]["objects"]}
+    point_color = json.loads(json_dumps(Color.red()))
+    line_color = json.loads(json_dumps(Color.green()))
+    surface_color = json.loads(json_dumps(Color.blue()))
+    geometry = {"show_points": True, "pointcolor": point_color, "pointsize": 9, "linecolor": line_color, "linewidth": 3, "surfacecolor": surface_color}
+    for obj, specific in (
+        (frame, {"size": 4}),
+        (plane, {"size": 5, "show_base": False, "show_normal": True}),
+        (vector, {"anchor": records[str(vector.guid)]["extensions"]["compas.scene.VectorObject"]["anchor"]}),
+    ):
+        records[str(obj.guid)]["extensions"] = {
+            f"compas.scene.{type(obj).__name__}": specific,
+            "compas.scene.GeometryObject": {**geometry, "custom": 42},
+            "app.settings": {"label": "keep"},
+        }
+
+    snapshot = json.dumps(data)
+    restored = Scene.from_legacy_data(data)
+    assert json.dumps(data) == snapshot and restored.guid == scene.guid
+    assert restored.__data__["version"] == Scene.SCHEMA_VERSION
+    restored.bind_many(scene.item_store.values())
+    new_frame, new_plane, new_vector = (restored.object(obj.guid) for obj in (frame, plane, vector))
+    assert new_frame.parent is new_plane.parent is new_vector.parent is restored.object(group.guid)
+    assert new_frame.worldtransformation == frame.worldtransformation
+    assert new_frame.axis_length == 4 and new_frame.axis_width == 3 and new_frame.show_origin
+    assert new_frame.origin_size == 9 and new_frame.origin_color == Color.red()
+    assert new_plane.base_size == 5 and not new_plane.show_base and new_plane.show_normal
+    assert new_plane.color == Color.blue() and new_plane.base_point_color == Color.red()
+    assert new_plane.boundary_color == new_plane.normal_color == Color.green()
+    assert new_plane.boundary_width == new_plane.normal_width == 3
+    assert new_vector.show_anchor and new_vector.anchor_size == 9
+    assert new_vector.color == Color.green() and new_vector.stroke_width == 3
+    assert new_vector.item is vector.item
+    state = new_vector.__data__["extensions"]
+    assert state["compas.scene.GeometryObject"] == {"custom": 42}
+    assert state["app.settings"] == {"label": "keep"}
+    assert Scene.from_jsonstring(restored.to_jsonstring()).object(plane.guid).__data__ == new_plane.__data__
+
+
+@pytest.mark.parametrize("with_envelope", [False, True])
+def test_migrate_unversioned_tree_with_embedded_graph_and_shared_items(with_envelope):
+    class ImportedScene(Scene):
+        pass
+
+    graph = Graph()
+    graph.add_edge("a", "b")
+    settings = {"show_nodes": ["a"], "show_edges": [], "nodesize": 7}
+    children = [{"item": str(graph.guid), "settings": {**settings, "name": name}, "children": []} for name in ("First", "Second")]
+    legacy = {
+        "name": "Embedded",
+        "root": {"settings": {}, "children": [{"settings": {"name": "Graphs"}, "children": children}]},
+        "items": [graph],
+    }
+
+    scene = Scene()
+    envelope = {"dtype": scene.__dtype__, "guid": str(scene.guid), "name": "Envelope title", "data": legacy}
+    encoded = json_dumps(envelope if with_envelope else legacy)
+
+    if with_envelope:
+        with pytest.raises(ValueError, match="Unknown scene fields"):
+            Scene.from_jsonstring(encoded)
+
+    migrated = ImportedScene.from_legacy_data(json.loads(encoded))
+    assert isinstance(migrated, ImportedScene)
+    assert migrated.name == ("Envelope title" if with_envelope else "Embedded")
+    if with_envelope:
+        assert migrated.guid == scene.guid
+    group, first, second = migrated.objects
+    assert first.parent is second.parent is group
+    assert first.item is second.item and first.item.guid == graph.guid
+    assert first.show_nodes and first.node_keys == ["a"] and first.node_size == 7
+    assert not first.show_edges and first.edge_keys == []
+    assert migrated.__data__["version"] == Scene.SCHEMA_VERSION
+
+
+def test_external_item_store_is_shared_and_controls_lifetime():
+    item = Box(1)
+    replacement = Box(2)
+    store = {}
+    first = Scene(item_store=store)
+    second = Scene(item_store=store)
+    occurrence = first.add(item)
+    reference = second.add_reference(item.guid, name="Shared")
+
+    first.replace_item(occurrence, replacement)
+    first.clear(clear_context=False)
+    second.remove(reference)
+
+    assert first.item_store == second.item_store == {item.guid: item, replacement.guid: replacement}
+    assert store[item.guid] is item
+    assert reference.item is item
+
+
+def test_attach_external_store_merges_and_resolves_items_without_copying():
+    existing = Box(1)
+    external = Box(2)
+    scene = Scene()
+    bound = scene.add(existing)
+    reference = scene.add_reference(external.guid, name="External")
+    store = {external.guid: external}
+
+    assert scene.attach_item_store(store) is store
+    assert scene.attach_item_store() is store
+    assert store[existing.guid] is bound.item is existing
+    assert reference.item is external
+    with pytest.raises(ValueError, match="different external item store"):
+        scene.attach_item_store({})
+
+
+def test_external_store_attachment_and_binding_validate_before_writes():
+    item = Box(1)
+    duplicate = item.copy(copy_guid=True)
+    missing = Box(2)
+    scene = Scene()
+    scene.add(item)
+    scene.add_reference(missing.guid, name="Reference")
+
+    with pytest.raises(ValueError, match="different data item"):
+        scene.attach_item_store({item.guid: duplicate})
+    assert scene.item_store == {item.guid: item}
+
+    store = scene.attach_item_store({})
+    with pytest.raises(KeyError, match="does not reference"):
+        scene.bind_many([missing, Box(3)])
+    assert store == {item.guid: item}
+
+    scene.bind_many([missing])
+    assert store[missing.guid] is missing
+
+
+def test_external_store_checks_existing_reference_domains_and_normalizes_annotations():
+    dimension = DistanceDimension(PointAnchor([0, 0, 0]), PointAnchor([1, 0, 0]))
+    scene = Scene()
+    entry = scene.add_annotation_reference(dimension.guid, name="Dimension")
+    assert entry.style is None
+
+    scene.attach_item_store({dimension.guid: dimension})
+    assert entry.item is dimension
+    assert isinstance(entry.style, DimensionStyle)
+    assert isinstance(entry.layout, DistanceDimensionLayout)
+    with pytest.raises(TypeError, match="Annotation items belong"):
+        scene.add_reference(dimension.guid, name="Invalid spatial reference")
+
+
+def test_automatic_mesh_channel_colors_and_overrides_round_trip():
+    mesh = Box(1).to_polygonal_surface().to_mesh()
+    occurrence = MeshObject(item=mesh, color=Color(0, 0, 0, 0.7))
+    edge = next(mesh.edges())
+    occurrence.edge_color[edge] = Color.green()
+    assert occurrence.show_faces and occurrence.show_edges and occurrence.show_vertices
+    assert occurrence.vertex_size == 5.0 and occurrence.edge_width == 2.0
+    assert occurrence.face_color.default == Color(0, 0, 0, 0.7)
+    assert occurrence.edge_color.default == Color(0.25, 0.25, 0.25, 0.7)
+    assert occurrence.vertex_color.default == Color(0.5, 0.5, 0.5, 0.7)
+    occurrence.vertex_color.default = Color.yellow()
+    occurrence.show_edges = False
+
+    restored = MeshObject.from_jsonstring(occurrence.to_jsonstring())
+    restored.color = Color.white()
+    assert restored.edge_color.default == Color(0.6, 0.6, 0.6)
+    assert restored.vertex_size == 5.0 and restored.edge_width == 2.0
+    restored.color = Color.blue()
+    assert not restored.show_edges and restored.show_vertices
+    assert restored.face_color.default == Color.blue()
+    assert restored.edge_color.default == Color(0.25, 0.25, 1)
+    assert restored.edge_color[edge] == Color.green()
+    assert restored.vertex_color.default == Color.yellow()
+    restored.vertex_color.default = None
+    assert restored.vertex_color.default == Color(0.5, 0.5, 1)
+
+
+def test_legacy_scene_preserves_saved_colors_and_visibility():
+    scene = Scene()
+    mesh = scene.add(Box(1).to_polygonal_surface().to_mesh(), face_color=Color.cyan(), show_vertices=False, show_edges=False, vertex_size=1, edge_width=1)
+    box = scene.add(Box(1), color=Color.blue(), show_vertices=True)
+    line = scene.add(Line([0, 0, 0], [1, 0, 0]), color=Color.red())
+    note = scene.add_annotation(TextAnnotation("Survey", [0, 0, 0]))
+    data = json.loads(scene.to_jsonstring())
+    data["data"]["version"] = 8
+    objects = {record["guid"]: record["data"]["extensions"] for record in data["data"]["objects"]}
+    del objects[str(line.guid)]["compas.scene.StrokeObject"]
+    note_data = data["data"]["annotations"][0]["data"]
+    note_data["version"] = 3
+    del note_data["color"]
+
+    restored = Scene.from_legacy_data(data)
+    restored_mesh = restored.object(mesh.guid)
+    assert restored_mesh.face_color.default == Color.cyan()
+    assert restored_mesh.vertex_size == 1 and restored_mesh.edge_width == 1
+    assert restored_mesh.show_faces and not restored_mesh.show_vertices and not restored_mesh.show_edges
+    assert restored.object(box.guid).vertex_color == Color.blue()
+    assert restored.object(line.guid).stroke_color == Color.red()
+    assert restored.annotation(note.guid).color is None

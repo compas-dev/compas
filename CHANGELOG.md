@@ -9,12 +9,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* Named scene annotation groups with group visibility and persistent membership.
+* Added stable `BoxObject` scene settings with optional corner markers, size, and color.
+* Added stable Scene bindings and display settings for `PlanarRegion`, `Polyhedron`, and `Pointcloud`.
+* Allow a Core scene to use an externally owned item store shared by reference.
+* Added `BrepObject` with independent scene settings for trimmed faces, topological edges, and vertices.
+* Added `CurveObject` scene support for Bézier, line, and NURBS curves with editable sampling resolution, stroke, and endpoint settings.
+* Added `Scene.from_legacy_data` to migrate older scene settings and unversioned trees with embedded items. Standard COMPAS JSON decoding uses its normal object hook.
+* Added `PolygonalSurfaceObject` with independent vertex, edge, and face settings for indexed polygonal surfaces.
+* Exposed editable frame and plane display sizes and vector anchors.
+* Added stable `ParabolaObject` and `HyperbolaObject` scene types with finite display spans and optional endpoint markers.
+* Added a stable `EllipseObject` with independently editable stroke and center marker settings.
+* Added a stable `ArcObject` with shared color and visibility, editable stroke width, and optional endpoint markers.
+* Added stable `PolylineObject` and `PolygonObject` scene types with editable stroke settings and independent polygon fill and perimeter controls.
+* Added a stable `LineObject` with shared color and visibility and an editable stroke width.
+* Added a stable `CircleObject` with independently editable stroke and center marker settings.
+* Added a backend-neutral `PointObject` using shared color and visibility and an editable marker size in logical pixels.
 * Added `Brep.from_polygon`, which constructs a planar face with holes, and `Brep.distance_to_brep`, with the `from_polygon` and `brep_distance` extension points.
 * Added `use_numpy=True` to the unified batch operations to force the NumPy path and return an array.
 * Added `CircleLike` for `Circle` objects and `(plane, radius)` pairs. Both forms work with `intersection_plane_circle` and `intersection_circle_circle_xy`.
 
 ### Changed
 
+* Standardised scene-object settings by component, with matching names in Python and saved scene state. Graph and volumetric mesh component visibility and key selections are separate settings.
+
+- Mesh scene objects now store channel visibility separately from `vertex_keys`, `edge_keys`, and `face_keys`. Empty key lists select the whole channel. Use `Scene.from_legacy_data` to migrate saved visibility lists.
+
+- Derive scene channel colors from the current base color, show vertices and edges on new meshes, and default text and arrow annotations to magenta.
+
+* `Scene.draw()` respects ancestor visibility when dispatching to backend drawing handlers.
 * Changed the workflows to use `compas-actions` v2 by major tag, and added a manual `docs` run to redeploy a released version.
 * Restored the Point in Box, Quad Mesh Planarisation and Color Maps examples in the documentation, with their code listings fixed.
 * Enabled the documentation version selector, which reads the `versions.json` written by `mike`.
@@ -39,6 +62,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Deprecated the COMPAS 3.0.0 batch transformation, coordinate conversion, homogenization, and frame-packing names in `compas.geometry`, and `homogenize_vectors`, `dehomogenize_vectors`, and `translation_from_matrix` in `compas.linalg`. The old names preserve their release behavior and emit a `DeprecationWarning` when called.
 * Deprecated the old matrix imports in `compas.linalg.decompositions`, `compas.linalg.operators`, `compas.linalg.solvers`, and `compas.linalg.transformations`. The former paths remain available and warn on access. `translation_from_matrix` warns on call.
 * Deprecated the COMPAS 3.0.0 type names replaced by the shared typing cleanup. The original import paths remain available and emit a `DeprecationWarning` with the replacement name.
+
+### Fixed
+
+* Preserve VolMesh half-face keys and topology on JSON round trips.
+* Reject unsupported COMPAS 2 scene payloads with a schema validation error.
 
 
 ## [3.0.0] 2026-12-09

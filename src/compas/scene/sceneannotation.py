@@ -11,6 +11,7 @@ from typing_extensions import Self
 from typing_extensions import TypeAlias
 
 from compas.colors import Color
+from compas.colors.color import ColorInput
 from compas.data import Data
 from compas.geometry import Vector
 
@@ -18,6 +19,8 @@ from .annotations import ArrowAnnotation
 from .annotations import DistanceDimension
 from .annotations import TextAnnotation
 from .exceptions import SceneItemNotBoundError
+
+_DEFAULT_ANNOTATION_COLOR = "#FF00FF"
 
 if TYPE_CHECKING:
     from .scene import Scene
@@ -189,7 +192,7 @@ class DimensionStyle(Data):
         name: Union[str, None] = None,
     ) -> None:
         super().__init__(name=name)
-        self.color = Color.magenta() if color is None else color
+        self.color = Color.from_hex(_DEFAULT_ANNOTATION_COLOR) if color is None else color
         self.line_width = line_width
         self.extension_line_width = extension_line_width
         self.text_size = text_size
@@ -278,6 +281,9 @@ class SceneAnnotation(Data):
     layout
         Optional distance-dimension world-space layout. Distance entries
         receive a zero-offset layout when omitted.
+    color
+        The text or arrow color. Defaults to magenta. None uses the viewer's
+        foreground. Dimensions use their own style color.
     label_background
         Optional background color for text-bearing annotation labels. The
         color alpha controls background opacity.
@@ -286,7 +292,7 @@ class SceneAnnotation(Data):
 
     """
 
-    ENTRY_SCHEMA_VERSION = 3
+    ENTRY_SCHEMA_VERSION = 4
 
     @property
     def __data__(self) -> dict[str, Any]:
@@ -304,6 +310,7 @@ class SceneAnnotation(Data):
             "show": self.show,
             "style": self.style,
             "layout": self.layout,
+            "color": self.color,
             "label_background": self.label_background,
             "label_background_padding": self.label_background_padding,
         }
@@ -319,15 +326,15 @@ class SceneAnnotation(Data):
 
         """
         current = {"version", "item", "show", "style", "layout", "label_background", "label_background_padding"}
-        legacy = current - {"version", "layout"}
-        versioned = "version" in data
-        expected = current if versioned else legacy
+        version = data.get("version")
+        if "version" in data and version not in {2, 3, cls.ENTRY_SCHEMA_VERSION}:
+            raise ValueError(f"Unsupported scene-annotation schema version: {version}.")
+        expected = current - {"version", "layout"} if version is None else current
+        if version == cls.ENTRY_SCHEMA_VERSION:
+            expected = expected | {"color"}
         unknown = set(data) - expected
         if unknown:
             raise ValueError("Unknown scene-annotation fields: {}.".format(", ".join(sorted(unknown))))
-        version = data.get("version")
-        if versioned and version not in {2, cls.ENTRY_SCHEMA_VERSION}:
-            raise ValueError(f"Unsupported scene-annotation schema version: {version}.")
         missing = expected - set(data)
         if missing:
             raise ValueError("Missing scene-annotation fields: {}.".format(", ".join(sorted(missing))))
@@ -340,6 +347,7 @@ class SceneAnnotation(Data):
             show=data["show"],
             style=data["style"],
             layout=data.get("layout"),
+            color=data.get("color"),
             label_background=data["label_background"],
             label_background_padding=data["label_background_padding"],
         )
@@ -355,6 +363,7 @@ class SceneAnnotation(Data):
         show: bool = True,
         style: Union[DimensionStyle, None] = None,
         layout: Union[DistanceDimensionLayout, None] = None,
+        color: ColorInput = _DEFAULT_ANNOTATION_COLOR,
         label_background: Union[Color, None] = None,
         label_background_padding: float = 2.0,
     ) -> None:
@@ -388,6 +397,7 @@ class SceneAnnotation(Data):
         self.show = show
         self.style = style
         self.layout = layout
+        self.color = color
         self.label_background = label_background
         self.label_background_padding = label_background_padding
 
@@ -446,6 +456,27 @@ class SceneAnnotation(Data):
                 value = DimensionStyle()
             _validate_item_style(item, value)
         self._style = value
+
+    @property
+    def color(self) -> Union[Color, None]:
+        """Return the authored text or arrow color.
+
+        Returns
+        -------
+        Color | None
+            The foreground override. None uses the renderer foreground.
+
+        Examples
+        --------
+        >>> SceneAnnotation(TextAnnotation("North", [0, 0, 0])).color == Color.magenta()
+        True
+
+        """
+        return self._color
+
+    @color.setter
+    def color(self, value: ColorInput) -> None:
+        self._color = Color.coerce(value)
 
     @property
     def label_background(self) -> Union[Color, None]:

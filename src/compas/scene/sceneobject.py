@@ -1,8 +1,11 @@
+"""Common scene-object state and editable settings."""
+
 from collections.abc import Callable
 from collections.abc import Iterator
 from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import reduce
+from math import isfinite
 from operator import mul
 from types import MappingProxyType
 from typing import Any
@@ -23,16 +26,50 @@ from compas.geometry import Frame
 from compas.geometry import Transformation
 
 from .descriptors.color import ColorAttribute
+from .descriptors.colordict import ColorDictAttribute
 from .exceptions import SceneItemNotBoundError
 from .exceptions import SceneStateError
 
 _MISSING = object()
+_DEFAULT_BASE_COLOR = "#AAB8C8"
 
 
 OwnerT = TypeVar("OwnerT")
 
 SceneAttributeUpdate: TypeAlias = Callable[[OwnerT, object], None]
 _SceneAttributeUpdate: TypeAlias = Callable[[Any, object], None]
+
+
+def _visibility(value: object) -> bool:
+    """Validate the on/off state for a selected component set.
+
+    Parameters
+    ----------
+    value
+        The requested visibility.
+
+    Returns
+    -------
+    bool
+        The validated visibility value.
+
+    Examples
+    --------
+    >>> _visibility(True)
+    True
+
+    """
+    if not isinstance(value, bool):
+        raise TypeError("Component visibility requires a boolean. Supply component keys separately.")
+    return value
+
+
+def _positive_display_size(value: float, label: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{label} should be a number.")
+    if not isfinite(value) or value <= 0:
+        raise ValueError(f"{label} should be a positive finite number.")
+    return float(value)
 
 
 @dataclass(frozen=True)
@@ -89,7 +126,7 @@ class SceneObject(Data):
     name
         The scene-object name.
     color
-        Base display color.
+        Base display color. Defaults to a neutral blue-gray.
     opacity
         Display opacity between zero and one.
     show
@@ -223,8 +260,8 @@ class SceneObject(Data):
         self._scene: Any = None
         self._transformation = transformation
         self._transformation_revision = 0
-        self._contrastcolor: Union[Color, None] = None
-        self.color = color or Color.white()
+        self._contrast_color: Union[Color, None] = None
+        self.color = color if color is not None else Color.from_hex(_DEFAULT_BASE_COLOR)
         self.opacity = float(opacity)
         self.show = show
         self._extensions = {namespace: dict(values) for namespace, values in (extensions or {}).items()}
@@ -344,15 +381,97 @@ class SceneObject(Data):
         self.transformation = self.parent.worldtransformation.inverse() * transformation if self.parent else transformation
 
     @property
-    def contrastcolor(self) -> Union[Color, None]:
-        """Return a cached color contrasting with the base color."""
-        if self._contrastcolor is None and self.color:
-            self._contrastcolor = self.color.darkened(50) if self.color.is_light else self.color.lightened(50)
-        return self._contrastcolor
+    def contrast_color(self) -> Color:
+        """Return the authored contrast color or the automatic stroke color.
 
-    @contrastcolor.setter
-    def contrastcolor(self, color: Color) -> None:
-        self._contrastcolor = Color.coerce(color)
+        The automatic color mixes a light base 40 percent toward black
+        and a dark base 25 percent toward white. Assign None to restore automatic contrast.
+
+        Returns
+        -------
+        Color
+            The edge and stroke fallback.
+
+        Examples
+        --------
+        >>> SceneObject(color=Color.black()).contrast_color == Color(0.25, 0.25, 0.25)
+        True
+
+        """
+        return self._contrast_color if self._contrast_color is not None else self._contrast_variant(light=0.4, dark=0.25)
+
+    @contrast_color.setter
+    def contrast_color(self, color: Union[Color, None]) -> None:
+        self._contrast_color = Color.coerce(color)
+
+    @property
+    def vertex_contrast_color(self) -> Color:
+        """Return the vertex color derived from the current base color.
+
+        Returns
+        -------
+        Color
+            The base mixed halfway toward black or white.
+
+        Examples
+        --------
+        >>> SceneObject(color=Color.black()).vertex_contrast_color == Color(0.5, 0.5, 0.5)
+        True
+
+        """
+        return self._contrast_variant(light=0.5, dark=0.5)
+
+    def automatic_color(self, name: str) -> Union[Color, None]:
+        """Resolve the automatic fallback of a color channel.
+
+        Parameters
+        ----------
+        name
+            The editable channel attribute.
+
+        Returns
+        -------
+        Color | None
+            The fallback color, or None if the channel does not inherit.
+
+        Examples
+        --------
+        >>> from compas.scene import MeshObject
+        >>> occurrence = MeshObject(color=Color.red())
+        >>> occurrence.automatic_color("face_color") == Color.red()
+        True
+
+        """
+        channel = getattr(type(self), name, None)
+        if isinstance(channel, (ColorAttribute, ColorDictAttribute)) and channel.inherit is not None:
+            return getattr(self, channel.inherit)
+        return None
+
+    def _contrast_variant(self, *, light: float, dark: float) -> Color:
+        """Mix the base color toward the opposite end of the lightness range.
+
+        Parameters
+        ----------
+        light
+            The fraction of black to mix into a light base.
+        dark
+            The fraction of white to mix into a dark base.
+
+        Returns
+        -------
+        Color
+            The RGB blend with the original alpha.
+
+        Examples
+        --------
+        >>> SceneObject(color=Color.white())._contrast_variant(light=0.4, dark=0.25) == Color(0.6, 0.6, 0.6)
+        True
+
+        """
+        base = self.color or Color.from_hex(_DEFAULT_BASE_COLOR)
+        destination, amount = (0.0, light) if base.is_light else (1.0, dark)
+        r, g, b = (component + amount * (destination - component) for component in base.rgb)
+        return Color(r, g, b, base.a)
 
     @classmethod
     def editable_attributes(cls) -> Mapping[str, Union[SceneAttributeUpdate[Self], None]]:
@@ -365,7 +484,7 @@ class SceneObject(Data):
 
         Returns
         -------
-        Mapping[str, SceneAttributeUpdate[Self] | None]
+        Mapping[str, Union[SceneAttributeUpdate[Self], None]]
             Read-only ordered mapping from attribute names to optional
             data-side update callbacks. A value of `None` selects ordinary
             `setattr` mutation.
@@ -380,6 +499,13 @@ class SceneObject(Data):
             field.
         ValueError
             If an attribute name is empty.
+
+        Examples
+        --------
+        >>> from compas.scene import VectorObject
+        >>> fields = VectorObject.editable_attributes()
+        >>> "show_anchor" in fields and "show_lines" not in fields
+        True
 
         """
         declarations: dict[str, Union[SceneAttributeUpdate[Self], None]] = {}
@@ -412,6 +538,7 @@ class SceneObject(Data):
                     raise SceneStateError(f"Editable scene-state field {namespace}.{field.name} duplicates {name}.")
                 declarations[name] = cast(Union[SceneAttributeUpdate[Self], None], field.update)
                 sources[name] = "state"
+
         return MappingProxyType(declarations)
 
     def update_editable_attribute(self, name: str, value: object) -> None:
