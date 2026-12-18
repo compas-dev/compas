@@ -774,3 +774,15 @@ def test_replacing_an_item_moves_its_reference():
     scene.replace_item(obj, new)
     assert scene._object_item_references == {new.guid: 1}
     assert old.guid not in scene.item_store
+
+
+def test_scene_node_finds_an_existing_child_through_its_parent():
+    from uuid import uuid4
+
+    from compas.scene import SceneNode
+
+    parent, child = SceneNode(uuid4()), SceneNode(uuid4())
+    assert parent.add(child) is child
+    assert parent.add(child) is child
+    assert tuple(parent.children) == (child,)
+    assert parent._has_child(child) and not child._has_child(parent)
