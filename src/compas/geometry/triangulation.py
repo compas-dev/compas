@@ -184,7 +184,7 @@ def _projected_ear_clipping(vertices: RealSequences, max_deviation: float) -> li
     from compas.geometry import bestfit_plane
     from compas.geometry import distance_point_plane
     from compas.geometry import earclip_polygon
-    from compas.geometry import transform_points
+    from compas.linalg import transform_points
 
     _validate_polygon_boundary(vertices)
     origin, normal = bestfit_plane(vertices)

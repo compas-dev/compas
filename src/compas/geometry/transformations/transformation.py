@@ -8,17 +8,17 @@ from typing_extensions import Self
 from typing_extensions import TypeAlias
 
 from compas.data import Data
+from compas.linalg.matrices import identity_matrix
 from compas.linalg.matrices import matrix_determinant
 from compas.linalg.matrices import matrix_inverse
 from compas.linalg.matrices import multiply_matrices
 from compas.linalg.matrices import transpose_matrix
-from compas.linalg.transformations import basis_vectors_from_matrix
-from compas.linalg.transformations import decompose_matrix
-from compas.linalg.transformations import identity_matrix
-from compas.linalg.transformations import matrix_from_euler_angles
-from compas.linalg.transformations import matrix_from_frame
-from compas.linalg.transformations import matrix_from_translation
-from compas.linalg.transformations import translation_from_matrix
+from compas.linalg.matrices4x4 import basis_vectors_from_matrix
+from compas.linalg.matrices4x4 import decompose_matrix
+from compas.linalg.matrices4x4 import matrix_from_euler_angles
+from compas.linalg.matrices4x4 import matrix_from_frame
+from compas.linalg.matrices4x4 import matrix_from_translation
+from compas.linalg.matrices4x4 import translation_from_matrix4x4
 from compas.tolerance import TOL
 from compas.typing import RealNumber
 from compas.typing import RealSequence
@@ -169,7 +169,7 @@ class Transformation(Data):
         """The translation component as a vector."""
         from compas.geometry import Vector
 
-        vector = translation_from_matrix(self.matrix)
+        vector = translation_from_matrix4x4(self.matrix)
         return Vector(vector[0], vector[1], vector[2])
 
     @property

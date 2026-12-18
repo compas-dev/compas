@@ -66,14 +66,14 @@ This applies to these functions:
   `power_vectors`, `square_vector`, `square_vectors`, `sum_vectors`,
   `vector_average`, `vector_component`, `vector_variance`,
   `vector_standard_deviation`, `orthonormalize_vectors`,
-  `homogenize_vectors`, `dehomogenize_vectors`, `argmin`, `argmax`, and the
+  `argmin`, `argmax`, and the
   `_xy` variants of these functions.
 - **Matrices**: `identity_matrix`, `transpose_matrix`, `multiply_matrices`,
   `multiply_matrix_vector`, `matrix_determinant`, `matrix_inverse`,
   `matrix_minor`, `is_matrix_square`, `compose_matrix`, `decompose_matrix`,
   all `matrix_from_*` functions, `axis_and_angle_from_matrix`,
   `axis_angle_vector_from_matrix`, `basis_vectors_from_matrix`,
-  `euler_angles_from_matrix`, and `translation_from_matrix`.
+  and `euler_angles_from_matrix`.
 - **Quaternions**: `quaternion_canonize`, `quaternion_conjugate`,
   `quaternion_from_axis_angle`, `quaternion_from_euler_angles`,
   `quaternion_from_matrix`, `quaternion_is_unit`, `quaternion_multiply`,
@@ -84,13 +84,57 @@ Geometric functions, such as `distance_point_point`, `angle_vectors`,
 `centroid_points`, the intersection functions, and the transformation
 classes, stay in `compas.geometry`.
 
-### NumPy batch transformations
+### Batch transformations
 
-Update imports from `compas.geometry` to `compas.linalg` for
-`transform_points_numpy`, `transform_vectors_numpy`,
-`transform_frames_numpy`, `world_to_local_coordinates_numpy`,
-`local_to_world_coordinates_numpy`, `homogenize_numpy`, `dehomogenize_numpy`,
-`homogenize_and_flatten_frames_numpy`, and `dehomogenize_and_unflatten_frames_numpy`.
+Import the unified operations from `compas.linalg`. By default, NumPy arrays
+produce NumPy arrays and Python sequences produce nested lists. Pass
+`use_numpy=True` to force the NumPy path and get an array from either input.
+Frame batches contain the origin, x-axis, and y-axis of each frame.
+
+| Previous function | Import from `compas.linalg` |
+| --- | --- |
+| `transform_points`, `transform_points_numpy` | `transform_points` |
+| `transform_vectors`, `transform_vectors_numpy` | `transform_vectors` |
+| `transform_frames`, `transform_frames_numpy` | `transform_frames` |
+| `world_to_local_coordinates`, `world_to_local_coordinates_numpy` | `world_to_local_coordinates` |
+| `local_to_world_coordinates`, `local_to_world_coordinates_numpy` | `local_to_world_coordinates` |
+| `homogenize_numpy`, `homogenize_vectors` | `homogenize` |
+| `dehomogenize_numpy`, `dehomogenize_vectors` | `dehomogenize` |
+
+The COMPAS 3.0.0 names still work at their original paths and emit a
+`DeprecationWarning` when called. The unsuffixed functions in
+`compas.geometry` always return lists, and `local_to_world_coordinates`
+there accepts the `xyz` keyword. When moving to `compas.linalg`, use the
+`rst` keyword and pass `use_numpy=True` when you require array output for
+a Python sequence.
+
+Frame packing is handled by `transform_frames`, which
+replaces calls to `homogenize_and_flatten_frames_numpy` and
+`dehomogenize_and_unflatten_frames_numpy` around a transformation.
+
+`homogenize(xyz, w)` multiplies XYZ by nonzero `w`.
+`dehomogenize(xyzw)` divides by nonzero `w`. A zero-weight row encodes a
+direction and preserves XYZ in both operations.
+
+The deprecated `homogenize_numpy` appends `w` without scaling XYZ.
+The deprecated `homogenize_vectors` divides XYZ by `w`, and its counterpart
+`dehomogenize_vectors` multiplies by `w`. Use the corresponding old decoder
+when reading rows stored under a previous convention.
+
+### Matrix modules
+
+General operations, including matrix assembly, factorizations, and solvers,
+are in `compas.linalg.matrices`. Homogeneous transformation matrix
+constructors and extractors are in `compas.linalg.matrices4x4`. Import
+`compose_matrix` and `decompose_matrix` from `compas.linalg`. Use
+`translation_from_matrix4x4` in place of `translation_from_matrix`.
+
+The old imports from `compas.linalg.decompositions`, `compas.linalg.operators`,
+and `compas.linalg.solvers` remain available with deprecation warnings. Move
+them to `compas.linalg.matrices`. `MatrixResult` is now `MatrixLike`.
+Matrix functions previously imported from `compas.linalg.transformations`
+also warn. Move `identity_matrix` to `compas.linalg.matrices` and use
+`compas.linalg.matrices4x4` for the other old matrix functions.
 
 ## Renamed and removed functions
 

@@ -20,7 +20,7 @@ from compas.geometry import is_point_in_triangle
 from compas.geometry import is_point_on_polyline
 from compas.geometry import is_point_on_segment
 from compas.geometry import normal_polygon
-from compas.geometry import transform_points
+from compas.linalg import transform_points
 from compas.tolerance import TOL
 from compas.typing import RealSequence
 from compas.typing import SliceableBufferProtocol

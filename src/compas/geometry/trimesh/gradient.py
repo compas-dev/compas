@@ -47,9 +47,9 @@ def trimesh_gradient(mesh: VerticesFaces, rtype: str = "array") -> "Union[NDArra
     import numpy as np
     from scipy.sparse import coo_matrix
 
-    from compas.linalg.decompositions import normalizerow
-    from compas.linalg.decompositions import normrow
-    from compas.linalg.decompositions import rot90
+    from compas.linalg.matrices import normalizerow
+    from compas.linalg.matrices import normrow
+    from compas.linalg.matrices import rot90
 
     vertices, faces = mesh
     V = np.asarray(vertices, dtype=float)

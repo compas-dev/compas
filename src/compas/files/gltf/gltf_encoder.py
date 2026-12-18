@@ -534,7 +534,7 @@ class GLTFEncoder:
         return result
 
     def _node_json(self, item):
-        from compas.linalg.transformations import identity_matrix
+        from compas.linalg.matrices import identity_matrix
 
         from .helpers import matrix_to_col_major_order
 

@@ -5,9 +5,9 @@ from typing_extensions import Self
 from compas.itertools import flatten
 from compas.linalg.matrices import matrix_inverse
 from compas.linalg.matrices import multiply_matrices
-from compas.linalg.transformations import decompose_matrix
-from compas.linalg.transformations import matrix_from_frame
-from compas.linalg.transformations import matrix_from_scale_factors
+from compas.linalg.matrices4x4 import decompose_matrix
+from compas.linalg.matrices4x4 import matrix_from_frame
+from compas.linalg.matrices4x4 import matrix_from_scale_factors
 from compas.tolerance import TOL
 from compas.typing import RealSequence
 from compas.typing import RealSequences

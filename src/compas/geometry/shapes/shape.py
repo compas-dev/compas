@@ -7,8 +7,8 @@ from typing_extensions import Self
 from compas.geometry import Frame
 from compas.geometry import Geometry
 from compas.geometry import Transformation
-from compas.geometry import transform_points
 from compas.geometry._typing import QuadDiagonal
+from compas.linalg import transform_points
 from compas.typing import RealSequence
 from compas.typing import RealSequences
 

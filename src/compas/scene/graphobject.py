@@ -7,7 +7,7 @@ from typing import cast
 from compas.colors import Color
 from compas.colors.color import ColorInput
 from compas.datastructures import Graph
-from compas.geometry import transform_points
+from compas.linalg import transform_points
 from compas.typing import RealNumber
 
 from .descriptors.colordict import ColorDictAttribute

@@ -48,9 +48,9 @@ from compas.geometry import distance_point_point
 from compas.geometry import normal_polygon
 from compas.geometry import oriented_bounding_box
 from compas.geometry import project_point_plane
-from compas.geometry import transform_points
 from compas.itertools import linspace
 from compas.itertools import pairwise
+from compas.linalg import transform_points
 from compas.linalg.vectors import add_vectors
 from compas.linalg.vectors import length_vector
 from compas.linalg.vectors import normalize_vector

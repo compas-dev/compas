@@ -15,7 +15,7 @@ from compas.files.gltf.gltf_mesh import GLTFMesh
 from compas.files.gltf.gltf_node import GLTFNode
 from compas.files.gltf.gltf_scene import GLTFScene
 from compas.files.gltf.helpers import get_weighted_mesh_vertices
-from compas.geometry import transform_points
+from compas.linalg import transform_points
 from compas.linalg.matrices import multiply_matrices
 
 if TYPE_CHECKING:

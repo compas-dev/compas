@@ -4,8 +4,8 @@ from typing import Union
 from typing_extensions import Self
 
 from compas.itertools import flatten
-from compas.linalg.transformations import matrix_from_translation
-from compas.linalg.transformations import translation_from_matrix
+from compas.linalg.matrices4x4 import matrix_from_translation
+from compas.linalg.matrices4x4 import translation_from_matrix4x4
 from compas.tolerance import TOL
 from compas.typing import RealSequence
 
@@ -68,7 +68,7 @@ class Translation(Transformation):
 
     def __init__(self, matrix: Union[MatrixInput, None] = None, check: bool = False, name: Union[str, None] = None) -> None:
         if matrix and check:
-            translation = translation_from_matrix(matrix)
+            translation = translation_from_matrix4x4(matrix)
             if not TOL.is_allclose(flatten(matrix), flatten(matrix_from_translation(translation))):
                 raise ValueError("This is not a proper translation matrix.")
         super().__init__(matrix=matrix, name=name)

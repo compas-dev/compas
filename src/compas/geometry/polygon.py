@@ -18,8 +18,8 @@ from compas.geometry import centroid_polygon
 from compas.geometry import is_coplanar
 from compas.geometry import is_polygon_convex
 from compas.geometry import normal_triangle
-from compas.geometry import transform_points
 from compas.itertools import pairwise
+from compas.linalg import transform_points
 from compas.tolerance import TOL
 from compas.typing import RealSequence
 from compas.typing import RealSequences
