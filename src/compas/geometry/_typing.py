@@ -37,8 +37,12 @@ LineLike: TypeAlias = Union[Line, RealSequences]
 PlaneLike: TypeAlias = Union[Plane, RealSequences]
 PolygonLike: TypeAlias = Union[Polygon, RealSequences]
 PolylineLike: TypeAlias = Union[Polyline, RealSequences]
+
+# CircleData is the (plane, radius) pair the intersection functions unpack.
+# They accept CircleLike and read the plane and radius properties of a Circle.
 CircleData: TypeAlias = tuple[PlaneLike, RealNumber]
 CircleLike: TypeAlias = Union[Circle, CircleData]
+
 QuaternionLike: TypeAlias = Union[Quaternion, RealSequence]
 TransformationLike: TypeAlias = Union[Transformation, Sequence[Sequence[RealNumber]], RealArray]
 
