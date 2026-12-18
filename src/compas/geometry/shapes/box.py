@@ -330,6 +330,11 @@ class Box(Shape):
         xsize = xaxis.length
         ysize = yaxis.length
         zsize = zaxis.length
+        # The bounding box of flat geometry has a zero axis: complete it from the other two.
+        if not xsize:
+            xaxis = yaxis.cross(zaxis)
+        if not ysize:
+            yaxis = zaxis.cross(xaxis)
         frame = Frame(centroid_points(bbox), xaxis, yaxis)
         return cls(xsize=xsize, ysize=ysize, zsize=zsize, frame=frame)
 
