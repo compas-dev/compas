@@ -33,6 +33,8 @@ family. The operation specifies any required shape or sequence length.
   is specified by the operation.
 - Aliases such as `LineLike` and `TransformationLike` also accept concrete
   geometry objects. They are defined in `compas.geometry._typing`.
+- `CircleData` describes a `(plane, radius)` pair. `CircleLike` accepts the
+  pair or a `Circle` object.
 
 These aliases intentionally support duck typing. APIs should operate on the
 capabilities they need instead of requiring a particular concrete container or

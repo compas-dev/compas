@@ -7,6 +7,7 @@ from typing_extensions import assert_type
 import numpy as np
 
 from compas.datastructures import Mesh
+from compas.datastructures.mesh.types import PointLike
 from compas.geometry import Arc
 from compas.geometry import Bezier
 from compas.geometry import Box
@@ -34,6 +35,8 @@ from compas.geometry import triangulate_polygon_minimum_area
 from compas.geometry import triangulate_polygon_projected
 from compas.geometry import triangulate_quadrilateral
 from compas.geometry import trimesh_gaussian_curvature
+from compas.geometry._typing import PlaneType
+from compas.typing import PointsLike
 from compas.typing import RealSequence
 from compas.typing import RealNumber
 from compas.typing import VerticesFaces
@@ -84,6 +87,12 @@ custom_update: SceneAttributeUpdate[CustomSceneObject] = update_sceneobject
 def check_curve_polyline(curve: Union[Arc, Bezier, Circle, Ellipse, Hyperbola, LineCurve, NurbsCurve, Parabola]) -> None:
     assert_type(curve.to_polyline(8, (0.25, 0.75)), Polyline)
     assert_type(curve.to_polyline(n=8, domain=(0.75, 0.25)), Polyline)
+
+
+def check_release_typing_imports(point: PointLike, points: PointsLike, plane: PlaneType) -> None:
+    assert_type(Point(point[0], point[1], point[2]), Point)
+    assert_type(Polygon(points), Polygon)
+    Point(0, 0, 0).on_plane(plane)
 
 
 assert_type(Point(0.0, 0.0, 0.0).x, float)

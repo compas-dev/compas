@@ -111,8 +111,9 @@ Update imports from `compas.geometry` to `compas.linalg` for
 
 ### Shared type names
 
-Import shared scalar and buffer types from `compas.typing`. Update existing
-annotations to use the names for their underlying data structures:
+Import shared scalar and buffer types from `compas.typing`. The old type names
+from COMPAS 3.0.0 still work at their original import paths. Accessing one
+emits a `DeprecationWarning` with the replacement name.
 
 | Previous name | Current name |
 | --- | --- |
@@ -130,7 +131,26 @@ annotations to use the names for their underlying data structures:
 | `IndicesProtocol` | `IndexedBufferProtocol[typing.SupportsIndex]` |
 | `IndexGroupsProtocol` | `IndexedBufferProtocol[IndexSequence]` |
 
-For `isinstance()` checks, use the unsubscripted protocol.
+For `isinstance()` checks, replace `CoordinateProtocol` with
+`SliceableBufferProtocol` and `PointsProtocol` with `IndexedBufferProtocol`.
+Use the unsubscripted protocol in either check.
+
+For geometry-specific annotations, use these replacements from
+`compas.geometry._typing`.
+
+| Previous name | Current name |
+| --- | --- |
+| `CircleType` | `CircleData` |
+| `LineType` | `LineLike` |
+| `PlaneType` | `PlaneLike` |
+| `PolygonType`, `TriangleType` | `PolygonLike` |
+| `PolylineType` | `PolylineLike` |
+| `QuaternionType` | `QuaternionLike` |
+| `TransformationType` | `TransformationLike` |
+
+Replace `PointLike` from the `mesh.types`, `volmesh.types`, or
+`cell_network.types` module under `compas.datastructures` with
+`compas.typing.RealSequence`.
 
 ### Geometric measurement properties
 

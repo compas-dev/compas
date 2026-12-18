@@ -28,6 +28,7 @@ from ._core.intersections import intersection_sphere_sphere as _intersection_sph
 from ._core.predicates_2 import is_point_on_segment_xy
 from ._core.predicates_3 import is_point_on_segment
 from ._typing import CircleData
+from ._typing import CircleLike
 from ._typing import LineLike
 from ._typing import PlaneLike
 from ._typing import PolygonLike
@@ -600,7 +601,7 @@ def intersection_sphere_line(
 
 def intersection_plane_circle(
     plane: PlaneLike,
-    circle: CircleData,
+    circle: CircleLike,
     tol: Union[float, None] = None,
 ) -> "IntersectionResult[Point]":
     """Compute the intersection of a plane and a circle.
@@ -610,7 +611,7 @@ def intersection_plane_circle(
     plane
         A plane defined by a point and normal vector.
     circle
-        A circle defined by a plane and radius.
+        A `Circle` or a `(plane, radius)` pair.
     tol
         Tolerance used for the plane and sphere intersections.
         Default is `TOL.absolute`.
@@ -642,7 +643,7 @@ def intersection_plane_circle(
 
     """
     origin, normal = plane
-    circle_plane, radius = circle
+    circle_plane, radius = _circle_data(circle)
     circle_origin, circle_normal = circle_plane
     points = _intersection_plane_circle((origin, normal), ((circle_origin, circle_normal), radius), tol=tol)
     if points is None:
@@ -900,8 +901,8 @@ def intersection_segment_segment_xy(
 
 
 def intersection_circle_circle_xy(
-    circle1: CircleData,
-    circle2: CircleData,
+    circle1: CircleLike,
+    circle2: CircleLike,
     tol: Union[float, None] = None,
 ) -> "IntersectionResult[Union[Point, Circle]]":
     """Compute the intersection points of two circles in the XY plane.
@@ -909,9 +910,9 @@ def intersection_circle_circle_xy(
     Parameters
     ----------
     circle1
-        Circle defined by a plane, with at least XY coordinates, and a radius.
+        A `Circle` or a `(plane, radius)` pair, with at least XY coordinates.
     circle2
-        Circle defined by a plane, with at least XY coordinates, and a radius.
+        A `Circle` or a `(plane, radius)` pair, with at least XY coordinates.
     tol
         Tolerance for classifying tangent and concentric circles.
         Default is `TOL.absolute`.
@@ -928,8 +929,8 @@ def intersection_circle_circle_xy(
         If either radius is not positive.
 
     """
-    plane1, radius1 = circle1
-    plane2, radius2 = circle2
+    plane1, radius1 = _circle_data(circle1)
+    plane2, radius2 = _circle_data(circle2)
     center1, normal1 = plane1
     center2, normal2 = plane2
     result = _intersection_circle_circle_xy(((center1, normal1), radius1), ((center2, normal2), radius2), tol=tol)
@@ -948,6 +949,13 @@ def intersection_circle_circle_xy(
         return IntersectionResult((Point(point[0], point[1], point[2]),))
     point1, point2 = result[1]
     return IntersectionResult((Point(point1[0], point1[1], point1[2]), Point(point2[0], point2[1], point2[2])))
+
+
+def _circle_data(circle: CircleLike) -> CircleData:
+    """Return the plane and radius used by the intersection algorithms."""
+    from .curves.circle import Circle
+
+    return (circle.plane, circle.radius) if isinstance(circle, Circle) else circle
 
 
 def intersection_segment_polyline_xy(

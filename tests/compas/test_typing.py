@@ -1,5 +1,8 @@
 import math
+import re
 from decimal import Decimal
+from importlib import import_module
+from pathlib import Path
 from typing import get_args
 from typing import get_type_hints
 
@@ -64,6 +67,78 @@ def test_runtime_coordinate_protocol_behavior_is_preserved():
     assert isinstance(coordinate, SliceableBufferProtocol)
     assert isinstance([coordinate], IndexedBufferProtocol)
     assert Point(1, 2, 3) == coordinate
+
+
+@pytest.mark.parametrize(
+    ("module_name", "canonical_module", "names"),
+    [
+        (
+            "compas.typing",
+            "compas.typing",
+            {
+                "FloatSequenceLike": "RealSequence",
+                "IndexGroupsLike": "IndexSequences",
+                "IndicesLike": "IndexSequence",
+                "IntegralInput": "IntegralNumber",
+                "NumericArray": "RealArray",
+                "PointGroupsLike": "RealSequenceGroups",
+                "PointLike": "RealSequence",
+                "PointsLike": "RealSequences",
+                "RealInput": "RealNumber",
+                "VectorLike": "RealSequence",
+            },
+        ),
+        (
+            "compas.geometry._typing",
+            "compas.geometry._typing",
+            {
+                "CircleType": "CircleData",
+                "LineType": "LineLike",
+                "PlaneType": "PlaneLike",
+                "PolygonType": "PolygonLike",
+                "PolylineType": "PolylineLike",
+                "QuaternionType": "QuaternionLike",
+                "TransformationType": "TransformationLike",
+                "TriangleType": "PolygonLike",
+            },
+        ),
+        ("compas.datastructures.cell_network.types", "compas.typing", {"PointLike": "RealSequence"}),
+        ("compas.datastructures.mesh.types", "compas.typing", {"PointLike": "RealSequence"}),
+        ("compas.datastructures.volmesh.types", "compas.typing", {"PointLike": "RealSequence"}),
+    ],
+)
+def test_release_type_aliases_warn_and_return_their_replacement(module_name, canonical_module, names):
+    module = import_module(module_name)
+    canonical = import_module(canonical_module)
+    for old, new in names.items():
+        message = re.escape(f"{module_name}.{old} is deprecated. Use {canonical_module}.{new} instead.")
+        with pytest.warns(DeprecationWarning, match=message) as warnings:
+            alias = getattr(module, old)
+
+        assert alias is getattr(canonical, new)
+        assert old in module.__all__
+        assert Path(warnings[0].filename) == Path(__file__)
+
+
+def test_release_runtime_protocol_imports_warn_and_still_support_isinstance():
+    with pytest.warns(DeprecationWarning, match="CoordinateProtocol.*SliceableBufferProtocol"):
+        from compas.typing import CoordinateProtocol
+    with pytest.warns(DeprecationWarning, match="PointsProtocol.*IndexedBufferProtocol"):
+        from compas.typing import PointsProtocol
+
+    coordinate = DuckCoordinate(1, 2, 3)
+    assert isinstance(coordinate, CoordinateProtocol)
+    assert isinstance([coordinate], PointsProtocol)
+    assert get_args(CoordinateProtocol[float]) == (float,)
+
+
+@pytest.mark.parametrize("name", ["IndicesProtocol", "IndexGroupsProtocol", "PointGroupsProtocol"])
+def test_release_static_protocols_warn_and_retain_static_only_behavior(name):
+    with pytest.warns(DeprecationWarning, match=rf"{name}.*IndexedBufferProtocol"):
+        protocol = getattr(import_module("compas.typing"), name)
+
+    with pytest.raises(TypeError, match="runtime_checkable"):
+        isinstance([], protocol)
 
 
 @pytest.mark.parametrize(

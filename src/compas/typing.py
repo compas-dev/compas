@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 from collections.abc import Sequence
 from os import PathLike
+from typing import TYPE_CHECKING
 from typing import Any
 from typing import Protocol
 from typing import SupportsIndex
@@ -14,6 +15,23 @@ from typing import runtime_checkable
 import numpy as np
 from numpy.typing import NDArray
 from typing_extensions import TypeAlias
+
+if TYPE_CHECKING:
+    from ._typing_compat import CoordinateProtocol as CoordinateProtocol
+    from ._typing_compat import FloatSequenceLike as FloatSequenceLike
+    from ._typing_compat import IndexGroupsLike as IndexGroupsLike
+    from ._typing_compat import IndexGroupsProtocol as IndexGroupsProtocol
+    from ._typing_compat import IndicesLike as IndicesLike
+    from ._typing_compat import IndicesProtocol as IndicesProtocol
+    from ._typing_compat import IntegralInput as IntegralInput
+    from ._typing_compat import NumericArray as NumericArray
+    from ._typing_compat import PointGroupsLike as PointGroupsLike
+    from ._typing_compat import PointGroupsProtocol as PointGroupsProtocol
+    from ._typing_compat import PointLike as PointLike
+    from ._typing_compat import PointsLike as PointsLike
+    from ._typing_compat import PointsProtocol as PointsProtocol
+    from ._typing_compat import RealInput as RealInput
+    from ._typing_compat import VectorLike as VectorLike
 
 __all__ = [
     "FilePath",
@@ -35,6 +53,22 @@ __all__ = [
     "SliceableBufferProtocol",
     "SphereData",
     "VerticesFaces",
+    # Deprecated names from COMPAS 3.0.0.
+    "CoordinateProtocol",
+    "FloatSequenceLike",
+    "IndexGroupsLike",
+    "IndexGroupsProtocol",
+    "IndicesLike",
+    "IndicesProtocol",
+    "IntegralInput",
+    "NumericArray",
+    "PointGroupsLike",
+    "PointGroupsProtocol",
+    "PointLike",
+    "PointsLike",
+    "PointsProtocol",
+    "RealInput",
+    "VectorLike",
 ]
 
 FilePath: TypeAlias = Union[str, PathLike[str]]
@@ -85,3 +119,36 @@ VerticesFaces: TypeAlias = tuple[RealSequences, IndexSequences]
 SphereData: TypeAlias = tuple[RealSequence, RealNumber]
 RayData: TypeAlias = tuple[RealSequence, RealSequence]
 RayMeshHit: TypeAlias = tuple[int, float, float, float]
+
+_DEPRECATED_TYPES = {
+    "CoordinateProtocol": "SliceableBufferProtocol",
+    "FloatSequenceLike": "RealSequence",
+    "IndexGroupsLike": "IndexSequences",
+    "IndexGroupsProtocol": "IndexedBufferProtocol[IndexSequence]",
+    "IndicesLike": "IndexSequence",
+    "IndicesProtocol": "IndexedBufferProtocol[typing.SupportsIndex]",
+    "IntegralInput": "IntegralNumber",
+    "NumericArray": "RealArray",
+    "PointGroupsLike": "RealSequenceGroups",
+    "PointGroupsProtocol": "IndexedBufferProtocol[RealSequences]",
+    "PointLike": "RealSequence",
+    "PointsLike": "RealSequences",
+    "PointsProtocol": "IndexedBufferProtocol[RealSequence]",
+    "RealInput": "RealNumber",
+    "VectorLike": "RealSequence",
+}
+
+
+def __getattr__(name: str) -> object:
+    """Resolve a deprecated type when a caller accesses its old name."""
+    if name not in _DEPRECATED_TYPES:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+    from . import _typing_compat
+
+    return _typing_compat._deprecated_type(__name__, name, f"compas.typing.{_DEPRECATED_TYPES[name]}", getattr(_typing_compat, name))
+
+
+def __dir__() -> list[str]:
+    """Include deprecated types in module introspection."""
+    return sorted(globals().keys() | _DEPRECATED_TYPES.keys())

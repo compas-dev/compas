@@ -22,6 +22,12 @@ from compas.typing import IntegralNumber
 from compas.typing import RealArray
 from compas.typing import RealNumber
 from compas.typing import VerticesFaces
+from compas.typing import CoordinateProtocol
+from compas.typing import PointsProtocol
+from compas.typing import IndicesProtocol
+from compas.typing import IndexGroupsProtocol
+from compas.typing import PointGroupsProtocol
+from compas.typing import NumericArray
 from compas.geometry import Point
 from compas.geometry import Pointcloud
 from compas.geometry import Polygon
@@ -39,6 +45,7 @@ from compas.geometry import closest_point_on_polygon_xy
 from compas.geometry import closest_point_on_polyline_xy
 from compas.geometry import intersection_mesh_mesh
 from compas.geometry import intersection_line_plane
+from compas.geometry import intersection_circle_circle_xy
 from compas.geometry import intersection_plane_circle
 from compas.geometry import intersection_ray_mesh
 from compas.geometry import is_polygon_in_polygon_xy
@@ -57,13 +64,35 @@ from compas.geometry import trimesh_lscm
 from compas.geometry import trimesh_massmatrix
 from compas.geometry import transform_points
 from compas.geometry._core.predicates_2 import is_intersection_segment_segment_xy
+from compas.geometry._typing import CircleLike
+from compas.geometry._typing import PlaneType
 from compas.geometry.triangulation import triangulate_polygon
 from compas.geometry.trimesh.matrices import MassMatrixResult
 from compas.datastructures import Graph
 from compas.datastructures import Mesh
+from compas.datastructures.mesh.types import PointLike
 from compas.scene import SceneAttributeUpdate
 from compas.scene import SceneObject
 from compas.scene import SceneStateField
+
+
+def check_release_type_names(
+    point: PointLike,
+    plane: PlaneType,
+    array: NumericArray,
+    coordinate: CoordinateProtocol[float],
+    points: PointsProtocol,
+    indices: IndicesProtocol,
+    index_groups: IndexGroupsProtocol,
+    point_groups: PointGroupsProtocol,
+) -> None:
+    assert_type(coordinate[0], float)
+    assert_type(points[0], RealSequence)
+    assert_type(index_groups[0], IndexSequence)
+    assert_type(point_groups[0], RealSequences)
+    assert_type(Point(point[0], point[1], point[2]), Point)
+    Point(0, 0, 0).on_plane(plane)
+    Mesh.from_vertices_and_faces(array, [indices])
 
 
 class CustomCoordinate:
@@ -202,6 +231,9 @@ intersection_plane_circle(
     np.asarray([[0, 0, 0], [0, 0, 1]], dtype=np.float32),
     (np.asarray([[0, 0, 0], [0, 0, 1]], dtype=np.float64), np.float32(1.0)),
 )
+circle_input: CircleLike = Circle(1.0)
+intersection_plane_circle(Plane.worldYZ(), circle_input)
+intersection_circle_circle_xy(circle_input, (Plane.worldXY(), 2.0))
 assert_type(
     closest_point_on_polyline_xy(float32_array, np.asarray([[0, 0, 0], [1, 0, 0]], dtype=np.float32)),
     list[RealNumber],
