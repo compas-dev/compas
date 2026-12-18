@@ -741,3 +741,48 @@ def test_a_context_accepts_only_one_detector(operation_registry):
         register_scene_context_detector("A", lambda: True)
     with pytest.raises(ValueError, match="non-empty"):
         register_scene_context_detector("", detector)
+
+
+def test_an_item_shared_by_objects_stays_bound_until_the_last_one_is_removed():
+    box = Box(1.0)
+    scene = Scene(_detect_context=False)
+    first = scene.add_object(SceneObject(item=box, name="first"))
+    second = scene.add_object(SceneObject(item=box, name="second"))
+    scene.remove(first)
+    assert box.guid in scene.item_store
+    scene.remove(second)
+    assert box.guid not in scene.item_store
+    with pytest.raises(KeyError):
+        scene.bind(box)
+
+
+def test_a_failed_bind_leaves_no_reference_behind():
+    scene = Scene(_detect_context=False)
+    box = Box(1.0)
+    scene.add_object(SceneObject(item=box, name="box"))
+    impostor = Box(2.0)
+    impostor._guid = box.guid
+    with pytest.raises(ValueError):
+        scene.add_object(SceneObject(item=impostor, name="impostor"))
+    assert scene._object_item_references == {box.guid: 1}
+
+
+def test_replacing_an_item_moves_its_reference():
+    scene = Scene(_detect_context=False)
+    old, new = Box(1.0), Box(2.0)
+    obj = scene.add_object(SceneObject(item=old, name="box"))
+    scene.replace_item(obj, new)
+    assert scene._object_item_references == {new.guid: 1}
+    assert old.guid not in scene.item_store
+
+
+def test_scene_node_finds_an_existing_child_through_its_parent():
+    from uuid import uuid4
+
+    from compas.scene import SceneNode
+
+    parent, child = SceneNode(uuid4()), SceneNode(uuid4())
+    assert parent.add(child) is child
+    assert parent.add(child) is child
+    assert tuple(parent.children) == (child,)
+    assert parent._has_child(child) and not child._has_child(parent)
