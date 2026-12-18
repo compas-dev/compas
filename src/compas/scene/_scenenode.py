@@ -56,3 +56,8 @@ class SceneNode(TreeNode["SceneNode"]):
             raise TypeError("Scene-node object_guid should be a UUID.")
         super().__init__(name=str(object_guid))
         self.object_guid = object_guid
+
+    def _has_child(self, node: "SceneNode") -> bool:
+        # A scene node is attached only through its parent, so the parent link
+        # answers this without scanning the siblings.
+        return node.parent is self
