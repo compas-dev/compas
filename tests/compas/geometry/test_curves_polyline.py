@@ -4,6 +4,7 @@ import json
 
 from compas.geometry import Frame
 from compas.geometry import Geometry
+from compas.geometry import Plane
 from compas.geometry import Point
 from compas.geometry import Polyline
 from compas.geometry import Curve
@@ -582,6 +583,116 @@ def test_polyline_extend(coords, input, expected, length):
 def test_polyline_shortened(coords, input, expected, length):
     polyline = Polyline(coords).shortened(input)
     assert expected == polyline and length == polyline.length
+
+
+@pytest.mark.parametrize(
+    "points, expected",
+    [
+        (
+            [(-1, 0, 0), (1, 0, 0), (-1, 2, 0)],
+            [[(-1, 0, 0), (0, 0, 0)], [(0, 0, 0), (1, 0, 0), (0, 1, 0)], [(0, 1, 0), (-1, 2, 0)]],
+        ),
+        (
+            [(-1, 0, 0), (0, 0, 0), (1, 0, 0)],
+            [[(-1, 0, 0), (0, 0, 0)], [(0, 0, 0), (1, 0, 0)]],
+        ),
+        (
+            [(-1, 0, 0), (0, 0, 0), (0, 0, 0), (0, 1, 0), (1, 1, 0)],
+            [[(-1, 0, 0), (0, 0, 0), (0, 0, 0), (0, 1, 0)], [(0, 1, 0), (1, 1, 0)]],
+        ),
+        (
+            [(-1, 0, 0), (1, 0, 0), (1, 2, 0), (-1, 2, 0), (-1, 0, 0)],
+            [[(0, 2, 0), (-1, 2, 0), (-1, 0, 0), (0, 0, 0)], [(0, 0, 0), (1, 0, 0), (1, 2, 0), (0, 2, 0)]],
+        ),
+        (
+            [(0, 0, 0), (1, 0, 0), (1, 2, 0), (-1, 2, 0), (-1, 1, 0), (0, 0, 0)],
+            [[(0, 0, 0), (1, 0, 0), (1, 2, 0), (0, 2, 0)], [(0, 2, 0), (-1, 2, 0), (-1, 1, 0), (0, 0, 0)]],
+        ),
+        (
+            [(0, 0, 0), (0, 1, 0), (1, 1, 0), (1, 2, 0), (-1, 2, 0), (-1, 0, 0), (0, 0, 0)],
+            [[(0, 1, 0), (1, 1, 0), (1, 2, 0), (0, 2, 0)], [(0, 2, 0), (-1, 2, 0), (-1, 0, 0), (0, 0, 0), (0, 1, 0)]],
+        ),
+    ],
+)
+def test_polyline_split_by_plane_preserves_order(points, expected):
+    polyline = Polyline(points)
+    pieces = polyline.split_by_plane(Plane.worldYZ())
+
+    assert [[tuple(point) for point in piece] for piece in pieces] == expected
+    assert sum(piece.length for piece in pieces) == pytest.approx(polyline.length)
+    assert [tuple(point) for point in polyline] == points
+
+
+@pytest.mark.parametrize(
+    "points",
+    [
+        [],
+        [(0, 0, 0)],
+        [(1, 0, 0), (2, 0, 0)],
+        [(0, 0, 0), (1, 0, 0), (0, 1, 0)],
+        [(-1, 0, 0), (0, 0, 0), (-1, 1, 0)],
+        [(0, 0, 0), (0, 1, 0), (0, 2, 0)],
+        [(0, 0, 0), (0, 1, 0), (0, 0, 0)],
+    ],
+)
+def test_polyline_split_by_plane_returns_an_independent_copy_without_a_crossing(points):
+    polyline = Polyline(points)
+    (piece,) = polyline.split_by_plane(Plane.worldYZ())
+
+    assert piece == polyline
+    assert piece is not polyline
+    assert all(a is not b for a, b in zip(piece, polyline))
+
+
+def test_polyline_split_by_plane_preserves_subclass_and_copies_cut_vertices():
+    class CustomPolyline(Polyline):
+        pass
+
+    polyline = CustomPolyline([(-1, 0, 0), (0, 0, 0), (1, 0, 0)])
+    before, after = polyline.split_by_plane(Plane.worldYZ())
+
+    assert type(before) is type(after) is CustomPolyline
+    before.end.x = 2
+    before.start.x = 3
+    assert after.start == [0, 0, 0]
+    assert polyline == [(-1, 0, 0), (0, 0, 0), (1, 0, 0)]
+
+
+def test_polyline_split_by_plane_tolerance_is_independent_of_normal_length():
+    polyline = Polyline([(1, 0, 0), (2.125, 1, 0), (3, 1, 0)])
+    plane = ((2, 0, 0), (10, 0, 0))
+
+    before, after = polyline.split_by_plane(plane, tol=0.125)
+    assert before.end == after.start == [2.125, 1, 0]
+
+    before, after = polyline.split_by_plane(plane, tol=0)
+    assert before.end == after.start == [2, 8 / 9, 0]
+
+
+def test_polyline_split_by_plane_preserves_distinct_near_coincident_endpoints():
+    points = [(1e-10, 0, 0), (1, 1, 0), (-1, 1, 0), (-1e-10, 0, 0)]
+    polyline = Polyline(points)
+    assert polyline.is_closed
+
+    before, after = polyline.split_by_plane(Plane.worldYZ(), tol=0)
+
+    assert tuple(before.start) == points[0]
+    assert tuple(after.end) == points[-1]
+    assert before.end == after.start == [0, 1, 0]
+
+
+@pytest.mark.parametrize("tol", [-1, math.inf, math.nan])
+def test_polyline_split_by_plane_rejects_an_invalid_tolerance(tol):
+    polyline = Polyline([(-1, 0, 0), (1, 0, 0)])
+    with pytest.raises(ValueError, match="tolerance"):
+        polyline.split_by_plane(Plane.worldYZ(), tol=tol)
+
+
+@pytest.mark.parametrize("normal", [(0, 0, 0), (math.inf, 0, 0), (math.nan, 0, 0)])
+def test_polyline_split_by_plane_rejects_an_invalid_plane_normal(normal):
+    polyline = Polyline([(-1, 0, 0), (1, 0, 0)])
+    with pytest.raises(ValueError, match="normal"):
+        polyline.split_by_plane(((0, 0, 0), normal))
 
 
 def test_polyline_copying_mutations_preserve_subclass_and_original():
