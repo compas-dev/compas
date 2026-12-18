@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 from typing import Any
+from typing import Literal
 from typing import Union
 
 import numpy as np
@@ -422,12 +423,13 @@ def is_point_in_polygon_xy(point: RealSequence, polygon: RealSequences) -> bool:
 
     Warnings
     --------
-    A boundary check is not yet implemented. This should include a tolerance value.
+    Boundary points can return either value depending on the edge.
 
     See Also
     --------
     [`is_point_in_triangle_xy`][compas.geometry.is_point_in_triangle_xy]
     [`is_point_in_convex_polygon_xy`][compas.geometry.is_point_in_convex_polygon_xy]
+    [`point_to_polygon_relationship_xy`][compas.geometry.point_to_polygon_relationship_xy]
     [`is_point_in_circle_xy`][compas.geometry.is_point_in_circle_xy]
 
     """
@@ -447,6 +449,61 @@ def is_point_in_polygon_xy(point: RealSequence, polygon: RealSequences) -> bool:
                     if x1 == x2 or (xinters is not None and x <= xinters):
                         inside = not inside
     return inside
+
+
+def point_to_polygon_relationship_xy(point: PointLike, polygon: PointsLike, tol: Union[float, None] = None) -> Literal[-1, 0, 1]:
+    """Classify a point relative to the boundary and interior of a polygon in XY.
+
+    Parameters
+    ----------
+    point
+        Coordinates of the point. Z is ignored.
+    polygon
+        Ordered vertices of a simple polygon, in either winding. The closing
+        edge is implicit. Z coordinates are ignored.
+    tol
+        Nonnegative distance tolerance for the boundary, in model units.
+        Defaults to `TOL.absolute`.
+
+    Returns
+    -------
+    int
+        `0` if the distance to the boundary is at most `tol`, `1` if the
+        point lies inside the polygon, and `-1` if it lies outside.
+
+    See Also
+    --------
+    [`is_point_in_polygon_xy`][compas.geometry.is_point_in_polygon_xy]
+
+    Examples
+    --------
+    >>> square = [(0, 0, 0), (4, 0, 0), (4, 4, 0), (0, 4, 0)]
+    >>> point_to_polygon_relationship_xy((2, 2, 1), square)
+    1
+    >>> point_to_polygon_relationship_xy((-0.001, 2, 1), square, tol=0.01)
+    0
+
+    """
+    # Promote fixed-width coordinates before computing segment distances.
+    xy = (float(point[0]), float(point[1]))
+    vertices = [(float(vertex[0]), float(vertex[1])) for vertex in polygon]
+    for i in range(-1, len(vertices) - 1):
+        if TOL.is_zero(_distance_point_segment_xy(xy, vertices[i], vertices[i + 1]), tol):
+            return 0
+    return 1 if is_point_in_polygon_xy(xy, vertices) else -1
+
+
+def _distance_point_segment_xy(point: tuple[float, float], start: tuple[float, float], end: tuple[float, float]) -> float:
+    x, y = point
+    ax, ay = start
+    bx, by = end
+    dx, dy = bx - ax, by - ay
+    if (x - ax) * dx + (y - ay) * dy <= 0:
+        return distance_point_point_xy(point, start)
+    if (x - bx) * dx + (y - by) * dy >= 0:
+        return distance_point_point_xy(point, end)
+    # Measure directly to the line to avoid rounding the projected point.
+    return distance_point_line_xy(point, (start, end))
 
 
 def is_point_in_circle_xy(point: Sequence[float], circle: Sequence[Any]) -> bool:
