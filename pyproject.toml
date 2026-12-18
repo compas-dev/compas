@@ -50,7 +50,6 @@ dev = [
     "invoke >=0.14",
     "pyright == 1.1.414",
     "pytest",
-    "pytest-cov",
     "pytest-dependency",
     "ruff",
     "twine",
