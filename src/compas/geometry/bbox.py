@@ -6,14 +6,14 @@ from typing import Union
 from typing import overload
 
 from compas.plugins import pluggable
-from compas.typing import PointLike
-from compas.typing import PointsLike
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
 
 
-def bounding_box(points: Iterable[PointLike]) -> list[list[float]]:
+def bounding_box(points: Iterable[RealSequence]) -> list[list[float]]:
     """Compute the axis-aligned bounding box of a collection of points.
 
     Parameters
@@ -51,7 +51,7 @@ def bounding_box(points: Iterable[PointLike]) -> list[list[float]]:
     ]
 
 
-def bounding_box_xy(points: Iterable[PointLike]) -> list[list[float]]:
+def bounding_box_xy(points: Iterable[RealSequence]) -> list[list[float]]:
     """Compute the axis-aligned bounding box of points in the XY plane.
 
     Parameters
@@ -88,7 +88,7 @@ def bounding_box_xy(points: Iterable[PointLike]) -> list[list[float]]:
 
 
 @pluggable(category="geometry")
-def oriented_bounding_box(points: PointsLike, tol: Union[float, None] = None) -> list[list[float]]:
+def oriented_bounding_box(points: RealSequences, tol: Union[float, None] = None) -> list[list[float]]:
     """Compute the minimum-volume oriented bounding box of a collection of points.
 
     Parameters
@@ -119,8 +119,8 @@ def oriented_bounding_box(points: PointsLike, tol: Union[float, None] = None) ->
     from numpy import vstack
 
     from compas.geometry import pca
-    from compas.linalg.transformations import local_to_world_coordinates_numpy
-    from compas.linalg.transformations import world_to_local_coordinates_numpy
+    from compas.linalg import local_to_world_coordinates
+    from compas.linalg import world_to_local_coordinates
     from compas.tolerance import TOL
 
     xyz = asarray(points)
@@ -134,26 +134,26 @@ def oriented_bounding_box(points: PointsLike, tol: Union[float, None] = None) ->
     frame = mean, vectors[0], vectors[1]
 
     if TOL.is_zero(values[2], tol):
-        local = world_to_local_coordinates_numpy(frame, xyz)
+        local = world_to_local_coordinates(frame, xyz)
         rectangle, area = _minimum_area_rectangle_xy(local, return_size=True)
         aligned = bounding_box(local)[:4]
         aligned_area = (aligned[1][0] - aligned[0][0]) * (aligned[3][1] - aligned[0][1])
         corners = rectangle if area < aligned_area else aligned
         flat = [[point[0], point[1], 0.0] for point in corners]
-        box = local_to_world_coordinates_numpy(frame, flat)
+        box = local_to_world_coordinates(frame, flat)
         return vstack((box, box)).tolist()
 
     box, volume = _minimum_volume_box(xyz, return_size=True)
-    local = world_to_local_coordinates_numpy(frame, xyz)
+    local = world_to_local_coordinates(frame, xyz)
     aligned = bounding_box(local)
     aligned_volume = (aligned[1][0] - aligned[0][0]) * (aligned[3][1] - aligned[0][1]) * (aligned[4][2] - aligned[0][2])
 
-    if volume < aligned_volume:
+    if volume <= aligned_volume:
         return box.tolist()
-    return local_to_world_coordinates_numpy(frame, aligned).tolist()
+    return local_to_world_coordinates(frame, asarray(aligned)).tolist()
 
 
-def oriented_bounding_box_xy(points: PointsLike) -> list[list[float]]:
+def oriented_bounding_box_xy(points: RealSequences) -> list[list[float]]:
     """Compute the minimum-area oriented bounding box of points in the XY plane.
 
     Parameters
@@ -212,11 +212,12 @@ def _minimum_volume_box(points: "NDArray", return_size: bool) -> "Union[NDArray,
 def _minimum_volume_box(points: "NDArray", return_size: bool = False) -> "Union[NDArray, tuple[NDArray, float]]":
     from numpy import amax
     from numpy import amin
+    from numpy import asarray
     from scipy.spatial import ConvexHull
 
     from compas.geometry import local_axes
-    from compas.linalg.transformations import local_to_world_coordinates_numpy
-    from compas.linalg.transformations import world_to_local_coordinates_numpy
+    from compas.linalg import local_to_world_coordinates
+    from compas.linalg import world_to_local_coordinates
     from compas.linalg.vectors import length_vector
 
     hull = ConvexHull(points)
@@ -229,7 +230,7 @@ def _minimum_volume_box(points: "NDArray", return_size: bool = False) -> "Union[
         if not length_vector(uvw[0]) or not length_vector(uvw[1]):
             continue
         frame = [a, uvw[0], uvw[1]]
-        rst = world_to_local_coordinates_numpy(frame, xyz)
+        rst = world_to_local_coordinates(frame, xyz)
         rmin, smin, tmin = amin(rst, axis=0)
         rmax, smax, tmax = amax(rst, axis=0)
         dr = rmax - rmin
@@ -249,7 +250,7 @@ def _minimum_volume_box(points: "NDArray", return_size: bool = False) -> "Union[
         boxes.append([frame, box, volume])
 
     frame, box, volume = min(boxes, key=lambda candidate: candidate[2])
-    box = local_to_world_coordinates_numpy(frame, box)
+    box = local_to_world_coordinates(frame, asarray(box))
     if return_size:
         return box, volume
     return box

@@ -10,8 +10,8 @@ from compas.colors import Color
 from compas.colors import ColorDict
 from compas.colors.color import ColorInput
 from compas.datastructures import VolMesh
-from compas.geometry import transform_points
-from compas.typing import RealInput
+from compas.linalg import transform_points
+from compas.typing import RealNumber
 
 from ._indexed_surfaceobject import _INDEXED_SURFACE_STATE_FIELDS
 from ._indexed_surfaceobject import _index_keys
@@ -112,7 +112,7 @@ class VolMeshObject(_IndexedSurfaceObject):
             use_vertex_colors=use_vertex_colors,
             **kwargs,
         )
-        self._vertex_xyz: Union[dict[int, list[RealInput]], None] = None
+        self._vertex_xyz: Union[dict[int, list[RealNumber]], None] = None
         self._vertex_xyz_revision: Union[tuple[int, ...], None] = None
         self.show_cells = _visibility(show_cells)
         self.cell_keys = _index_keys(cell_keys)
@@ -144,7 +144,7 @@ class VolMeshObject(_IndexedSurfaceObject):
         self._vertex_xyz_revision = None
 
     @property
-    def vertex_xyz(self) -> dict[int, list[RealInput]]:
+    def vertex_xyz(self) -> dict[int, list[RealNumber]]:
         """The vertex coordinates in the scene object's world coordinate system.
 
         Notes
@@ -163,7 +163,7 @@ class VolMeshObject(_IndexedSurfaceObject):
         return self._vertex_xyz
 
     @vertex_xyz.setter
-    def vertex_xyz(self, vertex_xyz: dict[int, list[RealInput]]) -> None:
+    def vertex_xyz(self, vertex_xyz: dict[int, list[RealNumber]]) -> None:
         self._vertex_xyz = vertex_xyz
         self._vertex_xyz_revision = None
 

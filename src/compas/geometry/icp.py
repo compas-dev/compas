@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 from typing import Union
 
-from compas.typing import PointsLike
+from compas.typing import RealSequences
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
@@ -32,7 +32,7 @@ def _bestfit_transform(source: "NDArray", target: "NDArray") -> "NDArray":
     return transformation
 
 
-def icp(source: PointsLike, target: PointsLike, tol: Union[float, None] = None, maxiter: int = 100) -> "tuple[NDArray, NDArray]":
+def icp(source: RealSequences, target: RealSequences, tol: Union[float, None] = None, maxiter: int = 100) -> "tuple[NDArray, NDArray]":
     """Align two point clouds using the iterative closest point method.
 
     Parameters
@@ -67,8 +67,8 @@ def icp(source: PointsLike, target: PointsLike, tol: Union[float, None] = None, 
     from compas.geometry import Frame
     from compas.geometry import Transformation
     from compas.geometry import pca
-    from compas.linalg.decompositions import normrow
-    from compas.linalg.transformations import transform_points_numpy
+    from compas.linalg import transform_points
+    from compas.linalg.matrices import normrow
     from compas.tolerance import TOL
 
     tolerance = TOL.approximation if tol is None else tol
@@ -83,7 +83,7 @@ def icp(source: PointsLike, target: PointsLike, tol: Union[float, None] = None, 
     target_frame = Frame(origin, axes[0], axes[1])
 
     initial = Transformation.from_frame_to_frame(source_frame, target_frame)
-    source_points = transform_points_numpy(source_points, initial.matrix)
+    source_points = transform_points(source_points, initial.matrix)
     transformations = [asarray(initial.matrix)]
 
     for _ in range(maxiter):
@@ -94,7 +94,7 @@ def icp(source: PointsLike, target: PointsLike, tol: Union[float, None] = None, 
             break
 
         transformation = _bestfit_transform(source_points, target_points[closest])
-        source_points = transform_points_numpy(source_points, transformation)
+        source_points = transform_points(source_points, transformation)
         transformations.append(transformation)
 
     if len(transformations) == 1:

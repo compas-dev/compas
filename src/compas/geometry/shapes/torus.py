@@ -11,8 +11,8 @@ from compas.geometry import Frame
 from compas.geometry import Plane
 from compas.geometry import Point
 from compas.geometry._typing import QuadDiagonal
-from compas.typing import PointLike
-from compas.typing import PointsLike
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 from .box import Box
 from .shape import Shape
@@ -194,7 +194,7 @@ class Torus(Shape):
     # Discretisation
     # ==========================================================================
 
-    def _compute_local_vertices(self, resolution: tuple[int, ...]) -> list[PointLike]:
+    def _compute_local_vertices(self, resolution: tuple[int, ...]) -> list[RealSequence]:
         """Compute the vertices of the discrete representation of the torus.
 
         Returns
@@ -206,7 +206,7 @@ class Torus(Shape):
         theta = pi * 2 / u
         phi = pi * 2 / v
 
-        vertices: list[PointLike] = []
+        vertices: list[RealSequence] = []
         for i in range(u):
             for j in range(v):
                 x = cos(i * theta) * (self.radius_axis + self.radius_pipe * cos(j * phi))
@@ -325,7 +325,7 @@ class Torus(Shape):
     # Methods
     # ==========================================================================
 
-    def contains_point(self, point: PointLike, tol: float = 1e-6) -> bool:
+    def contains_point(self, point: RealSequence, tol: float = 1e-6) -> bool:
         """Verify whether a point is inside the torus.
 
         Parameters
@@ -344,7 +344,7 @@ class Torus(Shape):
         radial = sqrt(x**2 + y**2) - self.radius_axis
         return radial**2 + z**2 <= (self.radius_pipe + tol) ** 2
 
-    def contains_points(self, points: PointsLike, tol: float = 1e-6) -> list[bool]:
+    def contains_points(self, points: RealSequences, tol: float = 1e-6) -> list[bool]:
         """Verify whether points are inside the torus.
 
         Parameters

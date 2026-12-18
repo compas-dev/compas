@@ -11,8 +11,8 @@ from compas.colors import Color
 from compas.colors import ColorDict
 from compas.colors.color import ColorInput
 from compas.datastructures import Graph
-from compas.geometry import transform_points
-from compas.typing import RealInput
+from compas.linalg import transform_points
+from compas.typing import RealNumber
 
 from .descriptors.colordict import ColorDictAttribute
 from .sceneobject import SceneObject
@@ -181,7 +181,7 @@ class GraphObject(SceneObject):
 
         """
         super().__init__(**kwargs)
-        self._node_xyz: Union[dict[Hashable, list[RealInput]], None] = None
+        self._node_xyz: Union[dict[Hashable, list[RealNumber]], None] = None
         self._node_xyz_revision: Union[tuple[int, ...], None] = None
         self.show_nodes = _visibility(show_nodes)
         self.show_edges = _visibility(show_edges)
@@ -218,7 +218,7 @@ class GraphObject(SceneObject):
         self._node_xyz_revision = None
 
     @property
-    def node_xyz(self) -> dict[Hashable, list[RealInput]]:
+    def node_xyz(self) -> dict[Hashable, list[RealNumber]]:
         """The node coordinates in the scene object's world coordinate system.
 
         Notes
@@ -237,7 +237,7 @@ class GraphObject(SceneObject):
         return self._node_xyz
 
     @node_xyz.setter
-    def node_xyz(self, node_xyz: dict[Hashable, list[RealInput]]) -> None:
+    def node_xyz(self, node_xyz: dict[Hashable, list[RealNumber]]) -> None:
         self._node_xyz = node_xyz
         self._node_xyz_revision = None
 

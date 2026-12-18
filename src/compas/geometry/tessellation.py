@@ -8,9 +8,9 @@ from typing import Union
 
 import numpy as np
 
-from compas.typing import IndexGroupsLike
-from compas.typing import PointGroupsLike
-from compas.typing import PointsLike
+from compas.typing import IndexSequences
+from compas.typing import RealSequenceGroups
+from compas.typing import RealSequences
 
 if TYPE_CHECKING:
     from compas.datastructures import Mesh
@@ -18,8 +18,8 @@ if TYPE_CHECKING:
 
 __all__ = ["Tessellation"]
 
-VerticesBuffer = TypeVar("VerticesBuffer", bound=PointsLike)
-TrianglesBuffer = TypeVar("TrianglesBuffer", bound=IndexGroupsLike)
+VerticesBuffer = TypeVar("VerticesBuffer", bound=RealSequences)
+TrianglesBuffer = TypeVar("TrianglesBuffer", bound=IndexSequences)
 
 
 @dataclass(frozen=True, eq=False)
@@ -75,9 +75,9 @@ class Tessellation(Generic[VerticesBuffer, TrianglesBuffer]):
 
     vertices: VerticesBuffer
     triangles: TrianglesBuffer
-    vertex_normals: Union[PointsLike, None] = None
-    texture_coordinates: Union[PointsLike, None] = None
-    polylines: PointGroupsLike = ()
+    vertex_normals: Union[RealSequences, None] = None
+    texture_coordinates: Union[RealSequences, None] = None
+    polylines: RealSequenceGroups = ()
 
     def __post_init__(self) -> None:
         self._validate()
@@ -176,7 +176,7 @@ class Tessellation(Generic[VerticesBuffer, TrianglesBuffer]):
             self._validate_coordinates(polyline, "polyline point", 3)
 
     @staticmethod
-    def _validate_coordinates(coordinates: PointsLike, name: str, dimension: int) -> None:
+    def _validate_coordinates(coordinates: RealSequences, name: str, dimension: int) -> None:
         for coordinate in coordinates:
             if len(coordinate) != dimension:
                 raise ValueError(f"A tessellation {name} requires exactly {dimension} coordinates.")

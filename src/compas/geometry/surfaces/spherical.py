@@ -13,8 +13,8 @@ from compas.geometry import Frame
 from compas.geometry import Plane
 from compas.geometry import Point
 from compas.geometry import Vector
-from compas.typing import PointLike
-from compas.typing import PointsLike
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 from .surface import Surface
 
@@ -110,7 +110,7 @@ class SphericalSurface(Surface):
         return self.frame.point
 
     @center.setter
-    def center(self, point: PointLike) -> None:
+    def center(self, point: RealSequence) -> None:
         self.frame.point = point
 
     @property
@@ -165,7 +165,7 @@ class SphericalSurface(Surface):
         return cls(radius, frame=Frame.from_plane(plane))
 
     @classmethod
-    def from_three_points(cls, a: PointLike, b: PointLike, c: PointLike) -> Self:
+    def from_three_points(cls, a: RealSequence, b: RealSequence, c: RealSequence) -> Self:
         """Construct a sphere from three points.
 
         Parameters
@@ -187,7 +187,7 @@ class SphericalSurface(Surface):
         return cls(circle.radius, frame=circle.frame)
 
     @classmethod
-    def from_points(cls, points: PointsLike) -> Self:
+    def from_points(cls, points: RealSequences) -> Self:
         """Construct the sphere that best fits a set of points in the least squares sense.
 
         Parameters

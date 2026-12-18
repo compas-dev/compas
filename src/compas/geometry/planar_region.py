@@ -7,7 +7,7 @@ from typing_extensions import Self
 from compas.geometry import Geometry
 from compas.geometry import Polygon
 from compas.geometry import is_coplanar
-from compas.typing import PointsLike
+from compas.typing import RealSequences
 
 from .triangulation_earclip import _earclip_boundaries
 
@@ -74,8 +74,8 @@ class PlanarRegion(Geometry):
 
     def __init__(
         self,
-        outer: Union[Polygon, PointsLike],
-        holes: Union[Sequence[Union[Polygon, PointsLike]], None] = None,
+        outer: Union[Polygon, RealSequences],
+        holes: Union[Sequence[Union[Polygon, RealSequences]], None] = None,
         name: Union[str, None] = None,
     ) -> None:
         super().__init__(name=name)
@@ -210,7 +210,7 @@ class PlanarRegion(Geometry):
     # =============================================================================
 
     @staticmethod
-    def _copy_boundary(boundary: Union[Polygon, PointsLike]) -> Polygon:
+    def _copy_boundary(boundary: Union[Polygon, RealSequences]) -> Polygon:
         points = boundary.points if isinstance(boundary, Polygon) else boundary
         return Polygon(points)
 

@@ -140,16 +140,7 @@ topology or geometric boundaries. Triangles generated for rendering and
 parametric isocurves have their own meanings.
 
 Core uses the same names in the Python API, editable declarations, and saved
-scene settings. The scene payload stores `version`, currently 8. Loading a
-version 4, 5, or 6 scene translates legacy setting names and separates any
-saved component lists from visibility. A missing version identifies an
-older scene. Core also accepts the unversioned tree layout with embedded
-items. Re-saving writes the current schema.
-
-Use `compas.scene.migrate_scene` with a scene dictionary read by the standard
-library's `json.load` to reconstruct a scene explicitly. Reference-only scenes
-still need their item data bound by GUID. The migration covers saved scenes.
-Scripts that construct scene objects use the current setting names.
+scene settings.
 
 ### Editable Attributes
 
@@ -391,6 +382,25 @@ To use a different scene object as the parent, pass it to `Scene.add`.
 >>> type(boxobj.parent).__name__
 'GeometryObject'
 ```
+
+### Migrating older scenes
+
+Load current scene files with `Scene.from_json`. To migrate a scene from schema
+4 through 8 or an unversioned scene with embedded items, read the JSON with the
+standard library and call `Scene.from_legacy_data`.
+
+```python
+import json
+
+from compas.scene import Scene
+
+with open("legacy-scene.json", encoding="utf-8") as source:
+    scene = Scene.from_legacy_data(json.load(source))
+```
+
+Pass `item_store=` with independently saved items keyed by GUID to upgrade
+generic shape occurrences that refer to boxes. Other references can also be
+bound by GUID after migration. Saving the result writes the current schema.
 
 ## Object transformations
 

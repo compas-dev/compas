@@ -15,8 +15,8 @@ from compas.geometry import Frame
 from compas.geometry import Plane
 from compas.geometry import Point
 from compas.geometry import Vector
-from compas.typing import PointLike
-from compas.typing import RealInput
+from compas.typing import RealNumber
+from compas.typing import RealSequence
 
 from .conic import Conic
 
@@ -75,7 +75,7 @@ class Circle(Conic):
     def __from_data__(cls, data: dict[str, Any]) -> Self:
         return cls(radius=data["radius"], frame=Frame.__from_data__(data["frame"]))
 
-    def __init__(self, radius: RealInput, frame: Union[Frame, None] = None, name: Union[str, None] = None) -> None:
+    def __init__(self, radius: RealNumber, frame: Union[Frame, None] = None, name: Union[str, None] = None) -> None:
         super().__init__(frame=frame, name=name)
         self._radius: Union[float, None] = None
         self.radius = radius
@@ -116,7 +116,7 @@ class Circle(Conic):
         return self.frame.point
 
     @center.setter
-    def center(self, point: PointLike) -> None:
+    def center(self, point: RealSequence) -> None:
         self.frame.point = point
 
     @property
@@ -127,7 +127,7 @@ class Circle(Conic):
         return self._radius
 
     @radius.setter
-    def radius(self, radius: RealInput) -> None:
+    def radius(self, radius: RealNumber) -> None:
         if radius <= 0:
             raise ValueError("The radius of a circle must be positive.")
         self._radius = float(radius)
@@ -172,7 +172,7 @@ class Circle(Conic):
     # ==========================================================================
 
     @classmethod
-    def from_point_and_radius(cls, point: PointLike, radius: RealInput) -> Self:
+    def from_point_and_radius(cls, point: RealSequence, radius: RealNumber) -> Self:
         """Construct a circle from a point and a radius.
 
         Parameters
@@ -203,7 +203,7 @@ class Circle(Conic):
         return cls(frame=frame, radius=radius)
 
     @classmethod
-    def from_plane_and_radius(cls, plane: Plane, radius: RealInput) -> Self:
+    def from_plane_and_radius(cls, plane: Plane, radius: RealNumber) -> Self:
         """Construct a circle from a plane and a radius.
 
         Parameters
@@ -235,7 +235,7 @@ class Circle(Conic):
         return cls(frame=frame, radius=radius)
 
     @classmethod
-    def from_three_points(cls, a: PointLike, b: PointLike, c: PointLike) -> Self:
+    def from_three_points(cls, a: RealSequence, b: RealSequence, c: RealSequence) -> Self:
         """Construct a circle from three points.
 
         Parameters
@@ -294,7 +294,7 @@ class Circle(Conic):
         return cls.from_plane_and_radius(plane, radius)
 
     @classmethod
-    def from_points(cls, points: Sequence[PointLike]) -> Self:
+    def from_points(cls, points: Sequence[RealSequence]) -> Self:
         """Construct a circle from a list of at least three points.
 
         Parameters
@@ -488,12 +488,12 @@ class Circle(Conic):
         return vector
 
     @overload
-    def closest_point(self, point: PointLike, return_parameter: Literal[False] = False) -> Point: ...
+    def closest_point(self, point: RealSequence, return_parameter: Literal[False] = False) -> Point: ...
 
     @overload
-    def closest_point(self, point: PointLike, return_parameter: Literal[True]) -> tuple[Point, float]: ...
+    def closest_point(self, point: RealSequence, return_parameter: Literal[True]) -> tuple[Point, float]: ...
 
-    def closest_point(self, point: PointLike, return_parameter: bool = False) -> Union[Point, tuple[Point, float]]:
+    def closest_point(self, point: RealSequence, return_parameter: bool = False) -> Union[Point, tuple[Point, float]]:
         """Compute the closest point on the circle to a given point.
 
         Parameters
@@ -536,7 +536,7 @@ class Circle(Conic):
             return closest, parameter % 1.0
         return closest
 
-    def contains_point(self, point: PointLike, tol: float = 1e-6, dmax: float = 1e-6) -> bool:
+    def contains_point(self, point: RealSequence, tol: float = 1e-6, dmax: float = 1e-6) -> bool:
         """Verify that the circle contains a given point.
 
         Parameters

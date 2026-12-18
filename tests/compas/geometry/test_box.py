@@ -1,6 +1,9 @@
 import pytest
 from compas.geometry import Box
 from compas.geometry import Point
+from compas.geometry import bounding_box
+from compas.geometry import centroid_points
+from compas.tolerance import TOL
 
 
 @pytest.fixture
@@ -115,6 +118,20 @@ def test_box_from_bounding_box():
     assert box.xsize == 1.0
     assert box.ysize == 1.0
     assert box.zsize == 1.0
+
+
+@pytest.mark.parametrize(
+    "points",
+    [
+        [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 1.0, 1.0], [0.0, 0.0, 1.0]],
+        [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 0.0, 1.0], [0.0, 0.0, 1.0]],
+        [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0]],
+    ],
+)
+def test_box_from_bounding_box_of_flat_points(points):
+    box = Box.from_bounding_box(bounding_box(points))
+    assert sorted([box.xsize, box.ysize, box.zsize]) == [0.0, 1.0, 1.0]
+    assert TOL.is_allclose(box.frame.point, centroid_points(points))
 
 
 def test_box_from_corner_corner_height():

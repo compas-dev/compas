@@ -7,12 +7,12 @@ from compas.linalg.vectors import dot_vectors
 from compas.linalg.vectors import scale_vector
 from compas.linalg.vectors import subtract_vectors
 from compas.linalg.vectors import sum_vectors
-from compas.typing import PointLike
-from compas.typing import PointsLike
-from compas.typing import RealInput
+from compas.typing import RealNumber
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 
-def barycentric_coordinates(point: PointLike, triangle: Sequence[PointLike]) -> list[RealInput]:
+def barycentric_coordinates(point: RealSequence, triangle: Sequence[RealSequence]) -> list[RealNumber]:
     """Compute the barycentric coordinates of a point with respect to a triangle.
 
     Parameters
@@ -45,10 +45,10 @@ def barycentric_coordinates(point: PointLike, triangle: Sequence[PointLike]) -> 
 
 
 def discrete_coons_patch(
-    ab: Union[PointsLike, None],
-    bc: Union[PointsLike, None],
-    dc: Union[PointsLike, None],
-    ad: Union[PointsLike, None],
+    ab: Union[RealSequences, None],
+    bc: Union[RealSequences, None],
+    dc: Union[RealSequences, None],
+    ad: Union[RealSequences, None],
 ) -> tuple[list[list[float]], list[list[int]]]:
     """Construct a discrete Coons patch from three or four boundary polylines.
 
@@ -127,7 +127,7 @@ def discrete_coons_patch(
     return vertices, faces
 
 
-def tween_points(points1: PointsLike, points2: PointsLike, num: int) -> list[list[list[RealInput]]]:
+def tween_points(points1: RealSequences, points2: RealSequences, num: int) -> list[list[list[RealNumber]]]:
     """Compute evenly spaced interpolations between two point sets.
 
     Parameters
@@ -155,11 +155,11 @@ def tween_points(points1: PointsLike, points2: PointsLike, num: int) -> list[lis
 
 
 def tween_points_distance(
-    points1: PointsLike,
-    points2: PointsLike,
+    points1: RealSequences,
+    points2: RealSequences,
     dist: float,
     index: Union[int, None] = None,
-) -> list[list[RealInput]]:
+) -> list[list[RealNumber]]:
     """Interpolate two point sets at a specified reference-point distance.
 
     Parameters

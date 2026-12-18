@@ -14,7 +14,7 @@ from compas.geometry import Line
 from compas.geometry import Plane
 from compas.geometry import Point
 from compas.geometry import Vector
-from compas.typing import PointLike
+from compas.typing import RealSequence
 
 from .surface import Surface
 
@@ -139,7 +139,7 @@ class ConicalSurface(Surface):
         return self.frame.point
 
     @center.setter
-    def center(self, point: PointLike) -> None:
+    def center(self, point: RealSequence) -> None:
         self.frame.point = point
 
     @property

@@ -16,7 +16,7 @@ Apply the repository-wide rules in `AGENTS.md`, especially **Compatibility and T
 - Model the values accepted by the existing runtime API; do not add conversions or validation merely to satisfy an annotation.
 - Keep low-level `compas.geometry._core` annotations based on raw numerical data and primitives. Keep geometry-aware unions at public geometry boundaries.
 - Prefer correcting a protocol, alias, overload, or source annotation over using `cast`. Avoid broad `Any`.
-- Put reusable raw-data protocols and aliases in `compas._typing`, and geometry-aware aliases in `compas.geometry._typing`.
+- Put reusable raw-data protocols and aliases in `compas.typing`, and geometry-aware aliases in `compas.geometry._typing`.
 - Avoid runtime imports of optional or heavy dependencies used only for typing; use `TYPE_CHECKING` when necessary.
 - Preserve subclass behavior, defaults, accepted inputs, return values, ordering, side effects, and exception behavior unless the task explicitly authorizes a change.
 

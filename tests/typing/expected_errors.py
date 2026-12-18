@@ -2,13 +2,13 @@ import numpy as np
 from numpy.typing import NDArray
 from collections.abc import Iterator
 
-from compas.typing import PointLike
+from compas.typing import RealSequence
 from compas.typing import Float64Array
-from compas.typing import IndicesLike
-from compas.typing import IntegralInput
-from compas.typing import NumericArray
-from compas.typing import PointsLike
-from compas.typing import RealInput
+from compas.typing import IndexSequence
+from compas.typing import IntegralNumber
+from compas.typing import RealArray
+from compas.typing import RealSequences
+from compas.typing import RealNumber
 from compas.typing import VerticesFaces
 from compas.geometry import Tessellation
 from compas.geometry import Transformation
@@ -26,15 +26,15 @@ class IterableOnlyPoints:
         return iter(([0.0, 0.0, 0.0], [1.0, 0.0, 0.0]))
 
 
-real_input: RealInput = "1"  # expected-error: reportAssignmentType
-integral_input: IntegralInput = 1.5  # expected-error: reportAssignmentType
-numpy_bool_input: RealInput = np.bool_(True)  # expected-error: reportAssignmentType
-coordinate_input: PointLike = ["0", "1", "2"]  # expected-error: reportAssignmentType
-iterable_only_coordinate: PointLike = IterableOnlyCoordinate()  # expected-error: reportAssignmentType
-iterable_only_points: PointsLike = IterableOnlyPoints()  # expected-error: reportAssignmentType
+real_input: RealNumber = "1"  # expected-error: reportAssignmentType
+integral_input: IntegralNumber = 1.5  # expected-error: reportAssignmentType
+numpy_bool_input: RealNumber = np.bool_(True)  # expected-error: reportAssignmentType
+coordinate_input: RealSequence = ["0", "1", "2"]  # expected-error: reportAssignmentType
+iterable_only_coordinate: RealSequence = IterableOnlyCoordinate()  # expected-error: reportAssignmentType
+iterable_only_points: RealSequences = IterableOnlyPoints()  # expected-error: reportAssignmentType
 object_array_value: NDArray[np.object_] = np.asarray([1, 2, 3], dtype=np.object_)
-object_array: NumericArray = object_array_value  # expected-error: reportAssignmentType
-indices_input: IndicesLike = np.asarray([0, 1, 2], dtype=np.float64)  # expected-error: reportAssignmentType
+object_array: RealArray = object_array_value  # expected-error: reportAssignmentType
+indices_input: IndexSequence = np.asarray([0, 1, 2], dtype=np.float64)  # expected-error: reportAssignmentType
 float64_array: Float64Array = np.asarray([1, 2, 3], dtype=np.float32)  # expected-error: reportAssignmentType
 Tessellation([["0", "0", "0"]], [[0, 0, 0]])  # expected-error: reportArgumentType
 Tessellation([[0.0, 0.0, 0.0]], np.asarray([[0.0, 0.0, 0.0]]))  # expected-error: reportArgumentType

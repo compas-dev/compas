@@ -7,12 +7,12 @@ from typing import Union
 from typing_extensions import TypeAlias
 
 from compas.files.gltf.gltf_children import GLTFChildren
+from compas.linalg.matrices import identity_matrix
 from compas.linalg.matrices import multiply_matrices
-from compas.linalg.transformations import identity_matrix
-from compas.linalg.transformations import matrix_from_quaternion
-from compas.linalg.transformations import matrix_from_scale_factors
-from compas.linalg.transformations import matrix_from_translation
-from compas.typing import RealInput
+from compas.linalg.matrices4x4 import matrix_from_quaternion
+from compas.linalg.matrices4x4 import matrix_from_scale_factors
+from compas.linalg.matrices4x4 import matrix_from_translation
+from compas.typing import RealNumber
 
 if TYPE_CHECKING:
     from compas.datastructures import Mesh
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from .gltf_document import GLTFDocument
     from .gltf_mesh import GLTFMesh
 
-Matrix: TypeAlias = Union[list[list[float]], list[list[RealInput]]]
+Matrix: TypeAlias = Union[list[list[float]], list[list[RealNumber]]]
 
 
 class GLTFNode:
@@ -93,7 +93,7 @@ class GLTFNode:
         self._mesh_key = None
         self.weights: Union[list[float], None] = None
 
-        self.position: Union[list[RealInput], None] = None
+        self.position: Union[list[RealNumber], None] = None
         self.transform: Union[Matrix, None] = None
         self._key = None
 

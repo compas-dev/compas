@@ -6,12 +6,11 @@ from typing import overload
 from typing_extensions import Self
 
 from compas.linalg.vectors import add_vectors
-from compas.typing import PointLike
-from compas.typing import PointsProtocol
-from compas.typing import RealInput
-from compas.typing import VectorLike
+from compas.typing import IndexedBufferProtocol
+from compas.typing import RealNumber
+from compas.typing import RealSequence
 
-from ._typing import TransformationType
+from ._typing import TransformationLike
 from .geometry import Geometry
 from .point import Point
 from .vector import Vector
@@ -86,7 +85,7 @@ class Line(Geometry):
     # Dunder methods
     # ==========================================================================
 
-    def __init__(self, start: PointLike, end: PointLike, name: Union[str, None] = None) -> None:
+    def __init__(self, start: RealSequence, end: RealSequence, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._point: Union[Point, None] = None
         self._vector: Union[Vector, None] = None
@@ -108,7 +107,7 @@ class Line(Geometry):
             return self.end
         raise KeyError
 
-    def __setitem__(self, key: int, value: PointLike) -> None:
+    def __setitem__(self, key: int, value: RealSequence) -> None:
         if key == 0:
             self.start = value
         elif key == 1:
@@ -123,7 +122,7 @@ class Line(Geometry):
         return 2
 
     def __eq__(self, other: object) -> bool:
-        if not isinstance(other, PointsProtocol):
+        if not isinstance(other, IndexedBufferProtocol):
             return False
         if len(other) != 2:
             return False
@@ -162,7 +161,7 @@ class Line(Geometry):
         return self._point
 
     @point.setter
-    def point(self, point: PointLike) -> None:
+    def point(self, point: RealSequence) -> None:
         self._point = Point(point[0], point[1], point[2])
 
     @property
@@ -194,7 +193,7 @@ class Line(Geometry):
         return self._vector
 
     @vector.setter
-    def vector(self, vector: VectorLike) -> None:
+    def vector(self, vector: RealSequence) -> None:
         self._vector = Vector(vector[0], vector[1], vector[2])
         self._direction = None
 
@@ -260,7 +259,7 @@ class Line(Geometry):
         return self.point
 
     @start.setter
-    def start(self, point: PointLike) -> None:
+    def start(self, point: RealSequence) -> None:
         self.point = point
 
     @property
@@ -287,7 +286,7 @@ class Line(Geometry):
         return self.start + self.vector
 
     @end.setter
-    def end(self, point: PointLike) -> None:
+    def end(self, point: RealSequence) -> None:
         end = Point(point[0], point[1], point[2])
         self._vector = Vector.from_start_end(self.start, end)
         self._direction = None
@@ -309,7 +308,7 @@ class Line(Geometry):
     # ==========================================================================
 
     @classmethod
-    def from_point_and_vector(cls, point: PointLike, vector: VectorLike) -> Self:
+    def from_point_and_vector(cls, point: RealSequence, vector: RealSequence) -> Self:
         """Construct a line from a point and a vector.
 
         Parameters
@@ -341,7 +340,7 @@ class Line(Geometry):
         return cls(point, add_vectors(point, vector))
 
     @classmethod
-    def from_point_direction_length(cls, point: PointLike, direction: VectorLike, length: float) -> Self:
+    def from_point_direction_length(cls, point: RealSequence, direction: RealSequence, length: float) -> Self:
         """Construct a line from a point, a direction and a length.
 
         Parameters
@@ -380,7 +379,7 @@ class Line(Geometry):
     # Methods
     # ==========================================================================
 
-    def point_at(self, t: RealInput) -> Point:
+    def point_at(self, t: RealNumber) -> Point:
         """Construct a point along the line at a fractional position.
 
         Parameters
@@ -454,12 +453,12 @@ class Line(Geometry):
         return point
 
     @overload
-    def closest_point(self, point: PointLike, return_parameter: Literal[False] = False) -> Point: ...
+    def closest_point(self, point: RealSequence, return_parameter: Literal[False] = False) -> Point: ...
 
     @overload
-    def closest_point(self, point: PointLike, return_parameter: Literal[True]) -> tuple[Point, float]: ...
+    def closest_point(self, point: RealSequence, return_parameter: Literal[True]) -> tuple[Point, float]: ...
 
-    def closest_point(self, point: PointLike, return_parameter: bool = False) -> Union[Point, tuple[Point, float]]:
+    def closest_point(self, point: RealSequence, return_parameter: bool = False) -> Union[Point, tuple[Point, float]]:
         """Compute the closest point on the line to a given point.
 
         Parameters
@@ -540,7 +539,7 @@ class Line(Geometry):
     # Transformations
     # ==========================================================================
 
-    def transform(self, transformation: TransformationType) -> None:
+    def transform(self, transformation: TransformationLike) -> None:
         """Transform this line.
 
         Parameters

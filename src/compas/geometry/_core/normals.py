@@ -4,13 +4,13 @@ from compas.linalg.vectors import length_vector
 from compas.linalg.vectors import normalize_vector
 from compas.linalg.vectors import subtract_vectors
 from compas.linalg.vectors import subtract_vectors_xy
-from compas.typing import PointsLike
-from compas.typing import RealInput
+from compas.typing import RealNumber
+from compas.typing import RealSequences
 
 from .centroids import centroid_points
 
 
-def normal_polygon(polygon: PointsLike, unitized: bool = True) -> list[RealInput]:
+def normal_polygon(polygon: RealSequences, unitized: bool = True) -> list[RealNumber]:
     """Compute the normal of a polygon defined by a sequence of points.
 
     Parameters
@@ -64,14 +64,14 @@ def normal_polygon(polygon: PointsLike, unitized: bool = True) -> list[RealInput
         ny += n[1] * 0.5
         nz += n[2] * 0.5
 
-    normal: list[RealInput] = [nx, ny, nz]
+    normal: list[RealNumber] = [nx, ny, nz]
     if not unitized:
         return normal
 
     return normalize_vector(normal)
 
 
-def normal_triangle(triangle: PointsLike, unitized: bool = True) -> list[RealInput]:
+def normal_triangle(triangle: RealSequences, unitized: bool = True) -> list[RealNumber]:
     """Compute the normal vector of a triangle.
 
     Parameters
@@ -110,7 +110,7 @@ def normal_triangle(triangle: PointsLike, unitized: bool = True) -> list[RealInp
     return [lvec * n[0], lvec * n[1], lvec * n[2]]
 
 
-def normal_triangle_xy(triangle: PointsLike, unitized: bool = True) -> list[RealInput]:
+def normal_triangle_xy(triangle: RealSequences, unitized: bool = True) -> list[RealNumber]:
     """Compute the normal vector of a triangle assumed to lie in the XY plane.
 
     Parameters

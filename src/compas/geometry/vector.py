@@ -12,21 +12,20 @@ from compas.geometry import Geometry
 from compas.geometry import angle_vectors
 from compas.geometry import angle_vectors_signed
 from compas.geometry import angles_vectors
-from compas.geometry import transform_vectors
+from compas.linalg import transform_vectors
 from compas.linalg.vectors import cross_vectors
 from compas.linalg.vectors import dot_vectors
 from compas.linalg.vectors import length_vector
 from compas.linalg.vectors import subtract_vectors
 from compas.tolerance import TOL
-from compas.typing import CoordinateProtocol
-from compas.typing import PointLike
-from compas.typing import RealInput
-from compas.typing import VectorLike
+from compas.typing import RealNumber
+from compas.typing import RealSequence
+from compas.typing import SliceableBufferProtocol
 
-from ._typing import TransformationType
+from ._typing import TransformationLike
 
 
-class Vector(Geometry, CoordinateProtocol[float]):
+class Vector(Geometry, SliceableBufferProtocol[float]):
     """A vector is defined by XYZ components and a homogenisation factor.
 
     Parameters
@@ -202,11 +201,11 @@ class Vector(Geometry, CoordinateProtocol[float]):
         return iter([self.x, self.y, self.z])
 
     def __eq__(self, other: object) -> bool:
-        if not isinstance(other, CoordinateProtocol) or len(other) != 3:
+        if not isinstance(other, SliceableBufferProtocol) or len(other) != 3:
             return False
         return TOL.is_allclose(self, other)
 
-    def __add__(self, other: VectorLike) -> "Vector":
+    def __add__(self, other: RealSequence) -> "Vector":
         """Return the coordinate-wise sum of this vector and another coordinate.
 
         Examples
@@ -217,7 +216,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         """
         return Vector(self.x + other[0], self.y + other[1], self.z + other[2])
 
-    def __sub__(self, other: VectorLike) -> "Vector":
+    def __sub__(self, other: RealSequence) -> "Vector":
         """Return the coordinate-wise difference with another coordinate.
 
         Examples
@@ -228,7 +227,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         """
         return Vector(self.x - other[0], self.y - other[1], self.z - other[2])
 
-    def __mul__(self, other: Union[RealInput, VectorLike]) -> "Vector":
+    def __mul__(self, other: Union[RealNumber, RealSequence]) -> "Vector":
         """Multiply by a scalar or multiply component-wise by another coordinate.
 
         Examples
@@ -246,7 +245,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         except TypeError:
             raise TypeError("Cannot cast {} {} to Vector".format(other, type(other)))
 
-    def __truediv__(self, other: Union[RealInput, VectorLike]) -> "Vector":
+    def __truediv__(self, other: Union[RealNumber, RealSequence]) -> "Vector":
         """Divide by a scalar or divide component-wise by another coordinate.
 
         Examples
@@ -270,7 +269,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
     def __neg__(self) -> Self:
         return self.scaled(-1.0)
 
-    def __iadd__(self, other: VectorLike) -> Self:
+    def __iadd__(self, other: RealSequence) -> Self:
         """Add another coordinate to this vector in place and return this vector.
 
         Examples
@@ -286,7 +285,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         self.z += other[2]
         return self
 
-    def __isub__(self, other: VectorLike) -> Self:
+    def __isub__(self, other: RealSequence) -> Self:
         """Subtract another coordinate from this vector in place and return this vector.
 
         Examples
@@ -302,7 +301,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         self.z -= other[2]
         return self
 
-    def __imul__(self, n: RealInput) -> Self:
+    def __imul__(self, n: RealNumber) -> Self:
         """Multiply this vector by a scalar in place and return this vector.
 
         Examples
@@ -318,7 +317,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         self.z *= n
         return self
 
-    def __itruediv__(self, n: RealInput) -> Self:
+    def __itruediv__(self, n: RealNumber) -> Self:
         """Divide this vector by a scalar in place and return this vector.
 
         Examples
@@ -334,13 +333,13 @@ class Vector(Geometry, CoordinateProtocol[float]):
         self.z /= n
         return self
 
-    def __ipow__(self, n: RealInput) -> Self:
+    def __ipow__(self, n: RealNumber) -> Self:
         self.x **= n
         self.y **= n
         self.z **= n
         return self
 
-    def __rmul__(self, other: Union[RealInput, VectorLike]) -> "Vector":
+    def __rmul__(self, other: Union[RealNumber, RealSequence]) -> "Vector":
         """Multiply by a scalar or component-wise coordinate on the left.
 
         Examples
@@ -351,7 +350,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         """
         return self.__mul__(other)
 
-    def __radd__(self, other: VectorLike) -> "Vector":
+    def __radd__(self, other: RealSequence) -> "Vector":
         """Return the coordinate-wise sum with another coordinate on the left.
 
         Examples
@@ -362,7 +361,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         """
         return self.__add__(other)
 
-    def __rsub__(self, other: VectorLike) -> "Vector":
+    def __rsub__(self, other: RealSequence) -> "Vector":
         """Subtract this vector component-wise from a coordinate on the left.
 
         Examples
@@ -377,7 +376,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         except TypeError:
             raise TypeError("Cannot cast {} {} to Vector".format(other, type(other)))
 
-    def __rtruediv__(self, other: VectorLike) -> "Vector":
+    def __rtruediv__(self, other: RealSequence) -> "Vector":
         """Divide a coordinate on the left component-wise by this vector.
 
         Examples
@@ -498,7 +497,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         return cls(0.0, 0.0, 1.0)
 
     @classmethod
-    def from_start_end(cls, start: PointLike, end: PointLike) -> Self:
+    def from_start_end(cls, start: RealSequence, end: RealSequence) -> Self:
         """Construct a vector from start and end points.
 
         Parameters
@@ -529,7 +528,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
     # ==========================================================================
 
     @staticmethod
-    def length_vectors(vectors: Sequence[VectorLike]) -> list[float]:
+    def length_vectors(vectors: Sequence[RealSequence]) -> list[float]:
         """Compute the length of multiple vectors.
 
         Parameters
@@ -552,7 +551,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         return [length_vector(vector) for vector in vectors]
 
     @staticmethod
-    def sum_vectors(vectors: Sequence[VectorLike]) -> "Vector":
+    def sum_vectors(vectors: Sequence[RealSequence]) -> "Vector":
         """Compute the sum of multiple vectors.
 
         Parameters
@@ -577,7 +576,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         return Vector(data[0], data[1], z)
 
     @staticmethod
-    def dot_vectors(left: Sequence[VectorLike], right: Sequence[VectorLike]) -> list[RealInput]:
+    def dot_vectors(left: Sequence[RealSequence], right: Sequence[RealSequence]) -> list[RealNumber]:
         """Compute the dot product of two lists of vectors.
 
         Parameters
@@ -602,7 +601,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         return [dot_vectors(u, v) for u, v in zip(left, right)]
 
     @staticmethod
-    def cross_vectors(left: Sequence[VectorLike], right: Sequence[VectorLike]) -> list["Vector"]:
+    def cross_vectors(left: Sequence[RealSequence], right: Sequence[RealSequence]) -> list["Vector"]:
         """Compute the cross product of two lists of vectors.
 
         Parameters
@@ -632,7 +631,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         return vectors
 
     @staticmethod
-    def angles_vectors(left: Sequence[VectorLike], right: Sequence[VectorLike]) -> list[tuple[float, float]]:
+    def angles_vectors(left: Sequence[RealSequence], right: Sequence[RealSequence]) -> list[tuple[float, float]]:
         """Compute both angles between corresponding pairs of two lists of vectors.
 
         Parameters
@@ -657,7 +656,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         return [angles_vectors(u, v) for u, v in zip(left, right)]
 
     @staticmethod
-    def angle_vectors(left: Sequence[VectorLike], right: Sequence[VectorLike]) -> list[float]:
+    def angle_vectors(left: Sequence[RealSequence], right: Sequence[RealSequence]) -> list[float]:
         """Compute the smallest angle between corresponding pairs of two lists of vectors.
 
         Parameters
@@ -799,12 +798,12 @@ class Vector(Geometry, CoordinateProtocol[float]):
     flipped = inverted
 
     @overload
-    def dot(self, other: CoordinateProtocol[float]) -> float: ...
+    def dot(self, other: SliceableBufferProtocol[float]) -> float: ...
 
     @overload
-    def dot(self, other: VectorLike) -> RealInput: ...
+    def dot(self, other: RealSequence) -> RealNumber: ...
 
-    def dot(self, other: VectorLike) -> RealInput:
+    def dot(self, other: RealSequence) -> RealNumber:
         """The dot product of this vector and another vector.
 
         Parameters
@@ -827,7 +826,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         """
         return dot_vectors(self, other)
 
-    def cross(self, other: VectorLike) -> "Vector":
+    def cross(self, other: RealSequence) -> "Vector":
         """The cross product of this vector and another vector.
 
         Parameters
@@ -852,7 +851,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         coordinates = cross_vectors(self, other)
         return Vector(coordinates[0], coordinates[1], coordinates[2])
 
-    def angle(self, other: VectorLike, degrees: bool = False) -> float:
+    def angle(self, other: RealSequence, degrees: bool = False) -> float:
         """Compute the smallest angle between this vector and another vector.
 
         Parameters
@@ -878,7 +877,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         """
         return angle_vectors(self, other, deg=degrees)
 
-    def angle_signed(self, other: VectorLike, normal: VectorLike) -> float:
+    def angle_signed(self, other: RealSequence, normal: RealSequence) -> float:
         """Compute the signed angle between this vector and another vector.
 
         Parameters
@@ -906,7 +905,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         """
         return angle_vectors_signed(self, other, normal)
 
-    def angles(self, other: VectorLike) -> tuple[float, float]:
+    def angles(self, other: RealSequence) -> tuple[float, float]:
         """Compute both angles between this vector and another vector.
 
         Parameters
@@ -930,7 +929,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         """
         return angles_vectors(self, other)
 
-    def component(self, other: VectorLike) -> "Vector":
+    def component(self, other: RealSequence) -> "Vector":
         """Compute the component of this vector in the direction of another vector.
 
         Parameters
@@ -954,7 +953,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
     # Transformations
     # ==========================================================================
 
-    def scale(self, x: RealInput, y: Union[RealInput, None] = None, z: Union[RealInput, None] = None) -> None:
+    def scale(self, x: RealNumber, y: Union[RealNumber, None] = None, z: Union[RealNumber, None] = None) -> None:
         """Scale this vector by one or more factors.
 
         Parameters
@@ -984,7 +983,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         self.y *= y
         self.z *= z
 
-    def scaled(self, x: RealInput, y: Union[RealInput, None] = None, z: Union[RealInput, None] = None) -> Self:
+    def scaled(self, x: RealNumber, y: Union[RealNumber, None] = None, z: Union[RealNumber, None] = None) -> Self:
         """Return a scaled copy of this vector.
 
         Parameters
@@ -1018,7 +1017,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         return v
 
     @staticmethod
-    def transform_collection(collection: Sequence["Vector"], transformation: TransformationType) -> None:
+    def transform_collection(collection: Sequence["Vector"], transformation: TransformationLike) -> None:
         """Transform a collection of vector objects.
 
         Parameters
@@ -1050,7 +1049,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
             vector.z = xyz[2]
 
     @staticmethod
-    def transformed_collection(collection: Sequence["Vector"], transformation: TransformationType) -> list["Vector"]:
+    def transformed_collection(collection: Sequence["Vector"], transformation: TransformationLike) -> list["Vector"]:
         """Create a collection of transformed vectors.
 
         Parameters
@@ -1084,7 +1083,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         Vector.transform_collection(vectors, transformation)
         return vectors
 
-    def transform(self, transformation: TransformationType) -> None:
+    def transform(self, transformation: TransformationLike) -> None:
         """Transform this vector.
 
         Parameters
@@ -1108,7 +1107,7 @@ class Vector(Geometry, CoordinateProtocol[float]):
         self.y = transformed_vector[1]
         self.z = transformed_vector[2]
 
-    def transformed(self, transformation: TransformationType) -> Self:
+    def transformed(self, transformation: TransformationLike) -> Self:
         """Return a transformed copy of this vector.
 
         Parameters

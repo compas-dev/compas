@@ -46,7 +46,7 @@ def test_group_updates_validate_membership_atomically():
     assert scene.annotation_groups == (group,)
 
 
-def test_v7_scene_reopens_with_ungrouped_annotations():
+def test_v7_scene_migrates_with_ungrouped_annotations():
     scene = Scene()
     entry = scene.add_annotation(TextAnnotation("Survey", (0, 0, 0)))
     envelope = json.loads(scene.to_jsonstring())
@@ -56,6 +56,6 @@ def test_v7_scene_reopens_with_ungrouped_annotations():
     data["annotations"][0]["data"]["version"] = 3
     del data["annotations"][0]["data"]["color"]
 
-    restored = Scene.from_jsonstring(json.dumps(envelope))
+    restored = Scene.from_legacy_data(envelope)
     assert restored.annotation_groups == ()
     assert [annotation.guid for annotation in restored.visible_annotations] == [entry.guid]

@@ -69,13 +69,13 @@ from compas.geometry import distance_point_point
 from compas.geometry import midpoint_line
 from compas.geometry import normal_polygon
 from compas.geometry import oriented_bounding_box
-from compas.geometry import transform_points
 from compas.geometry.triangulation import Triangulator
 from compas.geometry.triangulation import _validate_triangulation
 from compas.geometry.triangulation import triangulate_polygon
 from compas.itertools import linspace
 from compas.itertools import pairwise
 from compas.itertools import window
+from compas.linalg import transform_points
 from compas.linalg.vectors import add_vectors
 from compas.linalg.vectors import cross_vectors
 from compas.linalg.vectors import dot_vectors
@@ -89,10 +89,11 @@ from compas.tolerance import TOL
 from compas.topology import breadth_first_traverse
 from compas.topology import connected_components
 from compas.topology import unify_cycles
-from compas.typing import IndexGroupsLike
-from compas.typing import IndicesLike
-from compas.typing import PointsLike
-from compas.typing import RealInput
+from compas.typing import IndexSequence
+from compas.typing import IndexSequences
+from compas.typing import RealNumber
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 from .duality import mesh_dual
 from .operations.collapse import mesh_collapse_edge
@@ -109,7 +110,6 @@ from .subdivision import mesh_subdivide
 from .types import AttributeDict
 from .types import Edge
 from .types import Face
-from .types import PointLike
 from .types import Vertex
 
 _MISSING = object()
@@ -370,7 +370,7 @@ class Mesh(Datastructure):
     @classmethod
     def from_lines(
         cls,
-        lines: Iterable[Sequence[PointLike]],
+        lines: Iterable[Sequence[RealSequence]],
         delete_boundary_face: bool = False,
         precision: Union[int, None] = None,
     ) -> Self:
@@ -409,8 +409,8 @@ class Mesh(Datastructure):
     @classmethod
     def from_polylines(
         cls,
-        boundary_polylines: list[list[PointLike]],
-        other_polylines: list[list[PointLike]],
+        boundary_polylines: list[list[RealSequence]],
+        other_polylines: list[list[RealSequence]],
     ) -> Self:
         """Construct mesh from polylines.
 
@@ -483,8 +483,8 @@ class Mesh(Datastructure):
     @classmethod
     def from_vertices_and_faces(
         cls,
-        vertices: Union[PointsLike, Mapping[Vertex, Union[PointLike, Iterable[float]]]],
-        faces: Union[IndexGroupsLike, Mapping[Face, IndicesLike]],
+        vertices: Union[RealSequences, Mapping[Vertex, Union[RealSequence, Iterable[float]]]],
+        faces: Union[IndexSequences, Mapping[Face, IndexSequence]],
     ) -> Self:
         """Construct a mesh object from a list of vertices and faces.
 
@@ -540,7 +540,7 @@ class Mesh(Datastructure):
         return cls.from_vertices_and_faces(p.vertices, p.faces)
 
     @classmethod
-    def from_points(cls, points: Sequence[PointLike]) -> Self:
+    def from_points(cls, points: Sequence[RealSequence]) -> Self:
         """Construct a mesh from a planar Delaunay triangulation of points.
 
         Parameters
@@ -563,7 +563,7 @@ class Mesh(Datastructure):
     @classmethod
     def from_polygons(
         cls,
-        polygons: Iterable[Sequence[PointLike]],
+        polygons: Iterable[Sequence[RealSequence]],
         precision: Union[int, None] = None,
     ) -> Self:
         """Construct a mesh from a series of polygons.
@@ -1057,7 +1057,7 @@ class Mesh(Datastructure):
 
     def add_face(
         self,
-        vertices: IndicesLike,
+        vertices: IndexSequence,
         fkey: Union[Face, None] = None,
         attr_dict: Union[Mapping[str, Any], None] = None,
         **kwattr: Any,
@@ -1328,7 +1328,7 @@ class Mesh(Datastructure):
         self,
         fkey: Face,
         key: Union[Vertex, None] = None,
-        xyz: Union[PointLike, None] = None,
+        xyz: Union[RealSequence, None] = None,
         return_fkeys: bool = False,
     ) -> Union[Vertex, tuple[Vertex, list[Face]]]:
         """Insert a vertex in the specified face.
@@ -4291,7 +4291,7 @@ class Mesh(Datastructure):
         return sum(self.face_area(fkey) for fkey in self.faces())
 
     @property
-    def volume(self) -> Union[RealInput, None]:
+    def volume(self) -> Union[RealNumber, None]:
         """The volume enclosed by the mesh, or `None` for an open mesh.
 
         Reading the volume unifies face orientation on a copy. Use
@@ -4302,7 +4302,7 @@ class Mesh(Datastructure):
         return self.compute_volume()
 
     @property
-    def centroid(self) -> list[RealInput]:
+    def centroid(self) -> list[RealNumber]:
         """The mesh centroid.
 
         Returns
@@ -4317,7 +4317,7 @@ class Mesh(Datastructure):
         )
 
     @property
-    def normal(self) -> list[RealInput]:
+    def normal(self) -> list[RealNumber]:
         """The average mesh normal.
 
         Returns
@@ -4355,7 +4355,7 @@ class Mesh(Datastructure):
         xyz = self.vertices_attributes("xyz")
         return Box.from_bounding_box(oriented_bounding_box(xyz))
 
-    def compute_volume(self, copy: bool = True, unify_cycles: bool = True) -> Union[RealInput, None]:
+    def compute_volume(self, copy: bool = True, unify_cycles: bool = True) -> Union[RealNumber, None]:
         """Compute the enclosed volume with configurable face orientation.
 
         Parameters
@@ -4465,7 +4465,7 @@ class Mesh(Datastructure):
         """
         return [self.vertex_point(vertex) for vertex in vertices]
 
-    def set_vertex_point(self, vertex: Vertex, point: PointLike) -> None:
+    def set_vertex_point(self, vertex: Vertex, point: RealSequence) -> None:
         """Set the point of a vertex.
 
         Parameters
@@ -5299,9 +5299,9 @@ class Mesh(Datastructure):
         >>> mesh.transform_numpy(T)
 
         """
-        from compas.linalg.transformations import transform_points_numpy
+        from compas.geometry._core.transformations_deprecated import _transform_points_numpy
 
-        points = transform_points_numpy(self.vertices_attributes("xyz"), T)
+        points = _transform_points_numpy(self.vertices_attributes("xyz"), T)
         for vertex, point in zip(self.vertices(), points):
             self.vertex_attributes(vertex, "xyz", point)
 
@@ -5323,7 +5323,7 @@ class Mesh(Datastructure):
             The adjacency matrix.
 
         """
-        from compas.linalg.operators import adjacency_matrix
+        from compas.linalg.matrices import adjacency_matrix
 
         vertex_index = self.vertex_index()
         adjacency = [[vertex_index[nbr] for nbr in self.vertex_neighbors(vertex)] for vertex in self.vertices()]
@@ -5343,7 +5343,7 @@ class Mesh(Datastructure):
             The connectivity matrix.
 
         """
-        from compas.linalg.operators import connectivity_matrix
+        from compas.linalg.matrices import connectivity_matrix
 
         vertex_index = self.vertex_index()
         edges = [(vertex_index[u], vertex_index[v]) for u, v in self.edges()]
@@ -5363,7 +5363,7 @@ class Mesh(Datastructure):
             The degree matrix.
 
         """
-        from compas.linalg.operators import degree_matrix
+        from compas.linalg.matrices import degree_matrix
 
         vertex_index = self.vertex_index()
         adjacency = [[vertex_index[nbr] for nbr in self.vertex_neighbors(vertex)] for vertex in self.vertices()]
@@ -5417,7 +5417,7 @@ class Mesh(Datastructure):
         True
 
         """
-        from compas.linalg.operators import face_matrix
+        from compas.linalg.matrices import face_matrix
 
         vertex_index = self.vertex_index()
         faces = [[vertex_index[vertex] for vertex in self.face_vertices(face)] for face in self.faces()]
@@ -5475,7 +5475,7 @@ class Mesh(Datastructure):
         >>> d = L.dot(xyz)
 
         """
-        from compas.linalg.operators import laplacian_matrix
+        from compas.linalg.matrices import laplacian_matrix
 
         vertex_index = self.vertex_index()
         edges = [(vertex_index[u], vertex_index[v]) for u, v in self.edges()]

@@ -5,10 +5,10 @@ if TYPE_CHECKING:
     from numpy.typing import ArrayLike
     from numpy.typing import NDArray
 
-    from compas.typing import PointsLike
+    from compas.typing import RealSequences
 
 
-def pca(data: "Union[PointsLike, ArrayLike]") -> "tuple[NDArray, NDArray, NDArray]":
+def pca(data: "Union[RealSequences, ArrayLike]") -> "tuple[NDArray, NDArray, NDArray]":
     """Compute the principal components of a dataset.
 
     Parameters

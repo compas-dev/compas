@@ -1,12 +1,12 @@
 from typing import TYPE_CHECKING
 
-from compas.typing import PointsLike
+from compas.typing import RealSequences
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
 
 
-def bestfit_line(points: PointsLike) -> "tuple[NDArray, NDArray]":
+def bestfit_line(points: RealSequences) -> "tuple[NDArray, NDArray]":
     """Fit a line to points using principal component analysis.
 
     Parameters
@@ -31,7 +31,7 @@ def bestfit_line(points: PointsLike) -> "tuple[NDArray, NDArray]":
     return origin, axes[0]
 
 
-def bestfit_plane(points: PointsLike) -> "tuple[NDArray, NDArray]":
+def bestfit_plane(points: RealSequences) -> "tuple[NDArray, NDArray]":
     """Fit a plane to points using principal component analysis.
 
     Parameters
@@ -56,7 +56,7 @@ def bestfit_plane(points: PointsLike) -> "tuple[NDArray, NDArray]":
     return origin, axes[2]
 
 
-def bestfit_frame(points: PointsLike) -> "tuple[NDArray, NDArray, NDArray]":
+def bestfit_frame(points: RealSequences) -> "tuple[NDArray, NDArray, NDArray]":
     """Fit a frame to points using principal component analysis.
 
     Parameters
@@ -81,7 +81,7 @@ def bestfit_frame(points: PointsLike) -> "tuple[NDArray, NDArray, NDArray]":
     return origin, axes[0], axes[1]
 
 
-def bestfit_circle(points: PointsLike) -> "tuple[NDArray, NDArray, float]":
+def bestfit_circle(points: RealSequences) -> "tuple[NDArray, NDArray, float]":
     """Fit a circle to points using nonlinear least squares.
 
     Parameters
@@ -115,13 +115,13 @@ def bestfit_circle(points: PointsLike) -> "tuple[NDArray, NDArray, float]":
     from scipy.optimize import leastsq
 
     from compas.geometry import pca
-    from compas.linalg.transformations import local_to_world_coordinates_numpy
-    from compas.linalg.transformations import world_to_local_coordinates_numpy
+    from compas.linalg import local_to_world_coordinates
+    from compas.linalg import world_to_local_coordinates
 
     xyz = asarray(points)
     origin, axes, _ = pca(xyz)
     frame = [origin, axes[0], axes[1]]
-    local = world_to_local_coordinates_numpy(frame, xyz)
+    local = world_to_local_coordinates(frame, xyz)
     x = local[:, 0]
     y = local[:, 1]
 
@@ -134,11 +134,11 @@ def bestfit_circle(points: PointsLike) -> "tuple[NDArray, NDArray, float]":
 
     center, _ = leastsq(residuals, (0.00001, 0.00001))
     radius = float(distances(*center).mean())
-    xyz = local_to_world_coordinates_numpy(frame, [[center[0], center[1], 0.0]])[0]
+    xyz = local_to_world_coordinates(frame, asarray([[center[0], center[1], 0.0]]))[0]
     return xyz, axes[2], radius
 
 
-def bestfit_sphere(points: PointsLike) -> tuple[list[float], float]:
+def bestfit_sphere(points: RealSequences) -> tuple[list[float], float]:
     """Fit a sphere to points using linear least squares.
 
     Parameters

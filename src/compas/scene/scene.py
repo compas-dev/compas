@@ -20,18 +20,12 @@ from compas.colors import Color
 from compas.colors.color import ColorInput
 from compas.data import Data
 from compas.datastructures import Tree
-from compas.geometry import Box
 
-from ._migration import _LEGACY_VERSIONS
-from ._migration import _SCENE_SCHEMA_VERSION
-from ._migration import _migrate_fields
-from ._migration import _prepare_scene_data
 from ._scenenode import SceneNode
 from .annotationgroup import AnnotationGroup
 from .annotations import ArrowAnnotation
 from .annotations import DistanceDimension
 from .annotations import TextAnnotation
-from .boxobject import BoxObject
 from .context import detect_current_context
 from .context import get_scene_operation
 from .context import get_sceneobject_cls
@@ -42,7 +36,6 @@ from .sceneannotation import DimensionStyle
 from .sceneannotation import DistanceDimensionLayout
 from .sceneannotation import SceneAnnotation
 from .sceneobject import SceneObject
-from .shapeobject import ShapeObject
 
 if TYPE_CHECKING:
     from compas.files import GLTFDocument
@@ -80,8 +73,7 @@ class Scene(Data):
 
     """
 
-    SCHEMA_VERSION = _SCENE_SCHEMA_VERSION
-    _prepare_json_data = staticmethod(_prepare_scene_data)
+    SCHEMA_VERSION = 9
 
     @property
     def __data__(self) -> dict[str, Any]:
@@ -102,8 +94,7 @@ class Scene(Data):
         Parameters
         ----------
         data
-            The scene payload with its COMPAS objects decoded. Unversioned
-            nested scenes may contain their items directly.
+            The current scene payload with its COMPAS objects decoded.
 
         Returns
         -------
@@ -116,38 +107,26 @@ class Scene(Data):
         'Survey'
 
         """
-        legacy_root = data.get("root")
-        if "version" not in data and isinstance(legacy_root, dict) and "settings" in legacy_root:
-            return cls._from_legacy_tree(data)
         version = data.get("version")
-        expected = {"version", "name", "objects", "hierarchy", "annotations"}
-        if type(version) is int and version >= 8:
-            expected.add("annotation_groups")
+        if "version" in data and (type(version) is not int or version != cls.SCHEMA_VERSION):
+            raise ValueError(f"Unsupported scene schema version: {version}. Use Scene.from_legacy_data to migrate supported older scenes.")
+        expected = {"version", "name", "objects", "hierarchy", "annotations", "annotation_groups"}
         unknown = set(data) - expected
         if unknown:
             raise ValueError("Unknown scene fields: {}.".format(", ".join(sorted(unknown))))
         missing = expected - set(data)
         if missing:
             raise ValueError("Missing scene fields: {}.".format(", ".join(sorted(missing))))
-        if type(version) is not int or version not in {*_LEGACY_VERSIONS, cls.SCHEMA_VERSION}:
-            raise ValueError(f"Unsupported scene schema version: {version}.")
         if not isinstance(data["name"], str):
             raise TypeError("Scene name should be a string.")
         if not isinstance(data["objects"], list) or not all(isinstance(obj, SceneObject) for obj in data["objects"]):
             raise TypeError("Scene objects should be a list of SceneObject values.")
         if not isinstance(data["annotations"], list) or not all(isinstance(entry, SceneAnnotation) for entry in data["annotations"]):
             raise TypeError("Scene annotations should be a list of SceneAnnotation values.")
-        if version >= 6:
-            entry_version = 3 if version < 9 else SceneAnnotation.ENTRY_SCHEMA_VERSION
-            if any(entry._source_entry_version != entry_version for entry in data["annotations"]):
-                raise ValueError(f"Scene schema version {version} requires current scene-annotation entries.")
-            if any(entry.style is not None and entry.style._source_style_version != DimensionStyle.STYLE_SCHEMA_VERSION for entry in data["annotations"]):
-                raise ValueError(f"Scene schema version {version} requires current dimension-style payloads.")
-        if version == 5:
-            if any(entry._source_entry_version != 2 for entry in data["annotations"]):
-                raise ValueError("Scene schema version 5 requires version 2 scene-annotation entries.")
-            if any(entry.style is not None and entry.style._source_style_version is not None for entry in data["annotations"]):
-                raise ValueError("Scene schema version 5 requires legacy dimension-style payloads.")
+        if any(entry._source_entry_version != SceneAnnotation.ENTRY_SCHEMA_VERSION for entry in data["annotations"]):
+            raise ValueError(f"Scene schema version {version} requires current scene-annotation entries.")
+        if any(entry.style is not None and entry.style._source_style_version != DimensionStyle.STYLE_SCHEMA_VERSION for entry in data["annotations"]):
+            raise ValueError(f"Scene schema version {version} requires current dimension-style payloads.")
         objects: dict[UUID, SceneObject] = {}
         for obj in data["objects"]:
             if obj.guid in objects:
@@ -160,7 +139,7 @@ class Scene(Data):
             if entry.guid in objects:
                 raise ValueError(f"Scene GUID is shared by an object and annotation: {entry.guid}.")
             annotation_guids.add(entry.guid)
-        raw_groups = data.get("annotation_groups", [])
+        raw_groups = data["annotation_groups"]
         if not isinstance(raw_groups, list):
             raise TypeError("Scene annotation groups should be a list.")
         root = SceneNode.__from_data__(data["hierarchy"])
@@ -194,6 +173,8 @@ class Scene(Data):
         'Survey'
 
         """
+        from ._migration import _migrate_fields
+
         if set(data) != {"name", "root", "items"}:
             raise ValueError("An unversioned scene tree requires name, root, and items.")
         if not isinstance(data["items"], list) or not all(isinstance(item, Data) for item in data["items"]):
@@ -245,7 +226,6 @@ class Scene(Data):
         self._items: dict[UUID, Data] = {}
         self._owns_items = True
         self._objects: dict[UUID, SceneObject] = _objects or {}
-        self._legacy_shape_guids = {guid for guid, obj in self._objects.items() if type(obj) is ShapeObject}
         # How many spatial objects reference each item GUID, so that binding stays O(1).
         self._object_item_references: dict[UUID, int] = {}
         self._annotations: list[SceneAnnotation] = list(_annotations or [])
@@ -406,6 +386,61 @@ class Scene(Data):
 
         return gltf_to_scene(document, scene_key, scene_type=cls)
 
+    @classmethod
+    def from_legacy_data(cls, data: dict[str, Any], *, item_store: Union[dict[UUID, Data], None] = None) -> Self:
+        """Migrate a saved scene into the current schema.
+
+        Parameters
+        ----------
+        data
+            A Scene payload or COMPAS JSON envelope read with `json.load` or
+            `json.loads` from the standard library. Supported older formats
+            include schemas 4 through 8 and the unversioned embedded tree.
+        item_store
+            Optional external items keyed by GUID. Supply the store to upgrade
+            generic shape occurrences that reference independently saved boxes.
+            The returned scene shares the store.
+
+        Returns
+        -------
+        Self
+            The reconstructed scene. References to independently saved items
+            remain unresolved until their items are supplied.
+
+        Examples
+        --------
+        >>> import json
+        >>> saved = json.loads(Scene("Survey").to_jsonstring())
+        >>> saved["data"]["version"] = 8
+        >>> Scene.from_legacy_data(saved).name
+        'Survey'
+
+        """
+        from ._migration import _decode_scene_migration
+
+        envelope: dict[str, Any] = data if "dtype" in data else {"data": data}
+        payload = envelope["data"]
+        if not isinstance(payload, dict):
+            raise TypeError("Scene data should be a dictionary.")
+        legacy = payload.get("version") != cls.SCHEMA_VERSION
+        decoded = _decode_scene_migration(payload, cls.SCHEMA_VERSION)
+        root = decoded.get("root")
+        guid = envelope.get("guid")
+        name = envelope.get("name")
+        if "version" not in decoded and isinstance(root, dict) and "settings" in root:
+            scene = cls._from_legacy_tree(decoded)
+            if guid is not None:
+                scene._guid = UUID(guid)
+            if name is not None:
+                scene.name = name
+        else:
+            scene = cls.__jsonload__(decoded, guid=guid, name=name)
+        if item_store is not None:
+            if legacy:
+                scene._restore_legacy_boxes(item_store)
+            scene.attach_item_store(item_store)
+        return scene
+
     def to_gltf(self) -> "GLTFDocument":
         """Convert the scene to a glTF document."""
         from compas.files.gltf.gltf_conversions import scene_to_gltf
@@ -417,7 +452,6 @@ class Scene(Data):
 
         Existing items are reused by identity and merged into the supplied dictionary.
         Existing references may resolve to items already present in that dictionary.
-        This specialises saved box occurrences that used the generic shape type.
         The scene shares the dictionary and leaves item removal to its owner.
 
         Parameters
@@ -466,7 +500,6 @@ class Scene(Data):
                 self._validate_annotation_binding(entry, item)
             item_store.update(self._items)
             self._items = item_store
-            self._restore_box_occurrences(item_store)
             for entry, item in entries:
                 self._normalize_annotation_presentation(entry, item)
         self._owns_items = False
@@ -477,8 +510,7 @@ class Scene(Data):
 
         Spatial objects and annotation entries resolve items through the same
         GUID-indexed runtime store. Annotation entries additionally verify that
-        the item is supported and that any durable style matches its type. Binding
-        a saved generic box occurrence specialises it while retaining its GUID.
+        the item is supported and that any durable style matches its type.
 
         Parameters
         ----------
@@ -509,7 +541,6 @@ class Scene(Data):
         for entry in entries:
             self._validate_annotation_binding(entry, item)
         self._items[item.guid] = item
-        self._restore_box_occurrences({item.guid: item})
         for entry in entries:
             self._normalize_annotation_presentation(entry, item)
 
@@ -552,44 +583,8 @@ class Scene(Data):
                     annotation_items.append((entry, item))
             staged[item.guid] = item
         self._items.update(staged)
-        self._restore_box_occurrences(staged)
         for entry, item in annotation_items:
             self._normalize_annotation_presentation(entry, item)
-
-    def _restore_box_occurrences(self, items: Mapping[UUID, Data]) -> None:
-        """Specialise legacy box occurrences when their saved references are bound.
-
-        Parameters
-        ----------
-        items
-            Data items made available by this binding operation.
-
-        Examples
-        --------
-        >>> scene = Scene()
-        >>> box = Box()
-        >>> previous = scene.add_object(ShapeObject(item=box))
-        >>> restored = Scene.from_jsonstring(scene.to_jsonstring())
-        >>> restored.bind(box)
-        >>> isinstance(restored.object(previous.guid), BoxObject)
-        True
-
-        """
-        for guid in tuple(self._legacy_shape_guids):
-            previous = self._objects.get(guid)
-            if not isinstance(previous, ShapeObject):
-                self._legacy_shape_guids.remove(guid)
-                continue
-            item = items.get(previous.item_guid) if previous.item_guid is not None else None
-            if item is None:
-                continue
-            if isinstance(item, Box):
-                occurrence = BoxObject._from_shape(previous)
-                occurrence._scene = self
-                self._objects[guid] = occurrence
-                previous._scene = None
-                previous._item = item
-            self._legacy_shape_guids.remove(guid)
 
     def item(self, guid: UUID, *, object_guid: Union[UUID, None] = None) -> Data:
         """Return a bound item or raise a precise unresolved-reference error."""
@@ -1182,6 +1177,20 @@ class Scene(Data):
         if node.object_guid not in self._nodes:
             raise ValueError("The parent does not belong to this scene.")
         return node
+
+    def _restore_legacy_boxes(self, items: Mapping[UUID, Data]) -> None:
+        """Replace legacy generic box occurrences while preserving their GUIDs."""
+        from compas.geometry import Box
+
+        from .boxobject import BoxObject
+        from .shapeobject import ShapeObject
+
+        for guid, previous in self._objects.items():
+            if type(previous) is ShapeObject and previous.item_guid is not None and isinstance(items.get(previous.item_guid), Box):
+                occurrence = BoxObject._from_shape(previous)
+                occurrence._scene = self
+                self._objects[guid] = occurrence
+                previous._scene = None
 
     def _referenced_item_guids(self) -> set[UUID]:
         return set(self._object_item_references) | {entry.item_guid for entry in self._annotations}

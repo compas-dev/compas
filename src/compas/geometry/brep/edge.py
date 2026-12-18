@@ -6,7 +6,7 @@ from typing import Union
 
 from typing_extensions import Self
 
-from compas.typing import PointsLike
+from compas.typing import RealSequences
 
 from ._element import _BrepElement
 
@@ -150,7 +150,7 @@ class BrepEdge(_BrepElement):
         raise NotImplementedError
 
     @classmethod
-    def from_points(cls, points: PointsLike) -> Self:
+    def from_points(cls, points: RealSequences) -> Self:
         """Construct an edge from two points.
 
         Parameters

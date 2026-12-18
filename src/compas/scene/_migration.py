@@ -1,14 +1,13 @@
-"""Translate legacy scene settings at the Core JSON boundary."""
+"""Translate saved scene settings for explicit scene migration."""
 
 import json
-from typing import TYPE_CHECKING
 from typing import Any
 
-if TYPE_CHECKING:
-    from .scene import Scene
+from compas.data import json_loads
 
+from .sceneannotation import DimensionStyle
+from .sceneannotation import SceneAnnotation
 
-_SCENE_SCHEMA_VERSION = 9
 _LEGACY_VERSIONS = {4, 5, 6, 7, 8}
 _GEOMETRY_NAMESPACE = "compas.scene.GeometryObject"
 _GEOMETRY_FIELDS = {"show_points", "show_lines", "show_surfaces", "pointcolor", "linecolor", "surfacecolor", "pointsize", "linewidth"}
@@ -67,37 +66,41 @@ _GEOMETRY_CHANNELS = {
 }
 
 
-def migrate_scene(data: dict[str, Any]) -> "Scene":
-    """Construct a current scene from a legacy COMPAS JSON representation.
+def _decode_scene_migration(data: dict[str, Any], current_version: int) -> dict[str, Any]:
+    """Decode prepared object settings and validate the original annotation schema."""
+    decoded = json_loads(json.dumps(_prepare_scene_data(data, current_version)))
+    version = decoded.get("version")
+    if version == current_version or version not in _LEGACY_VERSIONS:
+        return decoded
 
-    Parameters
-    ----------
-    data
-        The scene dictionary as returned by `json.load`. An ordinary COMPAS
-        JSON envelope also preserves the scene's name and GUID.
+    if version < 8:
+        if "annotation_groups" in decoded:
+            raise ValueError("Unknown scene fields: annotation_groups.")
+        decoded["annotation_groups"] = []
 
-    Returns
-    -------
-    Scene
-        A new scene that serializes using the current schema. Reference-only
-        scenes still need their items bound by GUID.
+    entries = decoded.get("annotations")
+    if isinstance(entries, list) and all(isinstance(entry, SceneAnnotation) for entry in entries):
+        if version >= 6:
+            if any(entry._source_entry_version != 3 for entry in entries):
+                raise ValueError(f"Scene schema version {version} requires current scene-annotation entries.")
+            if any(entry.style is not None and entry.style._source_style_version != DimensionStyle.STYLE_SCHEMA_VERSION for entry in entries):
+                raise ValueError(f"Scene schema version {version} requires current dimension-style payloads.")
+        elif version == 5:
+            if any(entry._source_entry_version != 2 for entry in entries):
+                raise ValueError("Scene schema version 5 requires version 2 scene-annotation entries.")
+            if any(entry.style is not None and entry.style._source_style_version is not None for entry in entries):
+                raise ValueError("Scene schema version 5 requires legacy dimension-style payloads.")
 
-    Examples
-    --------
-    >>> from compas.scene import Scene
-    >>> saved = json.loads(Scene("Survey").to_jsonstring())
-    >>> del saved["data"]["version"]
-    >>> migrate_scene(saved).__data__["version"] == Scene.SCHEMA_VERSION
-    True
+        for entry in entries:
+            entry._source_entry_version = SceneAnnotation.ENTRY_SCHEMA_VERSION
+            if entry.style is not None:
+                entry.style._source_style_version = DimensionStyle.STYLE_SCHEMA_VERSION
 
-    """
-    from .scene import Scene
-
-    envelope = data if "dtype" in data else {"dtype": "compas.scene/Scene", "data": data}
-    return Scene.from_jsonstring(json.dumps(envelope))
+    decoded["version"] = current_version
+    return decoded
 
 
-def _prepare_scene_data(data: dict[str, Any]) -> dict[str, Any]:
+def _prepare_scene_data(data: dict[str, Any], current_version: int) -> dict[str, Any]:
     """Translate old settings before their scene objects are constructed.
 
     Keep historical scene versions for annotation validation. The resulting
@@ -107,6 +110,8 @@ def _prepare_scene_data(data: dict[str, Any]) -> dict[str, Any]:
     ----------
     data
         The scene payload with its typed values still encoded as JSON.
+    current_version
+        The schema version accepted by the scene constructor.
 
     Returns
     -------
@@ -115,15 +120,15 @@ def _prepare_scene_data(data: dict[str, Any]) -> dict[str, Any]:
 
     Examples
     --------
-    >>> _prepare_scene_data({"version": 7, "objects": []})
+    >>> _prepare_scene_data({"version": 7, "objects": []}, 9)
     {'version': 7, 'objects': []}
 
     """
     if "version" in data:
         version = data["version"]
-        if type(version) is not int or version not in {*_LEGACY_VERSIONS, _SCENE_SCHEMA_VERSION}:
+        if type(version) is not int or (version != current_version and version not in _LEGACY_VERSIONS):
             raise ValueError(f"Unsupported scene schema version: {version}.")
-        if version == _SCENE_SCHEMA_VERSION:
+        if version == current_version:
             return data
     elif "root" in data:
         return data

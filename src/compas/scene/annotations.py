@@ -14,7 +14,7 @@ from compas.geometry import Line
 from compas.geometry import Point
 from compas.geometry import Transformation
 from compas.geometry import distance_point_point
-from compas.typing import PointLike
+from compas.typing import RealSequence
 
 from .exceptions import SceneItemNotBoundError
 
@@ -75,7 +75,7 @@ class PointAnchor(Data):
         _validate_schema(data, {"point"}, "point-anchor")
         return cls(data["point"])
 
-    def __init__(self, point: PointLike, name: Union[str, None] = None) -> None:
+    def __init__(self, point: RealSequence, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self.point = _copy_point(point)
 
@@ -264,7 +264,7 @@ class ComponentAnchor(Data):
                 point = edge_point(self.component, self.parameter)
         except (KeyError, IndexError):
             return None
-        resolved = _copy_point(cast(PointLike, point))
+        resolved = _copy_point(cast(RealSequence, point))
         resolved.transform(sceneobject.worldtransformation)
         return resolved
 
@@ -331,7 +331,7 @@ class TextAnnotation(Data):
     def __init__(
         self,
         text: str,
-        anchor: PointLike,
+        anchor: RealSequence,
         height: float = 12.0,
         height_mode: HeightMode = "screen",
         horizontal_alignment: HorizontalAlignment = "left",
@@ -402,7 +402,7 @@ class ArrowAnnotation(Data):
         _validate_schema(data, {"start", "end"}, "arrow-annotation")
         return cls(**data)
 
-    def __init__(self, start: PointLike, end: PointLike, *, name: Union[str, None] = None) -> None:
+    def __init__(self, start: RealSequence, end: RealSequence, *, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         start_point = _copy_point(start)
         end_point = _copy_point(end)
@@ -633,7 +633,7 @@ def _validate_schema(data: dict[str, Any], expected: set[str], label: str) -> No
         raise ValueError(f"Missing {label} fields: {', '.join(sorted(missing))}.")
 
 
-def _copy_point(point: PointLike) -> Point:
+def _copy_point(point: RealSequence) -> Point:
     return Point(point[0], point[1], point[2])
 
 

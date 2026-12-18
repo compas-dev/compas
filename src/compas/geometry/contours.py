@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING
 from typing import Union
 
-from compas.typing import PointsLike
+from compas.typing import RealSequences
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
@@ -109,7 +109,7 @@ def _contours_from_grid(x: "NDArray", y: "NDArray", values: "NDArray", level: fl
 
 
 def scalarfield_contours(
-    xy: PointsLike,
+    xy: RealSequences,
     s: Sequence[float],
     levels: Union[int, Sequence[float]] = 50,
     density: int = 100,

@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Allow a Core scene to use an externally owned item store shared by reference.
 * Added `BrepObject` with independent scene settings for trimmed faces, topological edges, and vertices.
 * Added `CurveObject` scene support for Bézier, line, and NURBS curves with editable sampling resolution, stroke, and endpoint settings.
-* Added Core scene migration for the version 7 display settings schema, including legacy settings and unversioned scene trees with embedded items.
+* Added `Scene.from_legacy_data` to migrate older scene settings and unversioned trees with embedded items. Standard COMPAS JSON decoding uses its normal object hook.
 * Added `PolygonalSurfaceObject` with independent vertex, edge, and face settings for indexed polygonal surfaces.
 * Exposed editable frame and plane display sizes and vector anchors.
 * Added stable `ParabolaObject` and `HyperbolaObject` scene types with finite display spans and optional endpoint markers.
@@ -26,12 +26,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Added a stable `CircleObject` with independently editable stroke and center marker settings.
 * Added a backend-neutral `PointObject` using shared color and visibility and an editable marker size in logical pixels.
 * Added `Brep.from_polygon`, which constructs a planar face with holes, and `Brep.distance_to_brep`, with the `from_polygon` and `brep_distance` extension points.
+* Added `use_numpy=True` to the unified batch operations to force the NumPy path and return an array.
+* Added `CircleLike` for `Circle` objects and `(plane, radius)` pairs. Both forms work with `intersection_plane_circle` and `intersection_circle_circle_xy`.
 
 ### Changed
 
 * Standardised scene-object settings by component, with matching names in Python and saved scene state. Graph and volumetric mesh component visibility and key selections are separate settings.
 
-- Mesh scene objects now store channel visibility separately from `vertex_keys`, `edge_keys`, and `face_keys`. Empty key lists select the whole channel. Saved scenes with visibility lists are migrated on load.
+- Mesh scene objects now store channel visibility separately from `vertex_keys`, `edge_keys`, and `face_keys`. Empty key lists select the whole channel. Use `Scene.from_legacy_data` to migrate saved visibility lists.
 
 - Derive scene channel colors from the current base color, show vertices and edges on new meshes, and default text and arrow annotations to magenta.
 
@@ -45,17 +47,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Changed the documentation copyright notice to COMPAS Association only, matching `LICENSE`.
 * Changed `compas.__copyright__` to COMPAS Association 2017-2026 and updated the end year in `LICENSE`.
 * Updated the year range in the citation on the Citing page to 2017-2026.
+* Fixed `Box.from_bounding_box` for flat bounding boxes, which raised a `ValueError`, for example in `Mesh.aabb` of a planar mesh parallel to the YZ or ZX plane.
 * Changed the minimum Python version to 3.9.7. `import compas.geometry` failed on Python 3.9.0 to 3.9.6, whose `typing.ForwardRef` does not accept `module`. Rhino 8 and Grasshopper embed a later 3.9.
-* Moved the NumPy batch transformation, coordinate conversion, and homogenization functions from `compas.geometry` to `compas.linalg`.
+* Consolidated general matrix operations in `compas.linalg.matrices` and homogeneous matrix construction and extraction in `compas.linalg.matrices4x4`. Renamed `translation_from_matrix` to `translation_from_matrix4x4`.
+* Unified batch transformation, coordinate conversion, and homogenization functions in `compas.linalg`. Batch operations dispatch automatically and return arrays for NumPy inputs or lists for Python sequences. Homogenization multiplies by nonzero weight on encoding and divides by it on decoding.
+* Consolidated shared typing definitions in `compas.typing` and simplified geometry type aliases.
+* Named shared typing aliases by their scalar types and sequence structure, including `RealNumber`, `IntegralNumber`, and `RealSequence`. Raw points and vectors share `RealSequence`, and buffer protocols distinguish integer indexing from slicing.
+* Annotated numerical mesh pluggables to accept NumPy results and allow SciPy sparse diagonal results from `trimesh_massmatrix`.
 * Changed `compas.scene.Scene` to count the objects that reference each item GUID, so that adding an object no longer scans every object in the scene.
 * Changed `compas.scene.SceneNode` to check whether a node is already a child through its parent, instead of scanning the siblings, through a new `TreeNode._has_child` hook. Generic `TreeNode` membership is unchanged. Together with the change above, adding 40,000 objects to a scene took 344 s and now takes 1.4 s.
+
+### Deprecated
+
+* Deprecated the COMPAS 3.0.0 batch transformation, coordinate conversion, homogenization, and frame-packing names in `compas.geometry`, and `homogenize_vectors`, `dehomogenize_vectors`, and `translation_from_matrix` in `compas.linalg`. The old names preserve their release behavior and emit a `DeprecationWarning` when called.
+* Deprecated the old matrix imports in `compas.linalg.decompositions`, `compas.linalg.operators`, `compas.linalg.solvers`, and `compas.linalg.transformations`. The former paths remain available and warn on access. `translation_from_matrix` warns on call.
+* Deprecated the COMPAS 3.0.0 type names replaced by the shared typing cleanup. The original import paths remain available and emit a `DeprecationWarning` with the replacement name.
 
 ### Fixed
 
 * Preserve VolMesh half-face keys and topology on JSON round trips.
-* Reject COMPAS 2 scene payloads with a schema validation error while preserving supported Scene migrations.
-
-### Removed
+* Reject unsupported COMPAS 2 scene payloads with a schema validation error.
 
 
 ## [3.0.0] 2026-12-09

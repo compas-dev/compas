@@ -3,16 +3,14 @@ from typing import Union
 from typing_extensions import Self
 
 from compas.itertools import flatten
-from compas.linalg.transformations import decompose_matrix
-from compas.linalg.transformations import matrix_from_orthogonal_projection
-from compas.linalg.transformations import matrix_from_parallel_projection
-from compas.linalg.transformations import matrix_from_perspective_entries
-from compas.linalg.transformations import matrix_from_perspective_projection
+from compas.linalg.matrices4x4 import decompose_matrix
+from compas.linalg.matrices4x4 import matrix_from_orthogonal_projection
+from compas.linalg.matrices4x4 import matrix_from_parallel_projection
+from compas.linalg.matrices4x4 import matrix_from_perspective_entries
+from compas.linalg.matrices4x4 import matrix_from_perspective_projection
 from compas.tolerance import TOL
-from compas.typing import FloatSequenceLike
-from compas.typing import PointLike
-from compas.typing import PointsLike
-from compas.typing import VectorLike
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 from .transformation import MatrixInput
 from .transformation import Transformation
@@ -53,7 +51,7 @@ class Projection(Transformation):
     # ==========================================================================
 
     @classmethod
-    def from_plane(cls, plane: PointsLike) -> Self:
+    def from_plane(cls, plane: RealSequences) -> Self:
         """Construct an orthogonal projection transformation to project onto a plane.
 
         Parameters
@@ -79,7 +77,7 @@ class Projection(Transformation):
         return cls(matrix)
 
     @classmethod
-    def from_plane_and_direction(cls, plane: PointsLike, direction: VectorLike) -> Self:
+    def from_plane_and_direction(cls, plane: RealSequences, direction: RealSequence) -> Self:
         """Construct a parallel projection transformation to project onto a plane along a specific direction.
 
         Parameters
@@ -108,7 +106,7 @@ class Projection(Transformation):
         return cls(matrix)
 
     @classmethod
-    def from_plane_and_point(cls, plane: PointsLike, center_of_projection: PointLike) -> Self:
+    def from_plane_and_point(cls, plane: RealSequences, center_of_projection: RealSequence) -> Self:
         """Construct a perspective projection transformation to project onto a plane along lines that emanate from a single point, called the center of projection.
 
         Parameters
@@ -137,7 +135,7 @@ class Projection(Transformation):
         return cls(matrix)
 
     @classmethod
-    def from_entries(cls, perspective_entries: FloatSequenceLike) -> Self:
+    def from_entries(cls, perspective_entries: RealSequence) -> Self:
         """Construct a perspective transformation from matrix entries.
 
         Parameters
