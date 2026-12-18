@@ -345,6 +345,8 @@ def transform_frames(frames: "Union[Sequence[PointsLike], NumericArray]", T: _Ma
 
 
 def _frame_basis(frame: "Union[_CoordinateRows, NumericArray]") -> tuple[FloatSequenceLike, FloatSequenceLike, FloatSequenceLike, list[RealInput]]:
+    if isinstance(frame, np.ndarray):
+        frame = frame.astype(float, copy=False)
     origin, xaxis, yaxis = frame
     return origin, xaxis, yaxis, cross_vectors(xaxis, yaxis)
 

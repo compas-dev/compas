@@ -89,6 +89,16 @@ def test_coordinate_conversion_with_oblique_basis(representation, count, use_num
     np.testing.assert_allclose(restored, local)
 
 
+def test_integer_frame_basis_is_promoted_before_coordinate_conversion():
+    frame = np.array([[10, 20, 30], [16, 0, 0], [0, 16, 0]], dtype=np.int16)
+    world = [[26.0, 52.0, 798.0]]
+    np.testing.assert_allclose(world_to_local_coordinates(frame, world), [[1, 2, 3]])
+    np.testing.assert_allclose(world_to_local_coordinates(frame, world, use_numpy=True), [[1, 2, 3]])
+
+    frame[1, 0] = frame[2, 1] = 200
+    np.testing.assert_allclose(local_to_world_coordinates(frame, [[1, 2, 3]]), [[210, 420, 120030]])
+
+
 def test_coordinate_conversion_with_singular_basis():
     with pytest.raises(ValueError, match="singular"):
         world_to_local_coordinates([[0, 0, 0], [1, 0, 0], [2, 0, 0]], [[1, 2, 3]])
