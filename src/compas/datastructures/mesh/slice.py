@@ -44,6 +44,7 @@ def mesh_slice_plane(mesh: MeshT, plane: Plane) -> Union[tuple[MeshT, MeshT], No
 
     Notes
     -----
+    The input mesh is not modified.
     The current implementation assumes that the input mesh represents a closed
     volume. This condition is not checked.
 
@@ -60,6 +61,7 @@ def mesh_slice_plane(mesh: MeshT, plane: Plane) -> Union[tuple[MeshT, MeshT], No
     True
 
     """
+    mesh = mesh.copy()
     intersection = IntersectionMeshPlane(mesh, plane)
     if not intersection.is_polygon:
         return None
@@ -173,8 +175,11 @@ class IntersectionMeshPlane(Generic[MeshT]):
         return similarity < 0.0
 
     def intersect(self) -> None:
+        # A plane that only touches the mesh cannot split it into two volumes.
+        if not any(self.is_positive(key) for key in self.mesh.vertices()) or not any(self.is_negative(key) for key in self.mesh.vertices()):
+            return
+
         intersections: list[Vertex] = []
-        vertex_intersections: list[Vertex] = []
         for u, v in list(self.mesh.edges()):
             a = self.mesh.vertex_attributes(u, "xyz")
             b = self.mesh.vertex_attributes(v, "xyz")
@@ -191,11 +196,12 @@ class IntersectionMeshPlane(Generic[MeshT]):
                     raise RuntimeError("Splitting an intersected edge failed.")
                 intersections.append(key)
             else:
-                if u in vertex_intersections:
-                    intersections.append(u)
-                vertex_intersections.clear()
-                vertex_intersections.append(u)
-                vertex_intersections.append(v)
+                if all([i == j for i, j in zip(x, a)]):
+                    key = u
+                else:
+                    key = v
+                if key not in intersections:
+                    intersections.append(key)
         self._intersections = intersections
 
     def split(self) -> tuple[MeshT, MeshT]:
