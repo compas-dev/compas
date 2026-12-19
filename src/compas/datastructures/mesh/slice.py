@@ -10,6 +10,7 @@ from compas.geometry import intersection_segment_plane
 from compas.linalg.vectors import dot_vectors
 from compas.linalg.vectors import length_vector
 from compas.linalg.vectors import subtract_vectors
+from compas.tolerance import TOL
 
 from .types import Vertex
 
@@ -44,6 +45,7 @@ def mesh_slice_plane(mesh: MeshT, plane: Plane) -> Union[tuple[MeshT, MeshT], No
 
     Notes
     -----
+    The input mesh is not modified.
     The current implementation assumes that the input mesh represents a closed
     volume. This condition is not checked.
 
@@ -60,6 +62,7 @@ def mesh_slice_plane(mesh: MeshT, plane: Plane) -> Union[tuple[MeshT, MeshT], No
     True
 
     """
+    mesh = mesh.copy()
     intersection = IntersectionMeshPlane(mesh, plane)
     if not intersection.is_polygon:
         return None
@@ -67,6 +70,13 @@ def mesh_slice_plane(mesh: MeshT, plane: Plane) -> Union[tuple[MeshT, MeshT], No
 
 
 class IntersectionMeshPlane(Generic[MeshT]):
+    """Intersect a mesh with a plane.
+
+    The intersection is empty when the mesh has no vertices on both sides
+    of the plane.
+
+    """
+
     # =============================================================================
     # Dunder methods
     # =============================================================================
@@ -173,8 +183,13 @@ class IntersectionMeshPlane(Generic[MeshT]):
         return similarity < 0.0
 
     def intersect(self) -> None:
+        self._intersections = []
+        # A plane that only touches the mesh cannot split it into two volumes.
+        if not any(self.is_positive(key) for key in self.mesh.vertices()) or not any(self.is_negative(key) for key in self.mesh.vertices()):
+            return
+
         intersections: list[Vertex] = []
-        vertex_intersections: list[Vertex] = []
+        seen: set[Vertex] = set()
         for u, v in list(self.mesh.edges()):
             a = self.mesh.vertex_attributes(u, "xyz")
             b = self.mesh.vertex_attributes(v, "xyz")
@@ -182,20 +197,19 @@ class IntersectionMeshPlane(Generic[MeshT]):
             if not result:
                 continue
             x = result[0]
-            if any([i != j for i, j in zip(x, a)]) and any([i != j for i, j in zip(x, b)]):
-                L_ax = length_vector(subtract_vectors(x, a))
+            L_ax = length_vector(subtract_vectors(x, a))
+            L_bx = length_vector(subtract_vectors(x, b))
+            if TOL.is_zero(L_ax) or TOL.is_zero(L_bx):
+                key = u if TOL.is_zero(L_ax) else v
+            else:
                 L_ab = length_vector(subtract_vectors(b, a))
                 t = L_ax / L_ab
                 key = self.mesh.split_edge((u, v), t=t, allow_boundary=True)
                 if key is None:
                     raise RuntimeError("Splitting an intersected edge failed.")
+            if key not in seen:
+                seen.add(key)
                 intersections.append(key)
-            else:
-                if u in vertex_intersections:
-                    intersections.append(u)
-                vertex_intersections.clear()
-                vertex_intersections.append(u)
-                vertex_intersections.append(v)
         self._intersections = intersections
 
     def split(self) -> tuple[MeshT, MeshT]:
