@@ -4,6 +4,7 @@ from compas.datastructures import Mesh
 from compas.datastructures.mesh.slice import mesh_slice_plane
 from compas.geometry import Box
 from compas.geometry import Plane
+from compas.geometry import Rotation
 from compas.tolerance import TOL
 
 
@@ -75,6 +76,26 @@ def test_slice_closed_mesh_through_existing_vertices_constructs_two_closed_valid
     assert TOL.is_close(positive.volume, 4.0)
     assert TOL.is_close(negative.volume, 4.0)
     assert _mesh_topology(mesh) == before
+
+
+def test_slice_through_existing_vertex_uses_tolerance_for_endpoint(monkeypatch):
+    mesh = Box(2).to_polygonal_surface().to_mesh()
+    mesh.transform(Rotation.from_axis_and_angle([1, 0, 0], 0.2))
+    plane = Plane(mesh.vertex_coordinates(3), (0, 1, 0))
+    split_edge = Mesh.split_edge
+    split_parameters = []
+
+    def record_split(self, edge, *args, **kwargs):
+        split_parameters.append(args[0] if args else kwargs.get("t", 0.5))
+        return split_edge(self, edge, *args, **kwargs)
+
+    monkeypatch.setattr(Mesh, "split_edge", record_split)
+    result = mesh.slice(plane)
+
+    assert result is not None
+    assert all(part.is_valid() and part.is_closed() for part in result)
+    assert split_parameters
+    assert all(0.0 < t < 1.0 for t in split_parameters)
 
 
 def test_slice_returns_none_for_open_mesh_without_modifying_input():
