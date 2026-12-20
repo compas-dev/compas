@@ -31,28 +31,29 @@ Multiple scene objects can be created for the same COMPAS data object, each with
 Core provides stable semantic scene-object types for data whose visualisation
 needs additional backend-neutral settings:
 
-- `BoxObject` adds optional corner markers with `show_vertices`, `vertex_size`, and `vertex_color` alongside the box fill and edge controls.
+- `BoxObject` adds optional corner markers with `show_vertices`, `vertexsize`, and `vertexcolor` alongside the box fill and edge controls.
 - `BrepObject` keeps the original BRep bound to the scene. It displays trimmed faces by default and stores independent opt-in edge and vertex display settings. These channels refer to the BRep's topology.
-- `ShapeObject` and `SurfaceObject` store the `u_resolution` and `v_resolution` discretization
+- `ShapeObject` and `SurfaceObject` store the `uresolution` and `vresolution` discretization
   counts used to display analytic shapes and parametric surfaces. These counts
   are editable for producer axes that affect the polygonal representation;
   changing them does not mutate the represented analytic geometry.
-- `FrameObject` and `PlaneObject` store an editable `axis_length` or `base_size` in scene units. Frames expose `show_origin`. Planes expose `show_base` for the patch, perimeter, and base point, and `show_normal` for the normal arrow.
-- `PointObject` uses `color` and `show` for its single marker and stores `point_size`
+- `FrameObject` and `PlaneObject` store an editable `axislength` or `basesize` in scene units. Frames expose `show_origin`. Planes expose `show_base` for the patch, perimeter, and base point, and `show_normal` for the normal arrow.
+- `PointObject` uses `color` and `show` for its single marker and stores `pointsize`
   in logical pixels.
-- `LineObject` uses `color` and `show` for the line segment and stores
-  `stroke_width` in logical pixels. It keeps the original `Line` bound to the scene.
-- `CircleObject` has separate stroke and center visibility switches. The stroke
-  uses `color` and `stroke_width`. The center marker uses `center_color` and
-  `center_size`. It is hidden by default.
-- `CurveObject` represents `Bezier`, `LineCurve`, and `NurbsCurve` with editable stroke and endpoint styles. Its `resolution` is the number of display segments over the curve's native domain.
+- `LineObject` uses `show` for the line segment and stores `linewidth` in
+  logical pixels. An authored `linecolor` overrides the color derived from the
+  base `color`. It keeps the original `Line` bound to the scene.
+- `CircleObject` has separate line and center visibility switches. The line
+  uses `linecolor` and `linewidth`. The center marker uses `centercolor` and
+  `centersize`. It is hidden by default.
+- `CurveObject` represents `Bezier`, `LineCurve`, and `NurbsCurve` with editable line and endpoint styles. Its `resolution` is the number of display segments over the curve's native domain.
 - `VectorObject` stores the vector's editable display `anchor` in item coordinates and the `show_anchor` setting.
-- `MeshObject` stores `hide_coplanar_edges` and `use_vertex_colors` in addition
+- `MeshObject` stores `hide_coplanaredges` and `use_vertexcolors` in addition
   to its vertex, edge, and face settings.
 - `PolygonalSurfaceObject` provides the same component selection and styling using the original vertex, edge, and face indices of a `PolygonalSurface`.
 - `PolyhedronObject` styles the original indexed boundary of a `Polyhedron`.
 - `PlanarRegionObject` configures fill and the exterior and hole boundaries independently.
-- `PointcloudObject` exposes `show_points` and `point_size` for the cloud alongside its base color.
+- `PointcloudObject` exposes `show_points` and `pointsize` for the cloud alongside its base color.
 
 These settings describe durable presentation intent. A visualisation backend
 decides how to draw them; changing the backend does not change the scene-object
@@ -110,13 +111,15 @@ See the section about mesh visualisation for more information.
 
 ### Naming convention for display settings
 
-Use the name of the component the setting affects. A channel may expose
-`show_<component>`, `<component>_color`, and a size or width. Use a plural noun
+Use the name of the component the setting affects. Write compound nouns
+without underscores, as in `pointsize`, `vertexcolor`, and `edgewidth`. Use an
+underscore after a verb, as in `show_vertices` and `hide_coplanaredges`. A
+channel may expose `show_<component>`, `<component>color`, and a size or width. Use a plural noun
 for a collection's visibility and a singular noun for its style. For example,
-`show_vertices` controls a set of vertices styled by `vertex_color` and
-`vertex_size`. Use `size` for a point marker and `width` for a stroke. Both use
+`show_vertices` controls a set of vertices styled by `vertexcolor` and
+`vertexsize`. Use `size` for a point marker and `width` for linework. Both use
 logical pixels. Name world-space dimensions for what they measure, such as
-`axis_length` and `base_size`.
+`axislength` and `basesize`.
 
 Every scene object has `name`, `show`, `color`, and `opacity`. Use `show` for
 the whole object. Use `color` as the primary color or the fallback for channels
@@ -125,13 +128,13 @@ style that component independently.
 
 | Type group | Component and setting names |
 | --- | --- |
-| Point, Line, Vector, Plane, Frame | A Point has `point_size`. A Line and a Vector use `stroke_width`. A Vector has `anchor`, `show_anchor`, `anchor_color`, and `anchor_size`. A Plane uses `show_base` for the patch, perimeter, and base point, and `show_normal` for its normal arrow. Its dimensions and styles use `base_size`, `boundary_color`, `boundary_width`, `base_point_color`, `base_point_size`, `normal_color`, and `normal_width` where applicable. A Frame uses `axis_length`, `axis_width`, `show_origin`, `origin_color`, and `origin_size`. |
-| Polyline, Polygon, PolygonalSurface | A Polyline uses `stroke_width` for its path. A Polygon uses `show_fill` and `show_boundary`, with `boundary_color` and `boundary_width` for the perimeter. PolygonalSurface uses the same indexed vertex, edge, and face settings as Mesh. |
-| Curves | Use `stroke_width` and, if the stroke can be toggled separately, `show_stroke`. Use `show_center`, `center_color`, and `center_size` for a center marker. Use `show_endpoints`, `endpoint_color`, and `endpoint_size` for endpoint markers. When an authored display interval is needed, use `start_parameter` and `end_parameter`. Use `resolution` for a configurable curve sampling count. |
-| Surfaces | Use `show_fill` for the surface and `show_boundary`, `boundary_color`, and `boundary_width` for its perimeter when available. An optional parametric grid uses `show_isocurves`, `isocurve_color`, and `isocurve_width`. Use `u_resolution` and `v_resolution` for the corresponding discretization counts. |
-| Shapes | Use `show_fill` for the solid's shaded exterior and `show_edges`, `edge_color`, and `edge_width` for its geometric edges when available. Use `u_resolution` and `v_resolution` for discretization in the directions supported by the shape. |
-| Meshes | Use `show_vertices`, `show_edges`, and `show_faces` with optional `vertex_keys`, `edge_keys`, and `face_keys`. Use `vertex_color`, `edge_color`, and `face_color`, with `vertex_size` and `edge_width`. Use `hide_coplanar_edges` and `use_vertex_colors` where supported. Volumetric meshes also have `show_cells`, `cell_keys`, and `cell_color`. |
-| Graphs | Use `show_nodes` and `show_edges` with optional `node_keys` and `edge_keys`. Use `node_color`, `node_size`, `edge_color`, and `edge_width`. |
+| Point, Line, Vector, Plane, Frame | A Point has `pointsize`. A Line and a Vector use `linewidth`. A Vector has `anchor`, `show_anchor`, `anchorcolor`, and `anchorsize`. A Plane uses `show_base` for the patch, perimeter, and base point, and `show_normal` for its normal arrow. Its dimensions and styles use `basesize`, `boundarycolor`, `boundarywidth`, `basepointcolor`, `basepointsize`, `normalcolor`, and `normalwidth` where applicable. A Frame uses `axislength`, `axiswidth`, `show_origin`, `origincolor`, and `originsize`. |
+| Polyline, Polygon, PolygonalSurface | A Polyline uses `linewidth` and `linecolor` for its path. A Polygon uses `show_fill` and `show_boundary`, with `boundarycolor` and `boundarywidth` for the perimeter. PolygonalSurface uses the same indexed vertex, edge, and face settings as Mesh. |
+| Curves | Use `linewidth` and `linecolor` for the drawn curve. Use `show_lines` when the line can be toggled separately. Use `show_center`, `centercolor`, and `centersize` for a center marker. Use `show_endpoints`, `endpointcolor`, and `endpointsize` for endpoint markers. When an authored display interval is needed, use `startparameter` and `endparameter`. Use `resolution` for a configurable curve sampling count. |
+| Surfaces | Use `show_fill` for the surface and `show_boundary`, `boundarycolor`, and `boundarywidth` for its perimeter when available. An optional parametric grid uses `show_isocurves`, `isocurvecolor`, and `isocurvewidth`. Use `uresolution` and `vresolution` for the corresponding discretization counts. |
+| Shapes | Use `show_fill` for the solid's shaded exterior and `show_edges`, `edgecolor`, and `edgewidth` for its geometric edges when available. Use `uresolution` and `vresolution` for discretization in the directions supported by the shape. |
+| Meshes | Use `show_vertices`, `show_edges`, and `show_faces` with optional `vertexkeys`, `edgekeys`, and `facekeys`. Use `vertexcolor`, `edgecolor`, and `facecolor`, with `vertexsize` and `edgewidth`. Use `hide_coplanaredges` and `use_vertexcolors` where supported. Volumetric meshes also have `show_cells`, `cellkeys`, and `cellcolor`. |
+| Graphs | Use `show_nodes` and `show_edges` with optional `nodekeys` and `edgekeys`. Use `nodecolor`, `nodesize`, `edgecolor`, and `edgewidth`. |
 
 A component switch is a boolean and its key selection is a separate field.
 An empty key selection means all source components of that kind. Turning a
@@ -220,8 +223,8 @@ payload = {
         "compas.scene.ShapeObject": {
             "show_fill": True,
             "show_edges": True,
-            "u_resolution": 16,
-            "v_resolution": 16,
+            "uresolution": 16,
+            "vresolution": 16,
         },
     },
 }
@@ -386,7 +389,7 @@ To use a different scene object as the parent, pass it to `Scene.add`.
 ### Migrating older scenes
 
 Load current scene files with `Scene.from_json`. To migrate a scene from schema
-4 through 8 or an unversioned scene with embedded items, read the JSON with the
+4 through 10 or an unversioned scene with embedded items, read the JSON with the
 standard library and call `Scene.from_legacy_data`.
 
 ```python

@@ -17,15 +17,15 @@ class FrameObject(GeometryObject):
 
     Parameters
     ----------
-    axis_length
+    axislength
         Length of each axis in scene units.
-    axis_width
+    axiswidth
         Width of the axis strokes in logical pixels.
     show_origin
         Whether to display the origin marker.
-    origin_color
+    origincolor
         Color of the origin marker. Defaults to the base color.
-    origin_size
+    originsize
         Size of the origin marker in logical pixels.
     kwargs
         The bound item and shared scene-object settings.
@@ -33,61 +33,61 @@ class FrameObject(GeometryObject):
     Examples
     --------
     >>> from compas.scene import Scene
-    >>> occurrence = Scene().add(Frame.worldXY(), axis_length=2)
-    >>> occurrence.axis_length
+    >>> occurrence = Scene().add(Frame.worldXY(), axislength=2)
+    >>> occurrence.axislength
     2.0
 
     """
 
-    origin_color = ColorAttribute()
+    origincolor = ColorAttribute()
 
     __scene_state_namespace__ = "compas.scene.FrameObject"
     __scene_state_fields__ = (
-        SceneStateField("axis_length", (int, float), default=1.0, required=False, editable=True),
-        SceneStateField("axis_width", (int, float), default=1.0, required=False, editable=True),
+        SceneStateField("axislength", (int, float), default=1.0, required=False, editable=True),
+        SceneStateField("axiswidth", (int, float), default=1.0, required=False, editable=True),
         SceneStateField("show_origin", bool, default=False, required=False, editable=True),
-        SceneStateField("origin_color", (Color, type(None)), default=None, required=False, editable=True),
-        SceneStateField("origin_size", (int, float), default=1.0, required=False, editable=True),
+        SceneStateField("origincolor", (Color, type(None)), default=None, required=False, editable=True),
+        SceneStateField("originsize", (int, float), default=1.0, required=False, editable=True),
     )
 
     def __init__(
         self,
-        axis_length: float = 1.0,
-        axis_width: float = 1.0,
+        axislength: float = 1.0,
+        axiswidth: float = 1.0,
         show_origin: bool = False,
-        origin_color: Union[Color, None] = None,
-        origin_size: float = 1.0,
+        origincolor: Union[Color, None] = None,
+        originsize: float = 1.0,
         **kwargs: Any,
     ) -> None:
         """Configure the displayed frame in the scene.
 
         Parameters
         ----------
-        axis_length
+        axislength
             Length of each axis in scene units.
-        axis_width
+        axiswidth
             Width of the axis strokes in logical pixels.
         show_origin
             Whether to display the origin marker.
-        origin_color
+        origincolor
             Color of the origin marker. Defaults to the base color.
-        origin_size
+        originsize
             Size of the origin marker in logical pixels.
         kwargs
             The bound item and shared scene-object settings.
 
         Examples
         --------
-        >>> FrameObject(axis_length=3).axis_length
+        >>> FrameObject(axislength=3).axislength
         3.0
 
         """
         super().__init__(**kwargs)
-        self.axis_length = axis_length
-        self.axis_width = axis_width
+        self.axislength = axislength
+        self.axiswidth = axiswidth
         self.show_origin = show_origin
-        self.origin_color = origin_color or self.color
-        self.origin_size = origin_size
+        self.origincolor = origincolor or self.color
+        self.originsize = originsize
 
     @property
     def geometry(self) -> Frame:
@@ -111,7 +111,7 @@ class FrameObject(GeometryObject):
         return item
 
     @property
-    def axis_length(self) -> float:
+    def axislength(self) -> float:
         """Return the length of each displayed axis.
 
         Returns
@@ -121,14 +121,14 @@ class FrameObject(GeometryObject):
 
         Examples
         --------
-        >>> FrameObject().axis_length
+        >>> FrameObject().axislength
         1.0
 
         """
-        return self._axis_length
+        return self._axislength
 
-    @axis_length.setter
-    def axis_length(self, value: float) -> None:
+    @axislength.setter
+    def axislength(self, value: float) -> None:
         """Set the axis length in scene units. Zero shows only the optional origin marker.
 
         Parameters
@@ -139,12 +139,12 @@ class FrameObject(GeometryObject):
         Examples
         --------
         >>> occurrence = FrameObject()
-        >>> occurrence.axis_length = 2.5
-        >>> occurrence.axis_length
+        >>> occurrence.axislength = 2.5
+        >>> occurrence.axislength
         2.5
 
         """
-        self._axis_length = _reference_display_size(value)
+        self._axislength = _reference_display_size(value)
 
     @property
     def show_origin(self) -> bool:

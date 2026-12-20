@@ -16,13 +16,13 @@ class PolyhedronObject(_PolygonalBoundaryObject):
     ----------
     show_vertices, show_edges, show_faces
         Whether to draw the corresponding component sets.
-    vertex_color, edge_color, face_color
+    vertexcolor, edgecolor, facecolor
         Default colors or per-component overrides.
-    vertex_size, edge_width
+    vertexsize, edgewidth
         Vertex marker size and edge width in logical pixels.
-    use_vertex_colors
+    use_vertexcolors
         Whether to use vertex colors in the fill.
-    vertex_keys, edge_keys, face_keys
+    vertexkeys, edgekeys, facekeys
         The selected indices in the original boundary. An empty set selects all.
     **kwargs
         Shared scene-object settings, including color and visibility.

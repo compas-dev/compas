@@ -107,11 +107,11 @@ class GraphObject(SceneObject):
     ----------
     show_nodes, show_edges
         Whether to draw each configured component set.
-    node_color, edge_color
+    nodecolor, edgecolor
         Default colors or per-component overrides.
-    node_size, edge_width
+    nodesize, edgewidth
         Node marker size and edge width in logical pixels.
-    node_keys, edge_keys
+    nodekeys, edgekeys
         Selected node or directed edge keys. An empty sequence selects all.
     kwargs
         The bound graph and shared scene-object settings.
@@ -121,7 +121,7 @@ class GraphObject(SceneObject):
     >>> graph = Graph()
     >>> graph.add_node("start")
     'start'
-    >>> GraphObject(item=graph, node_keys=["start"]).selected_nodes()
+    >>> GraphObject(item=graph, nodekeys=["start"]).selected_nodes()
     ['start']
 
     See Also
@@ -131,31 +131,31 @@ class GraphObject(SceneObject):
 
     """
 
-    node_color = ColorDictAttribute(inherit="vertex_contrast_color")
-    edge_color = ColorDictAttribute(inherit="contrast_color")
+    nodecolor = ColorDictAttribute(inherit="vertexcontrastcolor")
+    edgecolor = ColorDictAttribute(inherit="contrastcolor")
     __scene_state_namespace__ = "compas.scene.GraphObject"
     __scene_state_fields__ = (
         SceneStateField("show_nodes", bool, default=True, required=False, editable=True, update=lambda obj, value: setattr(obj, "show_nodes", _visibility(value))),
         SceneStateField("show_edges", bool, default=True, required=False, editable=True, update=lambda obj, value: setattr(obj, "show_edges", _visibility(value))),
-        SceneStateField("node_keys", list, required=False, editable=True, update=lambda obj, value: setattr(obj, "node_keys", _node_keys(value))),
-        SceneStateField("edge_keys", list, required=False, editable=True, update=lambda obj, value: setattr(obj, "edge_keys", _graph_edge_keys(value))),
-        SceneStateField("node_color", ColorDict, required=False, editable=True),
-        SceneStateField("edge_color", ColorDict, required=False, editable=True),
-        SceneStateField("edge_width", (int, float), default=1.0, required=False, editable=True),
-        SceneStateField("node_size", (int, float), default=1.0, required=False, editable=True),
+        SceneStateField("nodekeys", list, required=False, editable=True, update=lambda obj, value: setattr(obj, "nodekeys", _node_keys(value))),
+        SceneStateField("edgekeys", list, required=False, editable=True, update=lambda obj, value: setattr(obj, "edgekeys", _graph_edge_keys(value))),
+        SceneStateField("nodecolor", ColorDict, required=False, editable=True),
+        SceneStateField("edgecolor", ColorDict, required=False, editable=True),
+        SceneStateField("edgewidth", (int, float), default=1.0, required=False, editable=True),
+        SceneStateField("nodesize", (int, float), default=1.0, required=False, editable=True),
     )
 
     def __init__(
         self,
         show_nodes: bool = True,
         show_edges: bool = True,
-        node_color: Union[Mapping[Any, ColorInput], Color, None] = None,
-        edge_color: Union[Mapping[Any, ColorInput], Color, None] = None,
-        node_size: float = 1.0,
-        edge_width: float = 1.0,
+        nodecolor: Union[Mapping[Any, ColorInput], Color, None] = None,
+        edgecolor: Union[Mapping[Any, ColorInput], Color, None] = None,
+        nodesize: float = 1.0,
+        edgewidth: float = 1.0,
         *,
-        node_keys: Sequence[Hashable] = (),
-        edge_keys: Sequence[tuple[Hashable, Hashable]] = (),
+        nodekeys: Sequence[Hashable] = (),
+        edgekeys: Sequence[tuple[Hashable, Hashable]] = (),
         **kwargs: Any,
     ) -> None:
         """Configure the node and edge channels.
@@ -164,19 +164,19 @@ class GraphObject(SceneObject):
         ----------
         show_nodes, show_edges
             Whether to draw each configured component set.
-        node_color, edge_color
+        nodecolor, edgecolor
             Default colors or per-component overrides.
-        node_size, edge_width
+        nodesize, edgewidth
             Node marker size and edge width in logical pixels.
-        node_keys, edge_keys
+        nodekeys, edgekeys
             Selected node or directed edge keys. An empty sequence selects all.
         kwargs
             The bound graph and shared scene-object settings.
 
         Examples
         --------
-        >>> occurrence = GraphObject(show_edges=False, edge_keys=[("a", "b")])
-        >>> occurrence.show_edges, occurrence.edge_keys
+        >>> occurrence = GraphObject(show_edges=False, edgekeys=[("a", "b")])
+        >>> occurrence.show_edges, occurrence.edgekeys
         (False, [('a', 'b')])
 
         """
@@ -185,12 +185,12 @@ class GraphObject(SceneObject):
         self._node_xyz_revision: Union[tuple[int, ...], None] = None
         self.show_nodes = _visibility(show_nodes)
         self.show_edges = _visibility(show_edges)
-        self.node_keys = _node_keys(node_keys)
-        self.edge_keys = _graph_edge_keys(edge_keys)
-        self.node_color = node_color
-        self.edge_color = edge_color
-        self.node_size = node_size
-        self.edge_width = edge_width
+        self.nodekeys = _node_keys(nodekeys)
+        self.edgekeys = _graph_edge_keys(edgekeys)
+        self.nodecolor = nodecolor
+        self.edgecolor = edgecolor
+        self.nodesize = nodesize
+        self.edgewidth = edgewidth
 
     # ==========================================================================
     # Properties
@@ -254,11 +254,11 @@ class GraphObject(SceneObject):
         >>> graph = Graph()
         >>> graph.add_node(0)
         0
-        >>> GraphObject(item=graph, node_keys=[0, 1]).selected_nodes()
+        >>> GraphObject(item=graph, nodekeys=[0, 1]).selected_nodes()
         [0]
 
         """
-        return [key for key in self.node_keys if self.graph.has_node(key)] if self.node_keys else list(self.graph.nodes())
+        return [key for key in self.nodekeys if self.graph.has_node(key)] if self.nodekeys else list(self.graph.nodes())
 
     def selected_edges(self) -> list[tuple[Hashable, Hashable]]:
         """Return the selected directed edge keys present in the graph.
@@ -273,11 +273,11 @@ class GraphObject(SceneObject):
         >>> graph = Graph()
         >>> graph.add_edge("a", "b")
         ('a', 'b')
-        >>> GraphObject(item=graph, edge_keys=[("b", "a"), ("a", "b")]).selected_edges()
+        >>> GraphObject(item=graph, edgekeys=[("b", "a"), ("a", "b")]).selected_edges()
         [('a', 'b')]
 
         """
-        return [edge for edge in self.edge_keys if self.graph.has_edge(edge)] if self.edge_keys else list(self.graph.edges())
+        return [edge for edge in self.edgekeys if self.graph.has_edge(edge)] if self.edgekeys else list(self.graph.edges())
 
     # ==========================================================================
     # Private helpers

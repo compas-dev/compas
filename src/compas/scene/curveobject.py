@@ -24,15 +24,15 @@ class CurveObject(_StrokeObject):
         The bounded analytic curve, when already bound.
     resolution
         Number of segments sampled over the curve's native domain.
-    show_stroke
+    show_lines
         Whether to display the curve stroke.
-    stroke_width
+    linewidth
         Width of the curve stroke in logical pixels.
     show_endpoints
         Whether to display markers at the ends of the curve's domain.
-    endpoint_color
+    endpointcolor
         Marker color, defaulting to the scene object's base color.
-    endpoint_size
+    endpointsize
         Marker size in logical pixels.
     kwargs
         Shared scene-object settings such as color and visibility.
@@ -48,15 +48,15 @@ class CurveObject(_StrokeObject):
 
     """
 
-    endpoint_color = ColorAttribute(inherit="vertex_contrast_color")
+    endpointcolor = ColorAttribute(inherit="vertexcontrastcolor")
     __scene_state_namespace__ = "compas.scene.CurveObject"
     __scene_state_fields__ = (
         SceneStateField("resolution", int, default=128, required=False, editable=True),
-        SceneStateField("show_stroke", bool, default=True, required=False, editable=True, update=lambda obj, value: setattr(obj, "show_stroke", _visibility(value))),
-        SceneStateField("stroke_width", (int, float), default=1.0, required=False, editable=True),
+        SceneStateField("show_lines", bool, default=True, required=False, editable=True, update=lambda obj, value: setattr(obj, "show_lines", _visibility(value))),
+        SceneStateField("linewidth", (int, float), default=1.0, required=False, editable=True),
         SceneStateField("show_endpoints", bool, default=False, required=False, editable=True, update=lambda obj, value: setattr(obj, "show_endpoints", _visibility(value))),
-        SceneStateField("endpoint_color", (Color, type(None)), default=None, required=False, editable=True),
-        SceneStateField("endpoint_size", (int, float), default=6.0, required=False, editable=True),
+        SceneStateField("endpointcolor", (Color, type(None)), default=None, required=False, editable=True),
+        SceneStateField("endpointsize", (int, float), default=6.0, required=False, editable=True),
     )
 
     def __init__(
@@ -64,11 +64,11 @@ class CurveObject(_StrokeObject):
         item: Union[Curve, None] = None,
         *,
         resolution: int = 128,
-        show_stroke: bool = True,
-        stroke_width: float = 1.0,
+        show_lines: bool = True,
+        linewidth: float = 1.0,
         show_endpoints: bool = False,
-        endpoint_color: Union[Color, None] = None,
-        endpoint_size: float = 6.0,
+        endpointcolor: Union[Color, None] = None,
+        endpointsize: float = 6.0,
         **kwargs: Any,
     ) -> None:
         """Configure a curve occurrence without changing its geometry.
@@ -79,18 +79,18 @@ class CurveObject(_StrokeObject):
             The bounded analytic curve, when already bound.
         resolution
             Number of segments sampled over the curve's native domain.
-        show_stroke, show_endpoints
+        show_lines, show_endpoints
             Independent visibility of the stroke and endpoint markers.
-        stroke_width, endpoint_size
-            Stroke width and marker size in logical pixels.
-        endpoint_color
+        linewidth, endpointsize
+            Line width and marker size in logical pixels.
+        endpointcolor
             Marker color, defaulting to the scene object's base color.
         kwargs
             Shared scene-object settings such as color and visibility.
 
         Examples
         --------
-        >>> CurveObject(show_stroke=False, show_endpoints=True).show_endpoints
+        >>> CurveObject(show_lines=False, show_endpoints=True).show_endpoints
         True
 
         """
@@ -98,11 +98,11 @@ class CurveObject(_StrokeObject):
             raise TypeError(f"CurveObject requires a Curve item. Received {type(item).__name__}.")
         super().__init__(item=item, **kwargs)
         self.resolution = resolution
-        self.show_stroke = _visibility(show_stroke)
-        self.stroke_width = stroke_width
+        self.show_lines = _visibility(show_lines)
+        self.linewidth = linewidth
         self.show_endpoints = _visibility(show_endpoints)
-        self.endpoint_color = endpoint_color
-        self.endpoint_size = endpoint_size
+        self.endpointcolor = endpointcolor
+        self.endpointsize = endpointsize
 
     @property
     def curve(self) -> Curve:
@@ -176,7 +176,7 @@ class CurveObject(_StrokeObject):
         self._resolution = int(value)
 
     @property
-    def stroke_width(self) -> float:
+    def linewidth(self) -> float:
         """Return the width of the curve stroke.
 
         Returns
@@ -186,14 +186,14 @@ class CurveObject(_StrokeObject):
 
         Examples
         --------
-        >>> CurveObject(stroke_width=2).stroke_width
+        >>> CurveObject(linewidth=2).linewidth
         2.0
 
         """
-        return self._stroke_width
+        return self._linewidth
 
-    @stroke_width.setter
-    def stroke_width(self, value: float) -> None:
+    @linewidth.setter
+    def linewidth(self, value: float) -> None:
         """Set the width of the curve stroke.
 
         Parameters
@@ -204,15 +204,15 @@ class CurveObject(_StrokeObject):
         Examples
         --------
         >>> occurrence = CurveObject()
-        >>> occurrence.stroke_width = 2
-        >>> occurrence.stroke_width
+        >>> occurrence.linewidth = 2
+        >>> occurrence.linewidth
         2.0
 
         """
-        self._stroke_width = _positive_display_size(value, "Stroke width")
+        self._linewidth = _positive_display_size(value, "Line width")
 
     @property
-    def endpoint_size(self) -> float:
+    def endpointsize(self) -> float:
         """Return the size of the endpoint markers.
 
         Returns
@@ -222,14 +222,14 @@ class CurveObject(_StrokeObject):
 
         Examples
         --------
-        >>> CurveObject(endpoint_size=8).endpoint_size
+        >>> CurveObject(endpointsize=8).endpointsize
         8.0
 
         """
-        return self._endpoint_size
+        return self._endpointsize
 
-    @endpoint_size.setter
-    def endpoint_size(self, value: float) -> None:
+    @endpointsize.setter
+    def endpointsize(self, value: float) -> None:
         """Set the size of the endpoint markers.
 
         Parameters
@@ -240,9 +240,9 @@ class CurveObject(_StrokeObject):
         Examples
         --------
         >>> occurrence = CurveObject()
-        >>> occurrence.endpoint_size = 8
-        >>> occurrence.endpoint_size
+        >>> occurrence.endpointsize = 8
+        >>> occurrence.endpointsize
         8.0
 
         """
-        self._endpoint_size = _positive_display_size(value, "Endpoint size")
+        self._endpointsize = _positive_display_size(value, "Endpoint size")

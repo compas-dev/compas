@@ -20,13 +20,13 @@ class VectorObject(GeometryObject):
     ----------
     anchor
         Start of the displayed vector in item coordinates. Defaults to the origin.
-    stroke_width
+    linewidth
         Width of the vector shaft in logical pixels.
     show_anchor
         Whether to display the anchor marker.
-    anchor_color
+    anchorcolor
         Color of the anchor marker. Defaults to the base color.
-    anchor_size
+    anchorsize
         Size of the anchor marker in logical pixels.
     kwargs
         The bound item and shared scene-object settings.
@@ -40,24 +40,24 @@ class VectorObject(GeometryObject):
 
     """
 
-    anchor_color = ColorAttribute()
+    anchorcolor = ColorAttribute()
 
     __scene_state_namespace__ = "compas.scene.VectorObject"
     __scene_state_fields__ = (
         SceneStateField("anchor", Point, editable=True),
-        SceneStateField("stroke_width", (int, float), default=1.0, required=False, editable=True),
+        SceneStateField("linewidth", (int, float), default=1.0, required=False, editable=True),
         SceneStateField("show_anchor", bool, default=False, required=False, editable=True),
-        SceneStateField("anchor_color", (Color, type(None)), default=None, required=False, editable=True),
-        SceneStateField("anchor_size", (int, float), default=1.0, required=False, editable=True),
+        SceneStateField("anchorcolor", (Color, type(None)), default=None, required=False, editable=True),
+        SceneStateField("anchorsize", (int, float), default=1.0, required=False, editable=True),
     )
 
     def __init__(
         self,
         anchor: Union[Point, None] = None,
-        stroke_width: float = 1.0,
+        linewidth: float = 1.0,
         show_anchor: bool = False,
-        anchor_color: Union[Color, None] = None,
-        anchor_size: float = 1.0,
+        anchorcolor: Union[Color, None] = None,
+        anchorsize: float = 1.0,
         **kwargs: Any,
     ) -> None:
         """Configure the displayed vector in the scene.
@@ -66,13 +66,13 @@ class VectorObject(GeometryObject):
         ----------
         anchor
             Start of the displayed vector in item coordinates. Defaults to the origin.
-        stroke_width
+        linewidth
             Width of the vector shaft in logical pixels.
         show_anchor
             Whether to display the anchor marker.
-        anchor_color
+        anchorcolor
             Color of the anchor marker. Defaults to the base color.
-        anchor_size
+        anchorsize
             Size of the anchor marker in logical pixels.
         kwargs
             The bound item and shared scene-object settings.
@@ -85,10 +85,10 @@ class VectorObject(GeometryObject):
         """
         super().__init__(**kwargs)
         self.anchor = anchor if anchor is not None else Point(0, 0, 0)
-        self.stroke_width = stroke_width
+        self.linewidth = linewidth
         self.show_anchor = show_anchor
-        self.anchor_color = anchor_color or self.color
-        self.anchor_size = anchor_size
+        self.anchorcolor = anchorcolor or self.color
+        self.anchorsize = anchorsize
 
     @property
     def vector(self) -> Vector:

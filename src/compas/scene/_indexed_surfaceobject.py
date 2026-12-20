@@ -74,15 +74,15 @@ _INDEXED_SURFACE_STATE_FIELDS = (
     SceneStateField("show_vertices", bool, required=False, editable=True),
     SceneStateField("show_edges", bool, required=False, editable=True),
     SceneStateField("show_faces", bool, required=False, editable=True),
-    SceneStateField("vertex_keys", list, required=False, editable=True, update=lambda obj, value: setattr(obj, "vertex_keys", _index_keys(value))),
-    SceneStateField("edge_keys", list, required=False, editable=True, update=lambda obj, value: setattr(obj, "edge_keys", _edge_keys(value))),
-    SceneStateField("face_keys", list, required=False, editable=True, update=lambda obj, value: setattr(obj, "face_keys", _index_keys(value))),
-    SceneStateField("vertex_color", ColorDict, required=False, editable=True),
-    SceneStateField("edge_color", ColorDict, required=False, editable=True),
-    SceneStateField("face_color", ColorDict, required=False, editable=True),
-    SceneStateField("edge_width", (int, float), default=1.0, required=False, editable=True),
-    SceneStateField("vertex_size", (int, float), default=1.0, required=False, editable=True),
-    SceneStateField("use_vertex_colors", bool, default=False, required=False),
+    SceneStateField("vertexkeys", list, required=False, editable=True, update=lambda obj, value: setattr(obj, "vertexkeys", _index_keys(value))),
+    SceneStateField("edgekeys", list, required=False, editable=True, update=lambda obj, value: setattr(obj, "edgekeys", _edge_keys(value))),
+    SceneStateField("facekeys", list, required=False, editable=True, update=lambda obj, value: setattr(obj, "facekeys", _index_keys(value))),
+    SceneStateField("vertexcolor", ColorDict, required=False, editable=True),
+    SceneStateField("edgecolor", ColorDict, required=False, editable=True),
+    SceneStateField("facecolor", ColorDict, required=False, editable=True),
+    SceneStateField("edgewidth", (int, float), default=1.0, required=False, editable=True),
+    SceneStateField("vertexsize", (int, float), default=1.0, required=False, editable=True),
+    SceneStateField("use_vertexcolors", bool, default=False, required=False),
 )
 
 
@@ -93,13 +93,13 @@ class _IndexedSurfaceObject(SceneObject):
     ----------
     show_vertices, show_edges, show_faces
         Whether to draw each configured component set.
-    vertex_color, edge_color, face_color
+    vertexcolor, edgecolor, facecolor
         The default colors or per-component overrides for the three channels.
-    vertex_size, edge_width
+    vertexsize, edgewidth
         Vertex marker size and edge width in logical pixels.
-    use_vertex_colors
+    use_vertexcolors
         Whether to use vertex colors in the fill.
-    vertex_keys, edge_keys, face_keys
+    vertexkeys, edgekeys, facekeys
         The selected component indices. An empty sequence selects all components of that kind.
     kwargs
         Shared scene-object settings, including color and visibility.
@@ -107,31 +107,31 @@ class _IndexedSurfaceObject(SceneObject):
     Examples
     --------
     >>> from compas.scene import MeshObject
-    >>> occurrence = MeshObject(show_vertices=True, vertex_keys=[2])
-    >>> occurrence.show_vertices, occurrence.vertex_keys
+    >>> occurrence = MeshObject(show_vertices=True, vertexkeys=[2])
+    >>> occurrence.show_vertices, occurrence.vertexkeys
     (True, [2])
 
     """
 
-    vertex_color = ColorDictAttribute(inherit="vertex_contrast_color")
-    edge_color = ColorDictAttribute(inherit="contrast_color")
-    face_color = ColorDictAttribute(inherit="color")
+    vertexcolor = ColorDictAttribute(inherit="vertexcontrastcolor")
+    edgecolor = ColorDictAttribute(inherit="contrastcolor")
+    facecolor = ColorDictAttribute(inherit="color")
 
     def __init__(
         self,
         show_vertices: bool = False,
         show_edges: bool = False,
         show_faces: bool = True,
-        vertex_color: Union[Mapping[Any, ColorInput], Color, None] = None,
-        edge_color: Union[Mapping[Any, ColorInput], Color, None] = None,
-        face_color: Union[Mapping[Any, ColorInput], Color, None] = None,
-        vertex_size: float = 1.0,
-        edge_width: float = 1.0,
-        use_vertex_colors: bool = False,
+        vertexcolor: Union[Mapping[Any, ColorInput], Color, None] = None,
+        edgecolor: Union[Mapping[Any, ColorInput], Color, None] = None,
+        facecolor: Union[Mapping[Any, ColorInput], Color, None] = None,
+        vertexsize: float = 1.0,
+        edgewidth: float = 1.0,
+        use_vertexcolors: bool = False,
         *,
-        vertex_keys: Sequence[int] = (),
-        edge_keys: Sequence[tuple[int, int]] = (),
-        face_keys: Sequence[int] = (),
+        vertexkeys: Sequence[int] = (),
+        edgekeys: Sequence[tuple[int, int]] = (),
+        facekeys: Sequence[int] = (),
         **kwargs: Any,
     ) -> None:
         """Initialize the independent vertex, edge, and face channels.
@@ -140,13 +140,13 @@ class _IndexedSurfaceObject(SceneObject):
         ----------
         show_vertices, show_edges, show_faces
             Whether to draw each configured component set.
-        vertex_color, edge_color, face_color
+        vertexcolor, edgecolor, facecolor
             The default colors or per-component overrides for the three channels.
-        vertex_size, edge_width
+        vertexsize, edgewidth
             Vertex marker size and edge width in logical pixels.
-        use_vertex_colors
+        use_vertexcolors
             Whether to use vertex colors in the fill.
-        vertex_keys, edge_keys, face_keys
+        vertexkeys, edgekeys, facekeys
             The selected component indices. An empty sequence selects all components of that kind.
         kwargs
             Shared scene-object settings, including color and visibility.
@@ -154,7 +154,7 @@ class _IndexedSurfaceObject(SceneObject):
         Examples
         --------
         >>> from compas.scene import MeshObject
-        >>> MeshObject(show_edges=True, edge_width=3).edge_width
+        >>> MeshObject(show_edges=True, edgewidth=3).edgewidth
         3
 
         """
@@ -162,15 +162,15 @@ class _IndexedSurfaceObject(SceneObject):
         self.show_vertices = show_vertices
         self.show_edges = show_edges
         self.show_faces = show_faces
-        self.vertex_keys = _index_keys(vertex_keys)
-        self.edge_keys = _edge_keys(edge_keys)
-        self.face_keys = _index_keys(face_keys)
-        self.vertex_color = vertex_color
-        self.edge_color = edge_color
-        self.face_color = face_color
-        self.vertex_size = vertex_size
-        self.edge_width = edge_width
-        self.use_vertex_colors = use_vertex_colors
+        self.vertexkeys = _index_keys(vertexkeys)
+        self.edgekeys = _edge_keys(edgekeys)
+        self.facekeys = _index_keys(facekeys)
+        self.vertexcolor = vertexcolor
+        self.edgecolor = edgecolor
+        self.facecolor = facecolor
+        self.vertexsize = vertexsize
+        self.edgewidth = edgewidth
+        self.use_vertexcolors = use_vertexcolors
 
     @property
     def show_vertices(self) -> bool:

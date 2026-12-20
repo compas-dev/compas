@@ -12,9 +12,9 @@ from compas.scene import Scene
 @pytest.mark.parametrize(
     ("item", "object_type", "settings"),
     [
-        (PlanarRegion([[0, 0, 0], [4, 0, 0], [0, 4, 0]]), PlanarRegionObject, {"show_fill": False, "boundary_width": 3.0}),
-        (Polyhedron.from_platonicsolid(6), PolyhedronObject, {"show_edges": True, "edge_keys": [(0, 1)]}),
-        (Pointcloud([[0, 0, 0], [1, 1, 1]]), PointcloudObject, {"show_points": False, "point_size": 8.0}),
+        (PlanarRegion([[0, 0, 0], [4, 0, 0], [0, 4, 0]]), PlanarRegionObject, {"show_fill": False, "boundarywidth": 3.0}),
+        (Polyhedron.from_platonicsolid(6), PolyhedronObject, {"show_edges": True, "edgekeys": [(0, 1)]}),
+        (Pointcloud([[0, 0, 0], [1, 1, 1]]), PointcloudObject, {"show_points": False, "pointsize": 8.0}),
     ],
 )
 def test_geometry_binding_and_display_settings_round_trip(item, object_type, settings):

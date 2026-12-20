@@ -17,7 +17,7 @@ class PolylineObject(_StrokeObject):
     ----------
     item
         The represented polyline, when it is already bound.
-    stroke_width
+    linewidth
         Width of the stroke in logical pixels.
     kwargs
         Shared scene-object settings such as color and visibility.
@@ -26,40 +26,40 @@ class PolylineObject(_StrokeObject):
     --------
     >>> from compas.scene import Scene
     >>> path = Polyline([[0, 0, 0], [1, 0, 0], [1, 1, 0]])
-    >>> occurrence = Scene().add(path, stroke_width=2)
+    >>> occurrence = Scene().add(path, linewidth=2)
     >>> occurrence.polyline is path
     True
-    >>> occurrence.stroke_width
+    >>> occurrence.linewidth
     2.0
 
     """
 
     __scene_state_namespace__ = "compas.scene.PolylineObject"
-    __scene_state_fields__ = (SceneStateField("stroke_width", (int, float), default=1.0, required=False, editable=True),)
+    __scene_state_fields__ = (SceneStateField("linewidth", (int, float), default=1.0, required=False, editable=True),)
 
-    def __init__(self, item: Union[Polyline, None] = None, *, stroke_width: float = 1.0, **kwargs: Any) -> None:
-        """Create a polyline occurrence with a validated stroke width.
+    def __init__(self, item: Union[Polyline, None] = None, *, linewidth: float = 1.0, **kwargs: Any) -> None:
+        """Create a polyline occurrence with a validated line width.
 
         Parameters
         ----------
         item
             The represented polyline, when it is already bound.
-        stroke_width
-            The positive stroke width in logical pixels.
+        linewidth
+            The positive line width in logical pixels.
         kwargs
             Shared scene-object settings forwarded to the base class.
 
         Examples
         --------
-        >>> occurrence = PolylineObject(stroke_width=2, show=False)
-        >>> occurrence.show, occurrence.stroke_width
+        >>> occurrence = PolylineObject(linewidth=2, show=False)
+        >>> occurrence.show, occurrence.linewidth
         (False, 2.0)
 
         """
         if item is not None and not isinstance(item, Polyline):
             raise TypeError(f"PolylineObject requires a Polyline item. Received {type(item).__name__}.")
         super().__init__(item=item, **kwargs)
-        self.stroke_width = stroke_width
+        self.linewidth = linewidth
 
     @property
     def polyline(self) -> Polyline:
@@ -83,8 +83,8 @@ class PolylineObject(_StrokeObject):
         return polyline
 
     @property
-    def stroke_width(self) -> float:
-        """Return the stroke width in logical pixels.
+    def linewidth(self) -> float:
+        """Return the line width in logical pixels.
 
         Returns
         -------
@@ -93,15 +93,15 @@ class PolylineObject(_StrokeObject):
 
         Examples
         --------
-        >>> PolylineObject(stroke_width=3).stroke_width
+        >>> PolylineObject(linewidth=3).linewidth
         3.0
 
         """
-        return self._stroke_width
+        return self._linewidth
 
-    @stroke_width.setter
-    def stroke_width(self, value: float) -> None:
-        """Set the stroke width without changing the path.
+    @linewidth.setter
+    def linewidth(self, value: float) -> None:
+        """Set the line width without changing the path.
 
         Parameters
         ----------
@@ -111,9 +111,9 @@ class PolylineObject(_StrokeObject):
         Examples
         --------
         >>> occurrence = PolylineObject()
-        >>> occurrence.stroke_width = 3
-        >>> occurrence.stroke_width
+        >>> occurrence.linewidth = 3
+        >>> occurrence.linewidth
         3.0
 
         """
-        self._stroke_width = _positive_display_size(value, "Stroke width")
+        self._linewidth = _positive_display_size(value, "Line width")

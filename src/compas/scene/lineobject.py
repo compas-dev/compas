@@ -17,7 +17,7 @@ class LineObject(_StrokeObject):
     ----------
     item
         The represented line, when it is already bound.
-    stroke_width
+    linewidth
         Width of the stroke in logical pixels.
     kwargs
         Shared scene-object settings such as color and visibility.
@@ -26,25 +26,25 @@ class LineObject(_StrokeObject):
     --------
     >>> from compas.scene import Scene
     >>> line = Line([0, 0, 0], [1, 0, 0])
-    >>> occurrence = Scene().add(line, stroke_width=2)
+    >>> occurrence = Scene().add(line, linewidth=2)
     >>> occurrence.item is line
     True
-    >>> occurrence.stroke_width
+    >>> occurrence.linewidth
     2.0
 
     """
 
     __scene_state_namespace__ = "compas.scene.LineObject"
-    __scene_state_fields__ = (SceneStateField("stroke_width", (int, float), default=1.0, required=False, editable=True),)
+    __scene_state_fields__ = (SceneStateField("linewidth", (int, float), default=1.0, required=False, editable=True),)
 
-    def __init__(self, item: Union[Line, None] = None, *, stroke_width: float = 1.0, **kwargs: Any) -> None:
-        """Create a line occurrence with a validated stroke width.
+    def __init__(self, item: Union[Line, None] = None, *, linewidth: float = 1.0, **kwargs: Any) -> None:
+        """Create a line occurrence with a validated line width.
 
         Parameters
         ----------
         item
             The represented line, when it is already bound.
-        stroke_width
+        linewidth
             Width of the stroke in logical pixels.
         kwargs
             Shared scene-object settings forwarded to the base class.
@@ -59,7 +59,7 @@ class LineObject(_StrokeObject):
         if item is not None and not isinstance(item, Line):
             raise TypeError(f"LineObject requires a Line item. Received {type(item).__name__}.")
         super().__init__(item=item, **kwargs)
-        self.stroke_width = stroke_width
+        self.linewidth = linewidth
 
     @property
     def line(self) -> Line:
@@ -83,8 +83,8 @@ class LineObject(_StrokeObject):
         return line
 
     @property
-    def stroke_width(self) -> float:
-        """Return the configured stroke width.
+    def linewidth(self) -> float:
+        """Return the configured line width.
 
         Returns
         -------
@@ -93,15 +93,15 @@ class LineObject(_StrokeObject):
 
         Examples
         --------
-        >>> LineObject(stroke_width=2).stroke_width
+        >>> LineObject(linewidth=2).linewidth
         2.0
 
         """
-        return self._stroke_width
+        return self._linewidth
 
-    @stroke_width.setter
-    def stroke_width(self, value: float) -> None:
-        """Set the stroke width without changing the bound line.
+    @linewidth.setter
+    def linewidth(self, value: float) -> None:
+        """Set the line width without changing the bound line.
 
         Parameters
         ----------
@@ -111,9 +111,9 @@ class LineObject(_StrokeObject):
         Examples
         --------
         >>> occurrence = LineObject()
-        >>> occurrence.stroke_width = 3
-        >>> occurrence.stroke_width
+        >>> occurrence.linewidth = 3
+        >>> occurrence.linewidth
         3.0
 
         """
-        self._stroke_width = _positive_display_size(value, "Stroke width")
+        self._linewidth = _positive_display_size(value, "Line width")

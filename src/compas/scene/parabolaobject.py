@@ -13,17 +13,17 @@ class ParabolaObject(_UnboundedConicObject[Parabola]):
     ----------
     item
         The represented parabola, when it is already bound.
-    start_parameter
+    startparameter
         The finite local x-coordinate of the first displayed point. Defaults to -1.
-    end_parameter
+    endparameter
         The finite local x-coordinate of the last displayed point. Defaults to 1.
-    stroke_width
-        The positive stroke width in logical pixels.
+    linewidth
+        The positive line width in logical pixels.
     show_endpoints
         Whether to display markers at the ends of the span.
-    endpoint_color
+    endpointcolor
         Color of the endpoint markers. Defaults to the base color.
-    endpoint_size
+    endpointsize
         The positive endpoint marker size in logical pixels.
     kwargs
         Shared scene-object settings, including color and visibility.
@@ -32,7 +32,7 @@ class ParabolaObject(_UnboundedConicObject[Parabola]):
     --------
     >>> from compas.scene import Scene
     >>> parabola = Parabola(1)
-    >>> occurrence = Scene().add(parabola, start_parameter=-2)
+    >>> occurrence = Scene().add(parabola, startparameter=-2)
     >>> occurrence.parabola is parabola
     True
     >>> occurrence.display_domain

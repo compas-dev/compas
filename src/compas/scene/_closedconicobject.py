@@ -15,11 +15,11 @@ from .sceneobject import SceneStateField
 from .sceneobject import _positive_display_size
 
 _CLOSED_CONIC_STATE_FIELDS = (
-    SceneStateField("show_stroke", bool, default=True, required=False, editable=True),
-    SceneStateField("stroke_width", (int, float), default=1.0, required=False, editable=True),
+    SceneStateField("show_lines", bool, default=True, required=False, editable=True),
+    SceneStateField("linewidth", (int, float), default=1.0, required=False, editable=True),
     SceneStateField("show_center", bool, default=False, required=False, editable=True),
-    SceneStateField("center_color", Color, required=False, editable=True),
-    SceneStateField("center_size", (int, float), default=6.0, required=False, editable=True),
+    SceneStateField("centercolor", Color, required=False, editable=True),
+    SceneStateField("centersize", (int, float), default=6.0, required=False, editable=True),
 )
 
 
@@ -33,15 +33,15 @@ class _ClosedConicObject(_StrokeObject, Generic[ConicT]):
     ----------
     item
         The represented conic, when it is already bound.
-    show_stroke
+    show_lines
         Whether to display the stroke.
-    stroke_width
-        The positive stroke width in logical pixels.
+    linewidth
+        The positive line width in logical pixels.
     show_center
         Whether to display the center marker.
-    center_color
+    centercolor
         Color of the center marker. Defaults to the initial base color.
-    center_size
+    centersize
         The positive marker size in logical pixels.
     kwargs
         Shared scene-object settings, including color and visibility.
@@ -49,24 +49,24 @@ class _ClosedConicObject(_StrokeObject, Generic[ConicT]):
     Examples
     --------
     >>> from compas.scene import CircleObject
-    >>> occurrence = CircleObject(Circle(2), show_center=True, center_size=8)
-    >>> occurrence.show_stroke, occurrence.show_center, occurrence.center_size
+    >>> occurrence = CircleObject(Circle(2), show_center=True, centersize=8)
+    >>> occurrence.show_lines, occurrence.show_center, occurrence.centersize
     (True, True, 8.0)
 
     """
 
     _conic_type: type[ConicT]
-    center_color = ColorAttribute()
+    centercolor = ColorAttribute()
 
     def __init__(
         self,
         item: Union[ConicT, None] = None,
         *,
-        show_stroke: bool = True,
-        stroke_width: float = 1.0,
+        show_lines: bool = True,
+        linewidth: float = 1.0,
         show_center: bool = False,
-        center_color: Union[Color, None] = None,
-        center_size: float = 6.0,
+        centercolor: Union[Color, None] = None,
+        centersize: float = 6.0,
         **kwargs: Any,
     ) -> None:
         """Initialize an occurrence with independent stroke and marker settings.
@@ -75,15 +75,15 @@ class _ClosedConicObject(_StrokeObject, Generic[ConicT]):
         ----------
         item
             The represented conic, when it is already bound.
-        show_stroke
+        show_lines
             Whether to display the stroke.
-        stroke_width
-            The positive stroke width in logical pixels.
+        linewidth
+            The positive line width in logical pixels.
         show_center
             Whether to display the center marker.
-        center_color
+        centercolor
             Color of the center marker. Defaults to the initial base color.
-        center_size
+        centersize
             The positive marker size in logical pixels.
         kwargs
             Shared scene-object settings forwarded to the base class.
@@ -91,25 +91,25 @@ class _ClosedConicObject(_StrokeObject, Generic[ConicT]):
         Examples
         --------
         >>> from compas.scene import EllipseObject
-        >>> EllipseObject(Ellipse(2, 1), stroke_width=3).stroke_width
+        >>> EllipseObject(Ellipse(2, 1), linewidth=3).linewidth
         3.0
 
         """
         conic_name = self._conic_type.__name__
         if item is not None and not isinstance(item, self._conic_type):
             raise TypeError(f"{conic_name}Object requires an item of type {conic_name}. Received {type(item).__name__}.")
-        if not isinstance(show_stroke, bool) or not isinstance(show_center, bool):
+        if not isinstance(show_lines, bool) or not isinstance(show_center, bool):
             raise TypeError(f"{conic_name} channel visibility requires booleans.")
         super().__init__(item=item, **kwargs)
-        self.show_stroke = show_stroke
-        self.stroke_width = stroke_width
+        self.show_lines = show_lines
+        self.linewidth = linewidth
         self.show_center = show_center
-        self.center_color = center_color if center_color is not None else self.color
-        self.center_size = center_size
+        self.centercolor = centercolor if centercolor is not None else self.color
+        self.centersize = centersize
 
     @property
-    def stroke_width(self) -> float:
-        """Return the stroke width in logical pixels.
+    def linewidth(self) -> float:
+        """Return the line width in logical pixels.
 
         Returns
         -------
@@ -119,15 +119,15 @@ class _ClosedConicObject(_StrokeObject, Generic[ConicT]):
         Examples
         --------
         >>> from compas.scene import CircleObject
-        >>> CircleObject(stroke_width=3).stroke_width
+        >>> CircleObject(linewidth=3).linewidth
         3.0
 
         """
-        return self._stroke_width
+        return self._linewidth
 
-    @stroke_width.setter
-    def stroke_width(self, value: float) -> None:
-        """Set the stroke width in logical pixels.
+    @linewidth.setter
+    def linewidth(self, value: float) -> None:
+        """Set the line width in logical pixels.
 
         Parameters
         ----------
@@ -138,15 +138,15 @@ class _ClosedConicObject(_StrokeObject, Generic[ConicT]):
         --------
         >>> from compas.scene import CircleObject
         >>> occurrence = CircleObject()
-        >>> occurrence.stroke_width = 4
-        >>> occurrence.stroke_width
+        >>> occurrence.linewidth = 4
+        >>> occurrence.linewidth
         4.0
 
         """
-        self._stroke_width = _positive_display_size(value, "Stroke width")
+        self._linewidth = _positive_display_size(value, "Line width")
 
     @property
-    def center_size(self) -> float:
+    def centersize(self) -> float:
         """Return the center marker size in logical pixels.
 
         Returns
@@ -157,14 +157,14 @@ class _ClosedConicObject(_StrokeObject, Generic[ConicT]):
         Examples
         --------
         >>> from compas.scene import EllipseObject
-        >>> EllipseObject(center_size=8).center_size
+        >>> EllipseObject(centersize=8).centersize
         8.0
 
         """
-        return self._center_size
+        return self._centersize
 
-    @center_size.setter
-    def center_size(self, value: float) -> None:
+    @centersize.setter
+    def centersize(self, value: float) -> None:
         """Set the center marker size in logical pixels.
 
         Parameters
@@ -176,12 +176,12 @@ class _ClosedConicObject(_StrokeObject, Generic[ConicT]):
         --------
         >>> from compas.scene import EllipseObject
         >>> occurrence = EllipseObject(show_center=True)
-        >>> occurrence.center_size = 10
-        >>> occurrence.center_size
+        >>> occurrence.centersize = 10
+        >>> occurrence.centersize
         10.0
 
         """
-        self._center_size = _positive_display_size(value, "Center size")
+        self._centersize = _positive_display_size(value, "Center size")
 
     def _bound_conic(self) -> ConicT:
         """Return the analytic item declared by this occurrence.

@@ -19,12 +19,12 @@ from .sceneobject import _positive_display_size
 _START_PARAMETER = -1.0
 _END_PARAMETER = 1.0
 _UNBOUNDED_CONIC_STATE_FIELDS = (
-    SceneStateField("start_parameter", (int, float), default=_START_PARAMETER, required=False, editable=True),
-    SceneStateField("end_parameter", (int, float), default=_END_PARAMETER, required=False, editable=True),
-    SceneStateField("stroke_width", (int, float), default=1.0, required=False, editable=True),
+    SceneStateField("startparameter", (int, float), default=_START_PARAMETER, required=False, editable=True),
+    SceneStateField("endparameter", (int, float), default=_END_PARAMETER, required=False, editable=True),
+    SceneStateField("linewidth", (int, float), default=1.0, required=False, editable=True),
     SceneStateField("show_endpoints", bool, default=False, required=False, editable=True),
-    SceneStateField("endpoint_color", (Color, type(None)), default=None, required=False, editable=True),
-    SceneStateField("endpoint_size", (int, float), default=6.0, required=False, editable=True),
+    SceneStateField("endpointcolor", (Color, type(None)), default=None, required=False, editable=True),
+    SceneStateField("endpointsize", (int, float), default=6.0, required=False, editable=True),
 )
 
 
@@ -38,17 +38,17 @@ class _UnboundedConicObject(_StrokeObject, Generic[ConicT]):
     ----------
     item
         The represented conic, when it is already bound.
-    start_parameter
+    startparameter
         The finite native parameter at the start of the display span.
-    end_parameter
+    endparameter
         The finite native parameter at the end of the display span.
-    stroke_width
-        The positive stroke width in logical pixels.
+    linewidth
+        The positive line width in logical pixels.
     show_endpoints
         Whether to display markers at the ends of the span.
-    endpoint_color
+    endpointcolor
         Color of the endpoint markers. Defaults to the base color.
-    endpoint_size
+    endpointsize
         The positive endpoint marker size in logical pixels.
     kwargs
         Shared scene-object settings, including color and visibility.
@@ -56,13 +56,13 @@ class _UnboundedConicObject(_StrokeObject, Generic[ConicT]):
     Examples
     --------
     >>> from compas.scene import ParabolaObject
-    >>> occurrence = ParabolaObject(Parabola(1), start_parameter=-2, show_endpoints=True)
+    >>> occurrence = ParabolaObject(Parabola(1), startparameter=-2, show_endpoints=True)
     >>> occurrence.display_domain, occurrence.show_endpoints
     ((-2.0, 1.0), True)
 
     """
 
-    endpoint_color = ColorAttribute(inherit="vertex_contrast_color")
+    endpointcolor = ColorAttribute(inherit="vertexcontrastcolor")
 
     _conic_type: type[ConicT]
 
@@ -70,12 +70,12 @@ class _UnboundedConicObject(_StrokeObject, Generic[ConicT]):
         self,
         item: Union[ConicT, None] = None,
         *,
-        start_parameter: float = _START_PARAMETER,
-        end_parameter: float = _END_PARAMETER,
-        stroke_width: float = 1.0,
+        startparameter: float = _START_PARAMETER,
+        endparameter: float = _END_PARAMETER,
+        linewidth: float = 1.0,
         show_endpoints: bool = False,
-        endpoint_color: Union[Color, None] = None,
-        endpoint_size: float = 6.0,
+        endpointcolor: Union[Color, None] = None,
+        endpointsize: float = 6.0,
         **kwargs: Any,
     ) -> None:
         """Create an occurrence with a finite display span.
@@ -84,17 +84,17 @@ class _UnboundedConicObject(_StrokeObject, Generic[ConicT]):
         ----------
         item
             The represented conic, when it is already bound.
-        start_parameter
+        startparameter
             The finite native parameter at the start of the display span.
-        end_parameter
+        endparameter
             The finite native parameter at the end of the display span.
-        stroke_width
-            The positive stroke width in logical pixels.
+        linewidth
+            The positive line width in logical pixels.
         show_endpoints
             Whether to display markers at the ends of the span.
-        endpoint_color
+        endpointcolor
             Color of the endpoint markers. Defaults to the base color.
-        endpoint_size
+        endpointsize
             The positive endpoint marker size in logical pixels.
         kwargs
             Shared scene-object settings, including color and visibility.
@@ -102,7 +102,7 @@ class _UnboundedConicObject(_StrokeObject, Generic[ConicT]):
         Examples
         --------
         >>> from compas.scene import HyperbolaObject
-        >>> HyperbolaObject(Hyperbola(2, 1), start_parameter=2, end_parameter=-2).display_domain
+        >>> HyperbolaObject(Hyperbola(2, 1), startparameter=2, endparameter=-2).display_domain
         (2.0, -2.0)
 
         """
@@ -111,11 +111,11 @@ class _UnboundedConicObject(_StrokeObject, Generic[ConicT]):
         if not isinstance(show_endpoints, bool):
             raise TypeError("Endpoint visibility requires a boolean.")
         super().__init__(item=item, **kwargs)
-        self._set_display_domain(start_parameter, end_parameter)
-        self.stroke_width = stroke_width
+        self._set_display_domain(startparameter, endparameter)
+        self.linewidth = linewidth
         self.show_endpoints = show_endpoints
-        self.endpoint_color = endpoint_color
-        self.endpoint_size = endpoint_size
+        self.endpointcolor = endpointcolor
+        self.endpointsize = endpointsize
 
     @property
     def display_domain(self) -> tuple[float, float]:
@@ -129,7 +129,7 @@ class _UnboundedConicObject(_StrokeObject, Generic[ConicT]):
         Examples
         --------
         >>> from compas.scene import ParabolaObject
-        >>> occurrence = ParabolaObject(Parabola(1), start_parameter=-2, end_parameter=3)
+        >>> occurrence = ParabolaObject(Parabola(1), startparameter=-2, endparameter=3)
         >>> occurrence.display_domain
         (-2.0, 3.0)
 
@@ -137,7 +137,7 @@ class _UnboundedConicObject(_StrokeObject, Generic[ConicT]):
         return self._display_domain
 
     @property
-    def start_parameter(self) -> float:
+    def startparameter(self) -> float:
         """Return the native parameter where the displayed span starts.
 
         Returns
@@ -148,14 +148,14 @@ class _UnboundedConicObject(_StrokeObject, Generic[ConicT]):
         Examples
         --------
         >>> from compas.scene import ParabolaObject
-        >>> ParabolaObject().start_parameter
+        >>> ParabolaObject().startparameter
         -1.0
 
         """
         return self._display_domain[0]
 
-    @start_parameter.setter
-    def start_parameter(self, value: float) -> None:
+    @startparameter.setter
+    def startparameter(self, value: float) -> None:
         """Set the start of the displayed span.
 
         Parameters
@@ -167,15 +167,15 @@ class _UnboundedConicObject(_StrokeObject, Generic[ConicT]):
         --------
         >>> from compas.scene import ParabolaObject
         >>> occurrence = ParabolaObject()
-        >>> occurrence.start_parameter = -3
+        >>> occurrence.startparameter = -3
         >>> occurrence.display_domain
         (-3.0, 1.0)
 
         """
-        self._set_display_domain(value, self.end_parameter)
+        self._set_display_domain(value, self.endparameter)
 
     @property
-    def end_parameter(self) -> float:
+    def endparameter(self) -> float:
         """Return the native parameter where the displayed span ends.
 
         Returns
@@ -186,14 +186,14 @@ class _UnboundedConicObject(_StrokeObject, Generic[ConicT]):
         Examples
         --------
         >>> from compas.scene import HyperbolaObject
-        >>> HyperbolaObject().end_parameter
+        >>> HyperbolaObject().endparameter
         1.0
 
         """
         return self._display_domain[1]
 
-    @end_parameter.setter
-    def end_parameter(self, value: float) -> None:
+    @endparameter.setter
+    def endparameter(self, value: float) -> None:
         """Set the end of the displayed span.
 
         Parameters
@@ -205,53 +205,53 @@ class _UnboundedConicObject(_StrokeObject, Generic[ConicT]):
         --------
         >>> from compas.scene import HyperbolaObject
         >>> occurrence = HyperbolaObject()
-        >>> occurrence.end_parameter = 2
+        >>> occurrence.endparameter = 2
         >>> occurrence.display_domain
         (-1.0, 2.0)
 
         """
-        self._set_display_domain(self.start_parameter, value)
+        self._set_display_domain(self.startparameter, value)
 
     @property
-    def stroke_width(self) -> float:
-        """Return the stroke width in logical pixels.
+    def linewidth(self) -> float:
+        """Return the line width in logical pixels.
 
         Returns
         -------
         float
-            The positive stroke width.
+            The positive line width.
 
         Examples
         --------
         >>> from compas.scene import HyperbolaObject
-        >>> HyperbolaObject(stroke_width=3).stroke_width
+        >>> HyperbolaObject(linewidth=3).linewidth
         3.0
 
         """
-        return self._stroke_width
+        return self._linewidth
 
-    @stroke_width.setter
-    def stroke_width(self, value: float) -> None:
-        """Set the stroke width in logical pixels.
+    @linewidth.setter
+    def linewidth(self, value: float) -> None:
+        """Set the line width in logical pixels.
 
         Parameters
         ----------
         value
-            The positive, finite stroke width.
+            The positive, finite line width.
 
         Examples
         --------
         >>> from compas.scene import ParabolaObject
         >>> occurrence = ParabolaObject()
-        >>> occurrence.stroke_width = 4
-        >>> occurrence.stroke_width
+        >>> occurrence.linewidth = 4
+        >>> occurrence.linewidth
         4.0
 
         """
-        self._stroke_width = _positive_display_size(value, "Stroke width")
+        self._linewidth = _positive_display_size(value, "Line width")
 
     @property
-    def endpoint_size(self) -> float:
+    def endpointsize(self) -> float:
         """Return the endpoint marker size in logical pixels.
 
         Returns
@@ -262,14 +262,14 @@ class _UnboundedConicObject(_StrokeObject, Generic[ConicT]):
         Examples
         --------
         >>> from compas.scene import HyperbolaObject
-        >>> HyperbolaObject(endpoint_size=8).endpoint_size
+        >>> HyperbolaObject(endpointsize=8).endpointsize
         8.0
 
         """
-        return self._endpoint_size
+        return self._endpointsize
 
-    @endpoint_size.setter
-    def endpoint_size(self, value: float) -> None:
+    @endpointsize.setter
+    def endpointsize(self, value: float) -> None:
         """Set the endpoint marker size in logical pixels.
 
         Parameters
@@ -281,12 +281,12 @@ class _UnboundedConicObject(_StrokeObject, Generic[ConicT]):
         --------
         >>> from compas.scene import HyperbolaObject
         >>> occurrence = HyperbolaObject(show_endpoints=True)
-        >>> occurrence.endpoint_size = 10
-        >>> occurrence.endpoint_size
+        >>> occurrence.endpointsize = 10
+        >>> occurrence.endpointsize
         10.0
 
         """
-        self._endpoint_size = _positive_display_size(value, "Endpoint size")
+        self._endpointsize = _positive_display_size(value, "Endpoint size")
 
     def _set_display_domain(self, start: float, end: float) -> None:
         """Validate and assign both parameters of the displayed span.

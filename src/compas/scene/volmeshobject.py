@@ -28,19 +28,19 @@ class VolMeshObject(_IndexedSurfaceObject):
     ----------
     show_cells
         Whether to draw the configured cells.
-    cell_color
+    cellcolor
         Default cell color or per-cell overrides.
-    cell_keys
+    cellkeys
         Selected cell keys. An empty sequence selects all cells.
-    use_vertex_colors
+    use_vertexcolors
         Whether to use vertex colors in the fill.
     kwargs
         Shared scene-object settings and indexed vertex, edge, and face settings.
 
     Examples
     --------
-    >>> target = VolMeshObject(show_cells=False, cell_keys=[0])
-    >>> target.show_cells, target.cell_keys
+    >>> target = VolMeshObject(show_cells=False, cellkeys=[0])
+    >>> target.show_cells, target.cellkeys
     (False, [0])
 
     See Also
@@ -50,13 +50,13 @@ class VolMeshObject(_IndexedSurfaceObject):
 
     """
 
-    cell_color = ColorDictAttribute(inherit="color")
+    cellcolor = ColorDictAttribute(inherit="color")
     __scene_state_namespace__ = "compas.scene.VolMeshObject"
     __scene_state_fields__ = (
         *_INDEXED_SURFACE_STATE_FIELDS,
         SceneStateField("show_cells", bool, default=True, required=False, editable=True, update=lambda obj, value: setattr(obj, "show_cells", _visibility(value))),
-        SceneStateField("cell_keys", list, required=False, editable=True, update=lambda obj, value: setattr(obj, "cell_keys", _index_keys(value))),
-        SceneStateField("cell_color", ColorDict, required=False, editable=True),
+        SceneStateField("cellkeys", list, required=False, editable=True, update=lambda obj, value: setattr(obj, "cellkeys", _index_keys(value))),
+        SceneStateField("cellcolor", ColorDict, required=False, editable=True),
     )
 
     def __init__(
@@ -65,15 +65,15 @@ class VolMeshObject(_IndexedSurfaceObject):
         show_edges: bool = True,
         show_faces: bool = False,
         show_cells: bool = True,
-        vertex_color: Union[Mapping[Any, ColorInput], Color, None] = None,
-        edge_color: Union[Mapping[Any, ColorInput], Color, None] = None,
-        face_color: Union[Mapping[Any, ColorInput], Color, None] = None,
-        cell_color: Union[Mapping[Any, ColorInput], Color, None] = None,
-        vertex_size: float = 1.0,
-        edge_width: float = 1.0,
+        vertexcolor: Union[Mapping[Any, ColorInput], Color, None] = None,
+        edgecolor: Union[Mapping[Any, ColorInput], Color, None] = None,
+        facecolor: Union[Mapping[Any, ColorInput], Color, None] = None,
+        cellcolor: Union[Mapping[Any, ColorInput], Color, None] = None,
+        vertexsize: float = 1.0,
+        edgewidth: float = 1.0,
         *,
-        cell_keys: Sequence[int] = (),
-        use_vertex_colors: bool = False,
+        cellkeys: Sequence[int] = (),
+        use_vertexcolors: bool = False,
         **kwargs: Any,
     ) -> None:
         """Configure the vertex, edge, face, and cell channels.
@@ -82,21 +82,21 @@ class VolMeshObject(_IndexedSurfaceObject):
         ----------
         show_vertices, show_edges, show_faces, show_cells
             Whether to draw each configured component set.
-        vertex_color, edge_color, face_color, cell_color
+        vertexcolor, edgecolor, facecolor, cellcolor
             Default colors or per-component overrides.
-        vertex_size, edge_width
+        vertexsize, edgewidth
             Vertex marker size and edge width in logical pixels.
-        cell_keys
+        cellkeys
             Selected cell keys. An empty sequence selects all cells.
-        use_vertex_colors
+        use_vertexcolors
             Whether to use vertex colors in the fill.
         kwargs
             Vertex, edge, and face keys and other scene-object settings.
 
         Examples
         --------
-        >>> occurrence = VolMeshObject(show_edges=False, edge_keys=[(0, 1)], cell_keys=[2])
-        >>> occurrence.edge_keys, occurrence.cell_keys
+        >>> occurrence = VolMeshObject(show_edges=False, edgekeys=[(0, 1)], cellkeys=[2])
+        >>> occurrence.edgekeys, occurrence.cellkeys
         ([(0, 1)], [2])
 
         """
@@ -104,19 +104,19 @@ class VolMeshObject(_IndexedSurfaceObject):
             show_vertices=show_vertices,
             show_edges=show_edges,
             show_faces=show_faces,
-            vertex_color=vertex_color,
-            edge_color=edge_color,
-            face_color=face_color,
-            vertex_size=vertex_size,
-            edge_width=edge_width,
-            use_vertex_colors=use_vertex_colors,
+            vertexcolor=vertexcolor,
+            edgecolor=edgecolor,
+            facecolor=facecolor,
+            vertexsize=vertexsize,
+            edgewidth=edgewidth,
+            use_vertexcolors=use_vertexcolors,
             **kwargs,
         )
         self._vertex_xyz: Union[dict[int, list[RealNumber]], None] = None
         self._vertex_xyz_revision: Union[tuple[int, ...], None] = None
         self.show_cells = _visibility(show_cells)
-        self.cell_keys = _index_keys(cell_keys)
-        self.cell_color = cell_color
+        self.cellkeys = _index_keys(cellkeys)
+        self.cellcolor = cellcolor
 
     # ==========================================================================
     # Properties

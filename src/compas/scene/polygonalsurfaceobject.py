@@ -47,12 +47,12 @@ class _PolygonalBoundaryObject(_IndexedSurfaceObject):
         Examples
         --------
         >>> surface = PolygonalSurface([[0, 0, 0], [1, 0, 0], [0, 1, 0]], [[0, 1, 2]])
-        >>> PolygonalSurfaceObject(item=surface, vertex_keys=[2, -1]).selected_vertices()
+        >>> PolygonalSurfaceObject(item=surface, vertexkeys=[2, -1]).selected_vertices()
         [2]
 
         """
         indices = range(len(self.surface.vertices))
-        return [key for key in self.vertex_keys if key in indices] if self.vertex_keys else list(indices)
+        return [key for key in self.vertexkeys if key in indices] if self.vertexkeys else list(indices)
 
     def selected_edges(self) -> list[tuple[int, int]]:
         """Return the valid selected edges in drawing order.
@@ -65,15 +65,15 @@ class _PolygonalBoundaryObject(_IndexedSurfaceObject):
         Examples
         --------
         >>> surface = PolygonalSurface([[0, 0, 0], [1, 0, 0], [0, 1, 0]], [[0, 1, 2]])
-        >>> PolygonalSurfaceObject(item=surface, edge_keys=[(1, 0), (2, 3)]).selected_edges()
+        >>> PolygonalSurfaceObject(item=surface, edgekeys=[(1, 0), (2, 3)]).selected_edges()
         [(1, 0)]
 
         """
         edges = self.surface.edges
-        if not self.edge_keys:
+        if not self.edgekeys:
             return edges
         valid = {(min(u, v), max(u, v)) for u, v in edges}
-        return [(u, v) for u, v in self.edge_keys if (min(u, v), max(u, v)) in valid]
+        return [(u, v) for u, v in self.edgekeys if (min(u, v), max(u, v)) in valid]
 
     def selected_faces(self) -> list[int]:
         """Return the valid selected face indices in drawing order.
@@ -91,7 +91,7 @@ class _PolygonalBoundaryObject(_IndexedSurfaceObject):
 
         """
         indices = range(len(self.surface.faces))
-        return [key for key in self.face_keys if key in indices] if self.face_keys else list(indices)
+        return [key for key in self.facekeys if key in indices] if self.facekeys else list(indices)
 
 
 class PolygonalSurfaceObject(_PolygonalBoundaryObject):
@@ -101,13 +101,13 @@ class PolygonalSurfaceObject(_PolygonalBoundaryObject):
     ----------
     show_vertices, show_edges, show_faces
         Whether to draw each configured component set.
-    vertex_color, edge_color, face_color
+    vertexcolor, edgecolor, facecolor
         The default colors or per-component overrides for the three channels.
-    vertex_size, edge_width
+    vertexsize, edgewidth
         Vertex marker size and edge width in logical pixels.
-    use_vertex_colors
+    use_vertexcolors
         Whether to use vertex colors in the fill.
-    vertex_keys, edge_keys, face_keys
+    vertexkeys, edgekeys, facekeys
         The selected component indices. An empty sequence selects all components of that kind.
     kwargs
         Shared scene-object settings, including color and visibility.
@@ -117,7 +117,7 @@ class PolygonalSurfaceObject(_PolygonalBoundaryObject):
     >>> from compas.geometry import Box
     >>> from compas.scene import Scene
     >>> surface = Box(1).to_polygonal_surface()
-    >>> occurrence = Scene().add(surface, show_edges=True, edge_keys=[(0, 1)])
+    >>> occurrence = Scene().add(surface, show_edges=True, edgekeys=[(0, 1)])
     >>> occurrence.surface is surface
     True
     >>> occurrence.selected_edges()

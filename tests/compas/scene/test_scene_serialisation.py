@@ -9,6 +9,7 @@ from compas.datastructures import Graph
 from compas.datastructures import Mesh
 from compas.datastructures import VolMesh
 from compas.geometry import Box
+from compas.geometry import Circle
 from compas.geometry import Line
 from compas.geometry import Translation
 from compas.scene import DimensionStyle
@@ -71,7 +72,7 @@ def test_scene_serialization_separates_objects_from_hierarchy():
     box = scene.add(Box(), name="Box")
     data = scene.__data__
 
-    assert data["version"] == Scene.SCHEMA_VERSION == 9
+    assert data["version"] == Scene.SCHEMA_VERSION == 11
     assert [obj.guid for obj in data["objects"]] == [scene.root.guid, box.guid]
     assert data["annotations"] == []
     assert data["hierarchy"] == {
@@ -298,12 +299,12 @@ def test_type_specific_sceneobject_state_roundtrips():
     meshobject = scene.add(
         mesh,
         show_vertices=True,
-        vertex_size=3.0,
-        hide_coplanar_edges=True,
-        use_vertex_colors=True,
+        vertexsize=3.0,
+        hide_coplanaredges=True,
+        use_vertexcolors=True,
     )
-    graphobject = scene.add(graph, show_nodes=False, node_keys=[("layer", 1)], edge_keys=[(("layer", 1), 0)], edge_width=2.0)
-    volmeshobject = scene.add(volmesh, show_cells=False, cell_keys=[0], vertex_keys=[0], vertex_size=4.0)
+    graphobject = scene.add(graph, show_nodes=False, nodekeys=[("layer", 1)], edgekeys=[(("layer", 1), 0)], edgewidth=2.0)
+    volmeshobject = scene.add(volmesh, show_cells=False, cellkeys=[0], vertexkeys=[0], vertexsize=4.0)
 
     restored = Scene.from_jsonstring(scene.to_jsonstring())
 
@@ -312,25 +313,25 @@ def test_type_specific_sceneobject_state_roundtrips():
     restored_volmesh = restored.object(volmeshobject.guid)
     assert isinstance(restored_mesh, MeshObject)
     assert restored_mesh.show_vertices is True
-    assert restored_mesh.vertex_size == 3.0
-    assert restored_mesh.hide_coplanar_edges is True
-    assert restored_mesh.use_vertex_colors is True
+    assert restored_mesh.vertexsize == 3.0
+    assert restored_mesh.hide_coplanaredges is True
+    assert restored_mesh.use_vertexcolors is True
     assert isinstance(restored_graph, GraphObject)
     assert restored_graph.show_nodes is False
-    assert restored_graph.node_keys == [("layer", 1)]
-    assert restored_graph.edge_keys == [(("layer", 1), 0)]
+    assert restored_graph.nodekeys == [("layer", 1)]
+    assert restored_graph.edgekeys == [(("layer", 1), 0)]
     restored_graph.update_editable_attribute("show_nodes", True)
-    assert restored_graph.node_keys == [("layer", 1)]
+    assert restored_graph.nodekeys == [("layer", 1)]
     with pytest.raises(TypeError, match="requires a boolean"):
         restored_graph.update_editable_attribute("show_nodes", [0])
-    assert restored_graph.edge_width == 2.0
+    assert restored_graph.edgewidth == 2.0
     assert isinstance(restored_volmesh, VolMeshObject)
     assert restored_volmesh.show_cells is False
-    assert restored_volmesh.cell_keys == [0] and restored_volmesh.vertex_keys == [0]
-    assert restored_volmesh.vertex_size == 4.0
+    assert restored_volmesh.cellkeys == [0] and restored_volmesh.vertexkeys == [0]
+    assert restored_volmesh.vertexsize == 4.0
 
 
-@pytest.mark.parametrize(("attribute", "key"), [("face_color", 0), ("edge_color", (0, 1)), ("vertex_color", 0)])
+@pytest.mark.parametrize(("attribute", "key"), [("facecolor", 0), ("edgecolor", (0, 1)), ("vertexcolor", 0)])
 def test_mesh_color_overrides_roundtrip_without_explicit_color_keys(attribute, key):
     mesh = Mesh.from_vertices_and_faces([[0, 0, 0], [1, 0, 0], [0, 1, 0]], [[0, 1, 2]])
     scene = Scene()
@@ -352,7 +353,7 @@ def test_legacy_box_migration_preserves_occurrences_and_vertex_settings():
     box = Box(1, 2, 3)
     group = scene.add_group("Assembly")
     placement = Translation.from_vector([4, 5, 6])
-    first = scene.add_object(ShapeObject(item=box, name="Left", show_fill=False, edge_color=Color.green(), edge_width=3, transformation=placement), parent=group)
+    first = scene.add_object(ShapeObject(item=box, name="Left", show_fill=False, edgecolor=Color.green(), edgewidth=3, transformation=placement), parent=group)
     second = scene.add_object(ShapeObject(item=box, name="Right", show_edges=False))
     payload = json.loads(scene.to_jsonstring())
     payload["data"]["version"] = 8
@@ -363,10 +364,10 @@ def test_legacy_box_migration_preserves_occurrences_and_vertex_settings():
     assert isinstance(left, BoxObject) and isinstance(right, BoxObject)
     assert left.box is right.box is box
     assert left.name == "Left" and left.parent.guid == group.guid and left.transformation == placement
-    assert not left.show_fill and left.edge_color == Color.green() and left.edge_width == 3
+    assert not left.show_fill and left.edgecolor == Color.green() and left.edgewidth == 3
     assert not right.show_edges and not left.show_vertices and not right.show_vertices
     assert "show_vertices" in left.editable_attributes()
-    assert "u_resolution" not in left.editable_attributes() and "v_resolution" not in left.editable_attributes()
+    assert "uresolution" not in left.editable_attributes() and "vresolution" not in left.editable_attributes()
 
 
 @pytest.mark.parametrize("bind", [Scene.bind, lambda scene, item: scene.bind_many([item]), lambda scene, item: scene.attach_item_store({item.guid: item})])
@@ -393,10 +394,10 @@ def test_geometry_specific_sceneobject_state_roundtrips():
     from compas.geometry import Vector
 
     scene = Scene()
-    shapeobject = scene.add(Box(), show_edges=False, show_vertices=True, vertex_size=9, vertex_color=Color.red())
-    surfaceobject = scene.add(PlanarSurface(), u_resolution=5, v_resolution=7, show_boundary=False, show_isocurves=True, isocurve_color=Color.green())
-    frameobject = scene.add(Frame.worldXY(), axis_length=2.0, axis_width=3, show_origin=True)
-    planeobject = scene.add(Plane.worldXY(), base_size=3.0, boundary_width=2, normal_width=4)
+    shapeobject = scene.add(Box(), show_edges=False, show_vertices=True, vertexsize=9, vertexcolor=Color.red())
+    surfaceobject = scene.add(PlanarSurface(), uresolution=5, vresolution=7, show_boundary=False, show_isocurves=True, isocurvecolor=Color.green())
+    frameobject = scene.add(Frame.worldXY(), axislength=2.0, axiswidth=3, show_origin=True)
+    planeobject = scene.add(Plane.worldXY(), basesize=3.0, boundarywidth=2, normalwidth=4)
     vectorobject = scene.add(Vector(1, 2, 3), anchor=Point(4, 5, 6))
 
     restored = Scene.from_jsonstring(scene.to_jsonstring())
@@ -408,15 +409,15 @@ def test_geometry_specific_sceneobject_state_roundtrips():
     restored_vector = restored.object(vectorobject.guid)
     assert isinstance(restored_shape, BoxObject)
     assert restored_shape.show_fill and not restored_shape.show_edges
-    assert restored_shape.show_vertices and restored_shape.vertex_size == 9 and restored_shape.vertex_color == Color.red()
+    assert restored_shape.show_vertices and restored_shape.vertexsize == 9 and restored_shape.vertexcolor == Color.red()
     assert isinstance(restored_surface, SurfaceObject)
-    assert (restored_surface.u_resolution, restored_surface.v_resolution) == (5, 7)
+    assert (restored_surface.uresolution, restored_surface.vresolution) == (5, 7)
     assert not restored_surface.show_boundary and restored_surface.show_isocurves
-    assert restored_surface.isocurve_color == Color.green()
+    assert restored_surface.isocurvecolor == Color.green()
     assert isinstance(restored_frame, FrameObject)
-    assert restored_frame.axis_length == 2.0 and restored_frame.axis_width == 3 and restored_frame.show_origin
+    assert restored_frame.axislength == 2.0 and restored_frame.axiswidth == 3 and restored_frame.show_origin
     assert isinstance(restored_plane, PlaneObject)
-    assert restored_plane.base_size == 3.0 and restored_plane.boundary_width == 2 and restored_plane.normal_width == 4
+    assert restored_plane.basesize == 3.0 and restored_plane.boundarywidth == 2 and restored_plane.normalwidth == 4
     assert isinstance(restored_vector, VectorObject)
     assert restored_vector.anchor == Point(4, 5, 6)
 
@@ -471,7 +472,7 @@ def test_mesh_migrates_saved_component_lists_and_round_trips_hidden_subsets():
     target = scene.add(mesh)
     legacy = json.loads(scene.to_jsonstring())
     state = legacy["data"]["objects"][1]["data"]["extensions"]["compas.scene.MeshObject"]
-    for key in ("vertex_keys", "edge_keys", "face_keys"):
+    for key in ("vertexkeys", "edgekeys", "facekeys"):
         state.pop(key)
     state.update(show_vertices=[0], show_edges=[[0, 1]], show_faces=[])
 
@@ -480,19 +481,19 @@ def test_mesh_migrates_saved_component_lists_and_round_trips_hidden_subsets():
     legacy["data"]["version"] = 6
     del legacy["data"]["annotation_groups"]
     restored = Scene.from_legacy_data(legacy).object(target.guid)
-    assert restored.show_vertices is True and restored.vertex_keys == [0]
-    assert restored.show_edges is True and restored.edge_keys == [(0, 1)]
-    assert restored.show_faces is False and restored.face_keys == []
+    assert restored.show_vertices is True and restored.vertexkeys == [0]
+    assert restored.show_edges is True and restored.edgekeys == [(0, 1)]
+    assert restored.show_faces is False and restored.facekeys == []
     restored.show_edges = False
     current = MeshObject.from_jsonstring(restored.to_jsonstring())
-    assert current.show_edges is False and current.edge_keys == [(0, 1)]
+    assert current.show_edges is False and current.edgekeys == [(0, 1)]
     with pytest.raises(TypeError, match="requires a boolean"):
         current.update_editable_attribute("show_edges", [(0, 1)])
     assert current.show_edges is False
 
     with pytest.raises(TypeError):
-        current.update_editable_attribute("edge_keys", [0, 1])
-    assert current.edge_keys == [(0, 1)]
+        current.update_editable_attribute("edgekeys", [0, 1])
+    assert current.edgekeys == [(0, 1)]
 
 
 @pytest.mark.parametrize("version", [None, 6])
@@ -536,14 +537,14 @@ def test_migrate_scene_preserves_geometry_settings_and_ids(version):
     new_frame, new_plane, new_vector = (restored.object(obj.guid) for obj in (frame, plane, vector))
     assert new_frame.parent is new_plane.parent is new_vector.parent is restored.object(group.guid)
     assert new_frame.worldtransformation == frame.worldtransformation
-    assert new_frame.axis_length == 4 and new_frame.axis_width == 3 and new_frame.show_origin
-    assert new_frame.origin_size == 9 and new_frame.origin_color == Color.red()
-    assert new_plane.base_size == 5 and not new_plane.show_base and new_plane.show_normal
-    assert new_plane.color == Color.blue() and new_plane.base_point_color == Color.red()
-    assert new_plane.boundary_color == new_plane.normal_color == Color.green()
-    assert new_plane.boundary_width == new_plane.normal_width == 3
-    assert new_vector.show_anchor and new_vector.anchor_size == 9
-    assert new_vector.color == Color.green() and new_vector.stroke_width == 3
+    assert new_frame.axislength == 4 and new_frame.axiswidth == 3 and new_frame.show_origin
+    assert new_frame.originsize == 9 and new_frame.origincolor == Color.red()
+    assert new_plane.basesize == 5 and not new_plane.show_base and new_plane.show_normal
+    assert new_plane.color == Color.blue() and new_plane.basepointcolor == Color.red()
+    assert new_plane.boundarycolor == new_plane.normalcolor == Color.green()
+    assert new_plane.boundarywidth == new_plane.normalwidth == 3
+    assert new_vector.show_anchor and new_vector.anchorsize == 9
+    assert new_vector.color == Color.green() and new_vector.linewidth == 3
     assert new_vector.item is vector.item
     state = new_vector.__data__["extensions"]
     assert state["compas.scene.GeometryObject"] == {"custom": 42}
@@ -582,8 +583,8 @@ def test_migrate_unversioned_tree_with_embedded_graph_and_shared_items(with_enve
     group, first, second = migrated.objects
     assert first.parent is second.parent is group
     assert first.item is second.item and first.item.guid == graph.guid
-    assert first.show_nodes and first.node_keys == ["a"] and first.node_size == 7
-    assert not first.show_edges and first.edge_keys == []
+    assert first.show_nodes and first.nodekeys == ["a"] and first.nodesize == 7
+    assert not first.show_edges and first.edgekeys == []
     assert migrated.__data__["version"] == Scene.SCHEMA_VERSION
 
 
@@ -660,38 +661,43 @@ def test_automatic_mesh_channel_colors_and_overrides_round_trip():
     mesh = Box(1).to_polygonal_surface().to_mesh()
     occurrence = MeshObject(item=mesh, color=Color(0, 0, 0, 0.7))
     edge = next(mesh.edges())
-    occurrence.edge_color[edge] = Color.green()
+    occurrence.edgecolor[edge] = Color.green()
     assert occurrence.show_faces and occurrence.show_edges and occurrence.show_vertices
-    assert occurrence.vertex_size == 5.0 and occurrence.edge_width == 2.0
-    assert occurrence.face_color.default == Color(0, 0, 0, 0.7)
-    assert occurrence.edge_color.default == Color(0.25, 0.25, 0.25, 0.7)
-    assert occurrence.vertex_color.default == Color(0.5, 0.5, 0.5, 0.7)
-    occurrence.vertex_color.default = Color.yellow()
+    assert occurrence.vertexsize == 5.0 and occurrence.edgewidth == 2.0
+    assert occurrence.facecolor.default == Color(0, 0, 0, 0.7)
+    assert occurrence.edgecolor.default == Color(0.25, 0.25, 0.25, 0.7)
+    assert occurrence.vertexcolor.default == Color(0.5, 0.5, 0.5, 0.7)
+    occurrence.vertexcolor.default = Color.yellow()
     occurrence.show_edges = False
 
     restored = MeshObject.from_jsonstring(occurrence.to_jsonstring())
     restored.color = Color.white()
-    assert restored.edge_color.default == Color(0.6, 0.6, 0.6)
-    assert restored.vertex_size == 5.0 and restored.edge_width == 2.0
+    assert restored.edgecolor.default == Color(0.6, 0.6, 0.6)
+    assert restored.vertexsize == 5.0 and restored.edgewidth == 2.0
     restored.color = Color.blue()
     assert not restored.show_edges and restored.show_vertices
-    assert restored.face_color.default == Color.blue()
-    assert restored.edge_color.default == Color(0.25, 0.25, 1)
-    assert restored.edge_color[edge] == Color.green()
-    assert restored.vertex_color.default == Color.yellow()
-    restored.vertex_color.default = None
-    assert restored.vertex_color.default == Color(0.5, 0.5, 1)
+    assert restored.facecolor.default == Color.blue()
+    assert restored.edgecolor.default == Color(0.25, 0.25, 1)
+    assert restored.edgecolor[edge] == Color.green()
+    assert restored.vertexcolor.default == Color.yellow()
+    restored.vertexcolor.default = None
+    assert restored.vertexcolor.default == Color(0.5, 0.5, 1)
 
 
 def test_legacy_scene_preserves_saved_colors_and_visibility():
     scene = Scene()
-    mesh = scene.add(Box(1).to_polygonal_surface().to_mesh(), face_color=Color.cyan(), show_vertices=False, show_edges=False, vertex_size=1, edge_width=1)
+    mesh = scene.add(Box(1).to_polygonal_surface().to_mesh(), facecolor=Color.cyan(), show_vertices=False, show_edges=False, vertexsize=1, edgewidth=1)
     box = scene.add(Box(1), color=Color.blue(), show_vertices=True)
     line = scene.add(Line([0, 0, 0], [1, 0, 0]), color=Color.red())
     note = scene.add_annotation(TextAnnotation("Survey", [0, 0, 0]))
     data = json.loads(scene.to_jsonstring())
     data["data"]["version"] = 8
     objects = {record["guid"]: record["data"]["extensions"] for record in data["data"]["objects"]}
+    mesh_state = objects[str(mesh.guid)]["compas.scene.MeshObject"]
+    for current, legacy in (("facecolor", "face_color"), ("vertexsize", "vertex_size"), ("edgewidth", "edge_width")):
+        mesh_state[legacy] = mesh_state.pop(current)
+    box_state = objects[str(box.guid)]["compas.scene.BoxObject"]
+    box_state["vertex_color"] = box_state.pop("vertexcolor")
     del objects[str(line.guid)]["compas.scene.StrokeObject"]
     note_data = data["data"]["annotations"][0]["data"]
     note_data["version"] = 3
@@ -699,9 +705,52 @@ def test_legacy_scene_preserves_saved_colors_and_visibility():
 
     restored = Scene.from_legacy_data(data)
     restored_mesh = restored.object(mesh.guid)
-    assert restored_mesh.face_color.default == Color.cyan()
-    assert restored_mesh.vertex_size == 1 and restored_mesh.edge_width == 1
+    assert restored_mesh.facecolor.default == Color.cyan()
+    assert restored_mesh.vertexsize == 1 and restored_mesh.edgewidth == 1
     assert restored_mesh.show_faces and not restored_mesh.show_vertices and not restored_mesh.show_edges
-    assert restored.object(box.guid).vertex_color == Color.blue()
-    assert restored.object(line.guid).stroke_color == Color.red()
+    assert restored.object(box.guid).vertexcolor == Color.blue()
+    assert restored.object(line.guid).linecolor == Color.red()
     assert restored.annotation(note.guid).color is None
+
+
+def test_v9_scene_migrates_display_fields_with_current_annotations_and_automatic_colors():
+    scene = Scene()
+    box = scene.add(Box(), color=Color.blue(), show_vertices=True, vertexsize=9)
+    note = scene.add_annotation(TextAnnotation("Survey", [0, 0, 0]))
+    data = json.loads(scene.to_jsonstring())
+    data["data"]["version"] = 9
+    state = data["data"]["objects"][1]["data"]["extensions"]
+    state["compas.scene.BoxObject"] = {"show_vertices": True, "vertex_size": 9, "vertex_color": None}
+    state["app.settings"] = {"point_size": 4}
+
+    snapshot = json.dumps(data)
+    restored = Scene.from_legacy_data(data, item_store=dict(scene.item_store))
+    target = restored.object(box.guid)
+    assert target.show_vertices and target.vertexsize == 9
+    assert target.vertexcolor is None and target.automatic_color("vertexcolor") == target.vertexcontrastcolor
+    assert target.__data__["extensions"]["app.settings"] == {"point_size": 4}
+    assert restored.annotation(note.guid).item_guid == note.item_guid
+    assert json.dumps(data) == snapshot
+    assert Scene.from_jsonstring(restored.to_jsonstring()).object(box.guid).vertexsize == 9
+
+
+@pytest.mark.parametrize(("version", "width", "color"), [(9, "stroke_width", "stroke_color"), (10, "strokewidth", "strokecolor")])
+def test_scene_migrates_previous_line_settings(version, width, color):
+    scene = Scene()
+    circle = scene.add(Circle(2), linewidth=7, linecolor=Color.red(), show_lines=False, show_center=True)
+    data = json.loads(scene.to_jsonstring())
+    data["data"]["version"] = version
+    state = data["data"]["objects"][1]["data"]["extensions"]
+    circle_state = state["compas.scene.CircleObject"]
+    circle_state[width] = circle_state.pop("linewidth")
+    circle_state["show_stroke"] = circle_state.pop("show_lines")
+    line_state = state["compas.scene.StrokeObject"]
+    line_state[color] = line_state.pop("linecolor")
+
+    restored = Scene.from_legacy_data(data, item_store=dict(scene.item_store))
+    occurrence = restored.object(circle.guid)
+    assert occurrence.linewidth == 7 and occurrence.linecolor == Color.red()
+    assert occurrence.show_center and not occurrence.show_lines
+    saved = occurrence.__data__["extensions"]
+    assert saved["compas.scene.StrokeObject"] == {"linecolor": Color.red()}
+    assert {"linewidth", "show_lines"} <= saved["compas.scene.CircleObject"].keys()

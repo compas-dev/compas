@@ -17,9 +17,9 @@ class PlanarRegionObject(_PlanarBoundaryObject[PlanarRegion]):
         Whether to show the filled region.
     show_boundary
         Whether to show the exterior and hole loops.
-    boundary_color
+    boundarycolor
         The loop color, defaulting to the initial base color.
-    boundary_width
+    boundarywidth
         The positive loop stroke width in logical pixels.
     **kwargs
         Shared scene-object settings, including color and visibility.

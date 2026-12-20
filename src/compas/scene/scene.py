@@ -73,7 +73,7 @@ class Scene(Data):
 
     """
 
-    SCHEMA_VERSION = 9
+    SCHEMA_VERSION = 11
 
     @property
     def __data__(self) -> dict[str, Any]:
@@ -173,7 +173,7 @@ class Scene(Data):
         'Survey'
 
         """
-        from ._migration import _migrate_fields
+        from ._migration import _migrate_tree_settings
 
         if set(data) != {"name", "root", "items"}:
             raise ValueError("An unversioned scene tree requires name, root, and items.")
@@ -203,7 +203,7 @@ class Scene(Data):
                     raise ValueError(f"An unversioned scene references missing item {guid}.")
                 item = items[guid]
                 object_type = get_sceneobject_cls(item)
-                occurrence = result.add_object(object_type(item=item, **_migrate_fields(object_type.__name__, settings)), parent=parent)
+                occurrence = result.add_object(object_type(item=item, **_migrate_tree_settings(object_type.__name__, settings)), parent=parent)
             else:
                 occurrence = result.add_group(parent=parent, **settings)
             pending.append((occurrence, iter(child["children"])))
@@ -395,7 +395,7 @@ class Scene(Data):
         data
             A Scene payload or COMPAS JSON envelope read with `json.load` or
             `json.loads` from the standard library. Supported older formats
-            include schemas 4 through 8 and the unversioned embedded tree.
+            include schemas 4 through 10 and the unversioned embedded tree.
         item_store
             Optional external items keyed by GUID. Supply the store to upgrade
             generic shape occurrences that reference independently saved boxes.
@@ -411,7 +411,7 @@ class Scene(Data):
         --------
         >>> import json
         >>> saved = json.loads(Scene("Survey").to_jsonstring())
-        >>> saved["data"]["version"] = 8
+        >>> saved["data"]["version"] = 10
         >>> Scene.from_legacy_data(saved).name
         'Survey'
 
@@ -422,7 +422,6 @@ class Scene(Data):
         payload = envelope["data"]
         if not isinstance(payload, dict):
             raise TypeError("Scene data should be a dictionary.")
-        legacy = payload.get("version") != cls.SCHEMA_VERSION
         decoded = _decode_scene_migration(payload, cls.SCHEMA_VERSION)
         root = decoded.get("root")
         guid = envelope.get("guid")
@@ -436,7 +435,7 @@ class Scene(Data):
         else:
             scene = cls.__jsonload__(decoded, guid=guid, name=name)
         if item_store is not None:
-            if legacy:
+            if payload.get("version") in {None, 4, 5, 6, 7, 8}:
                 scene._restore_legacy_boxes(item_store)
             scene.attach_item_store(item_store)
         return scene

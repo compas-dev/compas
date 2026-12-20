@@ -13,15 +13,15 @@ class CircleObject(_ClosedConicObject[Circle]):
     ----------
     item
         The represented circle, when it is already bound.
-    show_stroke
+    show_lines
         Whether to display the stroke in the base color.
-    stroke_width
-        The positive stroke width in logical pixels.
+    linewidth
+        The positive line width in logical pixels.
     show_center
         Whether to display the center marker.
-    center_color
+    centercolor
         Color of the center marker. Defaults to the initial base color.
-    center_size
+    centersize
         The positive marker size in logical pixels.
     kwargs
         Shared scene-object settings, including color and visibility.
@@ -30,10 +30,10 @@ class CircleObject(_ClosedConicObject[Circle]):
     --------
     >>> from compas.scene import Scene
     >>> circle = Circle(2)
-    >>> occurrence = Scene().add(circle, stroke_width=3)
+    >>> occurrence = Scene().add(circle, linewidth=3)
     >>> occurrence.circle is circle
     True
-    >>> occurrence.stroke_width
+    >>> occurrence.linewidth
     3.0
 
     """

@@ -17,9 +17,9 @@ class PolygonObject(_PlanarBoundaryObject[Polygon]):
         Whether to display the fill in the shared base color.
     show_boundary
         Whether to display the polygon perimeter.
-    boundary_color
+    boundarycolor
         Perimeter color. Defaults to the initial base color.
-    boundary_width
+    boundarywidth
         Width of the perimeter stroke in logical pixels.
     kwargs
         Shared scene-object settings such as color and visibility.
@@ -29,7 +29,7 @@ class PolygonObject(_PlanarBoundaryObject[Polygon]):
     >>> from compas.colors import Color
     >>> from compas.scene import Scene
     >>> polygon = Polygon([[0, 0, 0], [1, 0, 0], [0, 1, 0]])
-    >>> occurrence = Scene().add(polygon, show_fill=False, boundary_color=Color.blue())
+    >>> occurrence = Scene().add(polygon, show_fill=False, boundarycolor=Color.blue())
     >>> occurrence.polygon is polygon
     True
     >>> occurrence.show_fill, occurrence.show_boundary

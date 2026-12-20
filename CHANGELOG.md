@@ -31,9 +31,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+* Restored COMPAS scene-object names such as `pointsize`, `vertexcolor`, `linewidth`, `linecolor`, and `show_lines`. Use `Scene.from_legacy_data` to migrate older files to schema 11.
+
 * Standardised scene-object settings by component, with matching names in Python and saved scene state. Graph and volumetric mesh component visibility and key selections are separate settings.
 
-- Mesh scene objects now store channel visibility separately from `vertex_keys`, `edge_keys`, and `face_keys`. Empty key lists select the whole channel. Use `Scene.from_legacy_data` to migrate saved visibility lists.
+- Mesh scene objects now store channel visibility separately from `vertexkeys`, `edgekeys`, and `facekeys`. Empty key lists select the whole channel. Use `Scene.from_legacy_data` to migrate saved visibility lists.
 
 - Derive scene channel colors from the current base color, show vertices and edges on new meshes, and default text and arrow annotations to magenta.
 
@@ -1287,7 +1289,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Changed plugin selection to fall back to a default implementation if possible.
 * Fixed `AttributeError` `_edges` in `compas_rhino.geometry.RhinoBrepLoop.edges`.
 * Fixed `compas_rhino.geometry.RhinoBrep` serialization.
-* Naming convention for `ColorDictAttributes` in `compas.scene.MeshObject`, `compas.scene.NetworkObject` and `compas.scene.VolmeshObject` is changed e.g. from `vertex_color` to `vertexcolor`.
+* Naming convention for `ColorDictAttributes` in `compas.scene.MeshObject`, `compas.scene.NetworkObject` and `compas.scene.VolmeshObject` is changed e.g. from `vertexcolor` to `vertexcolor`.
 * The building of correct type of `SceneObject` is moved backed to `__new__` of `SceneObject` itself.
 * Changed `compas_blender.install` to use symlinks.
 * Moved `URDF` parsing from `compas.files` to the `compas_robots` extension (`compas_robots.files.URDF`).

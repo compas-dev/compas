@@ -4,11 +4,13 @@ import json
 from typing import Any
 
 from compas.data import json_loads
+from compas.data.encoders import cls_from_dtype
 
 from .sceneannotation import DimensionStyle
 from .sceneannotation import SceneAnnotation
+from .sceneobject import SceneObject
 
-_LEGACY_VERSIONS = {4, 5, 6, 7, 8}
+_LEGACY_VERSIONS = {4, 5, 6, 7, 8, 9, 10}
 _GEOMETRY_NAMESPACE = "compas.scene.GeometryObject"
 _GEOMETRY_FIELDS = {"show_points", "show_lines", "show_surfaces", "pointcolor", "linecolor", "surfacecolor", "pointsize", "linewidth"}
 _INDEXED_FIELDS = {
@@ -65,9 +67,75 @@ _GEOMETRY_CHANNELS = {
     },
 }
 
+_DISPLAY_FIELD_NAMES = {
+    "anchor_color": "anchorcolor",
+    "anchor_size": "anchorsize",
+    "axis_length": "axislength",
+    "axis_width": "axiswidth",
+    "base_point_color": "basepointcolor",
+    "base_point_size": "basepointsize",
+    "base_size": "basesize",
+    "boundary_color": "boundarycolor",
+    "boundary_width": "boundarywidth",
+    "cell_color": "cellcolor",
+    "cell_keys": "cellkeys",
+    "center_color": "centercolor",
+    "center_size": "centersize",
+    "edge_color": "edgecolor",
+    "edge_keys": "edgekeys",
+    "edge_width": "edgewidth",
+    "end_parameter": "endparameter",
+    "endpoint_color": "endpointcolor",
+    "endpoint_size": "endpointsize",
+    "face_color": "facecolor",
+    "face_keys": "facekeys",
+    "hide_coplanar_edges": "hide_coplanaredges",
+    "isocurve_color": "isocurvecolor",
+    "isocurve_width": "isocurvewidth",
+    "node_color": "nodecolor",
+    "node_keys": "nodekeys",
+    "node_size": "nodesize",
+    "normal_color": "normalcolor",
+    "normal_width": "normalwidth",
+    "origin_color": "origincolor",
+    "origin_size": "originsize",
+    "point_size": "pointsize",
+    "show_stroke": "show_lines",
+    "start_parameter": "startparameter",
+    "stroke_color": "linecolor",
+    "stroke_width": "linewidth",
+    "strokecolor": "linecolor",
+    "strokewidth": "linewidth",
+    "u_resolution": "uresolution",
+    "use_vertex_colors": "use_vertexcolors",
+    "v_resolution": "vresolution",
+    "vertex_color": "vertexcolor",
+    "vertex_keys": "vertexkeys",
+    "vertex_size": "vertexsize",
+}
+
 
 def _decode_scene_migration(data: dict[str, Any], current_version: int) -> dict[str, Any]:
-    """Decode prepared object settings and validate the original annotation schema."""
+    """Decode prepared object settings and validate the original annotation schema.
+
+    Parameters
+    ----------
+    data
+        The scene payload with its typed values still encoded as JSON.
+    current_version
+        The schema version accepted by the scene constructor.
+
+    Returns
+    -------
+    dict[str, Any]
+        The scene payload with decoded entries and the current schema version.
+
+    Examples
+    --------
+    >>> _decode_scene_migration({"version": 10, "objects": []}, 11)
+    {'version': 11, 'objects': []}
+
+    """
     decoded = json_loads(json.dumps(_prepare_scene_data(data, current_version)))
     version = decoded.get("version")
     if version == current_version or version not in _LEGACY_VERSIONS:
@@ -79,7 +147,7 @@ def _decode_scene_migration(data: dict[str, Any], current_version: int) -> dict[
         decoded["annotation_groups"] = []
 
     entries = decoded.get("annotations")
-    if isinstance(entries, list) and all(isinstance(entry, SceneAnnotation) for entry in entries):
+    if version < 9 and isinstance(entries, list) and all(isinstance(entry, SceneAnnotation) for entry in entries):
         if version >= 6:
             if any(entry._source_entry_version != 3 for entry in entries):
                 raise ValueError(f"Scene schema version {version} requires current scene-annotation entries.")
@@ -120,7 +188,7 @@ def _prepare_scene_data(data: dict[str, Any], current_version: int) -> dict[str,
 
     Examples
     --------
-    >>> _prepare_scene_data({"version": 7, "objects": []}, 9)
+    >>> _prepare_scene_data({"version": 7, "objects": []}, 11)
     {'version': 7, 'objects': []}
 
     """
@@ -143,7 +211,51 @@ def _prepare_scene_data(data: dict[str, Any], current_version: int) -> dict[str,
         return data
     if version < 7:
         objects = [_migrate_object(obj) for obj in objects]
-    return {**data, "objects": [_preserve_nullable_colors(obj) for obj in objects]}
+    if version < 9:
+        objects = [_preserve_nullable_colors(obj) for obj in objects]
+    return {**data, "objects": [_rename_display_fields(obj) for obj in objects]}
+
+
+def _rename_display_fields(obj: Any) -> Any:
+    """Rename declared Core display settings in a serialized scene object.
+
+    Parameters
+    ----------
+    obj
+        The object envelope containing its type and namespaced scene state.
+
+    Returns
+    -------
+    Any
+        The envelope with current setting names and any unknown fields preserved.
+
+    Examples
+    --------
+    >>> record = {"dtype": "compas.scene/PointObject", "data": {"extensions": {"compas.scene.PointObject": {"point_size": 8}}}}
+    >>> _rename_display_fields(record)["data"]["extensions"]
+    {'compas.scene.PointObject': {'pointsize': 8}}
+
+    """
+    if not isinstance(obj, dict) or not isinstance(data := obj.get("data"), dict) or not isinstance(extensions := data.get("extensions"), dict):
+        return obj
+    if not isinstance(dtype := obj.get("dtype"), str):
+        return obj
+    cls = cls_from_dtype(dtype, obj.get("inheritance"))
+    if not issubclass(cls, SceneObject):
+        return obj
+    extensions = dict(extensions)
+    for namespace, declarations in cls.scene_state_fields().items():
+        fields = extensions.get(namespace)
+        if not namespace.startswith("compas.scene.") or not isinstance(fields, dict):
+            continue
+        fields = dict(fields)
+        declared_names = {field.name for field in declarations}
+        for old in tuple(fields):
+            new = _DISPLAY_FIELD_NAMES.get(old)
+            if new is not None and new in declared_names:
+                fields.setdefault(new, fields.pop(old))
+        extensions[namespace] = fields
+    return {**obj, "data": {**data, "extensions": extensions}}
 
 
 def _preserve_nullable_colors(obj: Any) -> Any:
@@ -270,3 +382,27 @@ def _migrate_fields(name: str, fields: dict[str, Any]) -> dict[str, Any]:
         elif show in fields and selection is None:
             fields[show] = False
     return fields
+
+
+def _migrate_tree_settings(name: str, fields: dict[str, Any]) -> dict[str, Any]:
+    """Translate settings from an unversioned scene tree for construction.
+
+    Parameters
+    ----------
+    name
+        The Core scene-object class name.
+    fields
+        The authored settings from the embedded tree.
+
+    Returns
+    -------
+    dict[str, Any]
+        The settings accepted by the current scene-object constructor.
+
+    Examples
+    --------
+    >>> _migrate_tree_settings("GraphObject", {"show_nodes": ["start"], "nodesize": 4})
+    {'show_nodes': True, 'nodesize': 4, 'nodekeys': ['start']}
+
+    """
+    return {_DISPLAY_FIELD_NAMES.get(key, key): value for key, value in _migrate_fields(name, fields).items()}

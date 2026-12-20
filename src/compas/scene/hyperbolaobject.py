@@ -13,17 +13,17 @@ class HyperbolaObject(_UnboundedConicObject[Hyperbola]):
     ----------
     item
         The represented hyperbola, when it is already bound.
-    start_parameter
+    startparameter
         The finite hyperbolic parameter of the first displayed point. Defaults to -1.
-    end_parameter
+    endparameter
         The finite hyperbolic parameter of the last displayed point. Defaults to 1.
-    stroke_width
-        The positive stroke width in logical pixels.
+    linewidth
+        The positive line width in logical pixels.
     show_endpoints
         Whether to display markers at the ends of the span.
-    endpoint_color
+    endpointcolor
         Color of the endpoint markers. Defaults to the base color.
-    endpoint_size
+    endpointsize
         The positive endpoint marker size in logical pixels.
     kwargs
         Shared scene-object settings, including color and visibility.
@@ -32,7 +32,7 @@ class HyperbolaObject(_UnboundedConicObject[Hyperbola]):
     --------
     >>> from compas.scene import Scene
     >>> hyperbola = Hyperbola(2, 1)
-    >>> occurrence = Scene().add(hyperbola, start_parameter=-2)
+    >>> occurrence = Scene().add(hyperbola, startparameter=-2)
     >>> occurrence.hyperbola is hyperbola
     True
     >>> occurrence.display_domain

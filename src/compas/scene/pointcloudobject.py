@@ -20,7 +20,7 @@ class PointcloudObject(SceneObject):
         The represented pointcloud, when it is already bound.
     show_points
         Whether to draw the cloud's points.
-    point_size
+    pointsize
         The marker size in logical pixels.
     **kwargs
         Shared scene-object settings, including color and visibility.
@@ -29,7 +29,7 @@ class PointcloudObject(SceneObject):
     --------
     >>> from compas.scene import Scene
     >>> cloud = Pointcloud([[0, 0, 0], [1, 0, 0]])
-    >>> occurrence = Scene().add(cloud, point_size=4)
+    >>> occurrence = Scene().add(cloud, pointsize=4)
     >>> occurrence.pointcloud is cloud
     True
 
@@ -38,10 +38,10 @@ class PointcloudObject(SceneObject):
     __scene_state_namespace__ = "compas.scene.PointcloudObject"
     __scene_state_fields__ = (
         SceneStateField("show_points", bool, default=True, required=False, editable=True),
-        SceneStateField("point_size", (int, float), default=4.0, required=False, editable=True),
+        SceneStateField("pointsize", (int, float), default=4.0, required=False, editable=True),
     )
 
-    def __init__(self, item: Union[Pointcloud, None] = None, *, show_points: bool = True, point_size: float = 4.0, **kwargs: Any) -> None:
+    def __init__(self, item: Union[Pointcloud, None] = None, *, show_points: bool = True, pointsize: float = 4.0, **kwargs: Any) -> None:
         """Configure one pointcloud occurrence and its appearance.
 
         Parameters
@@ -50,7 +50,7 @@ class PointcloudObject(SceneObject):
             The bound pointcloud or None for an unresolved reference.
         show_points
             Whether to draw the points.
-        point_size
+        pointsize
             The positive marker size in logical pixels.
         **kwargs
             Shared settings forwarded to the scene-object constructor.
@@ -65,7 +65,7 @@ class PointcloudObject(SceneObject):
             raise TypeError(f"PointcloudObject requires a Pointcloud item. Received {type(item).__name__}.")
         super().__init__(item=item, **kwargs)
         self.show_points = _visibility(show_points)
-        self.point_size = point_size
+        self.pointsize = pointsize
 
     @property
     def pointcloud(self) -> Pointcloud:
@@ -89,7 +89,7 @@ class PointcloudObject(SceneObject):
         return item
 
     @property
-    def point_size(self) -> float:
+    def pointsize(self) -> float:
         """Return the marker size in logical pixels.
 
         Returns
@@ -99,14 +99,14 @@ class PointcloudObject(SceneObject):
 
         Examples
         --------
-        >>> PointcloudObject(point_size=7).point_size
+        >>> PointcloudObject(pointsize=7).pointsize
         7.0
 
         """
-        return self._point_size
+        return self._pointsize
 
-    @point_size.setter
-    def point_size(self, value: float) -> None:
+    @pointsize.setter
+    def pointsize(self, value: float) -> None:
         """Set the marker size for the entire cloud.
 
         Parameters
@@ -117,9 +117,9 @@ class PointcloudObject(SceneObject):
         Examples
         --------
         >>> cloud = PointcloudObject()
-        >>> cloud.point_size = 8
-        >>> cloud.point_size
+        >>> cloud.pointsize = 8
+        >>> cloud.pointsize
         8.0
 
         """
-        self._point_size = _positive_display_size(value, "Point size")
+        self._pointsize = _positive_display_size(value, "Point size")

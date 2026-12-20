@@ -114,6 +114,23 @@ or decorative sections.
   or interoperability, but avoid conversions when a consumer can use existing
   buffers directly.
 
+## Scene Object Settings
+
+- Prefer established COMPAS terms for the same display component. Use
+  `linewidth` and `linecolor` for linework such as a line, polyline, or curve.
+  Use `show_lines` when linework can be toggled independently. Use names such
+  as `edgewidth` or `boundarywidth` for separately styled components.
+- Write compound nouns without underscores, as in `pointsize`, `vertexcolor`,
+  and `edgewidth`. Use an underscore after a verb, as in `show_vertices`,
+  `hide_coplanaredges`, and `use_vertexcolors`.
+- Use `show` for the whole object and a separate boolean for each independently
+  visible component. Keep component selections in their own fields, such as
+  `vertexkeys`. Use `size` for point markers and `width` for linework measured
+  in logical pixels.
+- Use the same names in constructor parameters, properties, editable fields,
+  and saved state. Migrate renamed saved state through `Scene.from_legacy_data`
+  and update the affected display backends and examples.
+
 ## Documentation and Public API
 
 - Every direct `compas.*` package initializer defines an explicit `__all__`.

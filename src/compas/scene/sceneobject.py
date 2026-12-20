@@ -381,7 +381,7 @@ class SceneObject(Data):
         self.transformation = self.parent.worldtransformation.inverse() * transformation if self.parent else transformation
 
     @property
-    def contrast_color(self) -> Color:
+    def contrastcolor(self) -> Color:
         """Return the authored contrast color or the automatic stroke color.
 
         The automatic color mixes a light base 40 percent toward black
@@ -394,18 +394,18 @@ class SceneObject(Data):
 
         Examples
         --------
-        >>> SceneObject(color=Color.black()).contrast_color == Color(0.25, 0.25, 0.25)
+        >>> SceneObject(color=Color.black()).contrastcolor == Color(0.25, 0.25, 0.25)
         True
 
         """
         return self._contrast_color if self._contrast_color is not None else self._contrast_variant(light=0.4, dark=0.25)
 
-    @contrast_color.setter
-    def contrast_color(self, color: Union[Color, None]) -> None:
+    @contrastcolor.setter
+    def contrastcolor(self, color: Union[Color, None]) -> None:
         self._contrast_color = Color.coerce(color)
 
     @property
-    def vertex_contrast_color(self) -> Color:
+    def vertexcontrastcolor(self) -> Color:
         """Return the vertex color derived from the current base color.
 
         Returns
@@ -415,7 +415,7 @@ class SceneObject(Data):
 
         Examples
         --------
-        >>> SceneObject(color=Color.black()).vertex_contrast_color == Color(0.5, 0.5, 0.5)
+        >>> SceneObject(color=Color.black()).vertexcontrastcolor == Color(0.5, 0.5, 0.5)
         True
 
         """
@@ -438,7 +438,7 @@ class SceneObject(Data):
         --------
         >>> from compas.scene import MeshObject
         >>> occurrence = MeshObject(color=Color.red())
-        >>> occurrence.automatic_color("face_color") == Color.red()
+        >>> occurrence.automatic_color("facecolor") == Color.red()
         True
 
         """
