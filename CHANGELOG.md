@@ -62,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Deprecated
 
+* Deprecated `size` on `FrameObject` and `PlaneObject` in favor of `axislength` and `basesize`, and `u` and `v` on `ShapeObject` and `SurfaceObject` in favor of `uresolution` and `vresolution`. The old arguments and attributes remain available in COMPAS 3.
 * Deprecated the COMPAS 3.0.0 batch transformation, coordinate conversion, homogenization, and frame-packing names in `compas.geometry`, and `homogenize_vectors`, `dehomogenize_vectors`, and `translation_from_matrix` in `compas.linalg`. The old names preserve their release behavior and emit a `DeprecationWarning` when called.
 * Deprecated the old matrix imports in `compas.linalg.decompositions`, `compas.linalg.operators`, `compas.linalg.solvers`, and `compas.linalg.transformations`. The former paths remain available and warn on access. `translation_from_matrix` warns on call.
 * Deprecated the COMPAS 3.0.0 type names replaced by the shared typing cleanup. The original import paths remain available and emit a `DeprecationWarning` with the replacement name.
@@ -72,6 +73,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+* Restored the generic display settings of `GeometryObject` so consumers can continue to pass and read their point, line, and surface settings.
 * Preserve VolMesh half-face keys and topology on JSON round trips.
 * Reject unsupported COMPAS 2 scene payloads with a schema validation error.
 

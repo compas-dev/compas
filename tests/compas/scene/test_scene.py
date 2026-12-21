@@ -306,6 +306,54 @@ def test_plane_base_and_normal_visibility_roundtrip_independently():
     assert older.show_base and not older.show_normal
 
 
+def test_geometry_object_preserves_released_channel_arguments():
+    item = Point(1, 2, 3)
+    occurrence = GeometryObject(Color.red(), Color.green(), Color.blue(), 5, 2, True, False, False, item=item)
+    assert occurrence.geometry is item
+    occurrence.pointcolor = Color.cyan()
+
+    restored = GeometryObject.from_jsonstring(occurrence.to_jsonstring())
+    assert restored.item_guid == item.guid
+    assert (restored.pointcolor, restored.linecolor, restored.surfacecolor) == (Color.cyan(), Color.green(), Color.blue())
+    assert (restored.pointsize, restored.linewidth) == (5, 2)
+    assert (restored.show_points, restored.show_lines, restored.show_surfaces) == (True, False, False)
+    assert GeometryObject(item).geometry is item
+
+
+@pytest.mark.parametrize(("kind", "setting"), [(FrameObject, "axislength"), (PlaneObject, "basesize")])
+def test_reference_geometry_preserves_released_size(kind, setting):
+    with pytest.warns(DeprecationWarning, match=setting):
+        occurrence = kind(2)
+    assert getattr(occurrence, setting) == 2
+    with pytest.warns(DeprecationWarning, match=setting):
+        occurrence.size = 3
+    with pytest.warns(DeprecationWarning, match=setting):
+        assert occurrence.size == 3
+    assert getattr(kind.from_jsonstring(occurrence.to_jsonstring()), setting) == 3
+
+    with pytest.warns(DeprecationWarning, match=setting):
+        occurrence = kind(size=2, **{setting: 4})
+    assert getattr(occurrence, setting) == 4
+
+
+@pytest.mark.parametrize("kind", [ShapeObject, SurfaceObject])
+def test_shape_and_surface_preserve_released_resolution(kind):
+    with pytest.warns(DeprecationWarning) as warnings:
+        occurrence = kind(8, 12, vresolution=24)
+    assert [str(warning.message) for warning in warnings] == ["u is deprecated. Use uresolution instead.", "v is deprecated. Use vresolution instead."]
+    assert (occurrence.uresolution, occurrence.vresolution) == (8, 24)
+
+    with pytest.warns(DeprecationWarning, match="uresolution"):
+        occurrence.u = 16
+    with pytest.warns(DeprecationWarning, match="vresolution"):
+        occurrence.v = 20
+    restored = kind.from_jsonstring(occurrence.to_jsonstring())
+    with pytest.warns(DeprecationWarning, match="uresolution"):
+        assert restored.u == 16
+    with pytest.warns(DeprecationWarning, match="vresolution"):
+        assert restored.v == 20
+
+
 def test_polygonal_surface_channels_select_source_components():
     surface = PolygonalSurface([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], [[0, 1, 2, 3]])
     target = Scene().add(surface, vertexkeys=[2, -1, 3], edgekeys=[(1, 0), (0, 2)], facekeys=[0, -1])

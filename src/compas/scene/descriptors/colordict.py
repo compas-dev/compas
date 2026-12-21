@@ -22,6 +22,7 @@ class ColorDictAttribute:
 
     Examples
     --------
+    >>> from compas.colors import Color
     >>> class Owner:
     ...     color = Color.red()
     ...     colors = ColorDictAttribute(inherit="color")

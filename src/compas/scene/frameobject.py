@@ -2,6 +2,7 @@
 
 from typing import Any
 from typing import Union
+from warnings import warn
 
 from compas.colors import Color
 from compas.geometry import Frame
@@ -9,6 +10,7 @@ from compas.geometry import Frame
 from .descriptors.color import ColorAttribute
 from .geometryobject import GeometryObject
 from .geometryobject import _reference_display_size
+from .geometryobject import _resolve_renamed_setting
 from .sceneobject import SceneStateField
 
 
@@ -17,6 +19,8 @@ class FrameObject(GeometryObject):
 
     Parameters
     ----------
+    size
+        Deprecated alias for `axislength`.
     axislength
         Length of each axis in scene units.
     axiswidth
@@ -52,19 +56,23 @@ class FrameObject(GeometryObject):
 
     def __init__(
         self,
-        axislength: float = 1.0,
+        size: Union[float, None] = None,
         axiswidth: float = 1.0,
         show_origin: bool = False,
         origincolor: Union[Color, None] = None,
         originsize: float = 1.0,
+        *,
+        axislength: Union[float, None] = None,
         **kwargs: Any,
     ) -> None:
         """Configure the displayed frame in the scene.
 
         Parameters
         ----------
+        size
+            Deprecated alias for `axislength`.
         axislength
-            Length of each axis in scene units.
+            Length of each axis in scene units. Takes precedence over `size`.
         axiswidth
             Width of the axis strokes in logical pixels.
         show_origin
@@ -83,7 +91,7 @@ class FrameObject(GeometryObject):
 
         """
         super().__init__(**kwargs)
-        self.axislength = axislength
+        self.axislength = _resolve_renamed_setting("size", size, "axislength", axislength, 1.0)
         self.axiswidth = axiswidth
         self.show_origin = show_origin
         self.origincolor = origincolor or self.color
@@ -109,6 +117,17 @@ class FrameObject(GeometryObject):
         if not isinstance(item, Frame):
             raise TypeError(f"FrameObject {self.name!r} requires a Frame binding. Received {type(item).__name__}.")
         return item
+
+    @property
+    def size(self) -> float:
+        """Return the axis length. Use `axislength` instead."""
+        warn("size is deprecated. Use axislength instead.", DeprecationWarning, stacklevel=2)
+        return self.axislength
+
+    @size.setter
+    def size(self, value: float) -> None:
+        warn("size is deprecated. Use axislength instead.", DeprecationWarning, stacklevel=2)
+        self.axislength = value
 
     @property
     def axislength(self) -> float:

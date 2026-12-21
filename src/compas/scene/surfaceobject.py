@@ -6,12 +6,14 @@ from numbers import Integral
 from typing import Any
 from typing import Union
 from typing import cast
+from warnings import warn
 
 from compas.colors import Color
 from compas.geometry import Surface
 
 from .descriptors.color import ColorAttribute
 from .geometryobject import GeometryObject
+from .geometryobject import _resolve_renamed_setting
 from .sceneobject import SceneStateField
 
 
@@ -91,6 +93,8 @@ class SurfaceObject(GeometryObject):
 
     Parameters
     ----------
+    u, v
+        Deprecated aliases for `uresolution` and `vresolution`.
     show_fill
         Whether to draw the shaded surface.
     show_boundary
@@ -137,6 +141,8 @@ class SurfaceObject(GeometryObject):
 
     def __init__(
         self,
+        u: Union[int, None] = None,
+        v: Union[int, None] = None,
         *,
         show_fill: bool = True,
         show_boundary: bool = True,
@@ -145,14 +151,16 @@ class SurfaceObject(GeometryObject):
         show_isocurves: bool = False,
         isocurvecolor: Union[Color, None] = None,
         isocurvewidth: float = 1.0,
-        uresolution: int = 16,
-        vresolution: int = 16,
+        uresolution: Union[int, None] = None,
+        vresolution: Union[int, None] = None,
         **kwargs: Any,
     ) -> None:
         """Configure the display of a surface occurrence.
 
         Parameters
         ----------
+        u, v
+            Deprecated aliases for `uresolution` and `vresolution`.
         show_fill
             Whether to draw the shaded surface.
         show_boundary
@@ -168,9 +176,9 @@ class SurfaceObject(GeometryObject):
         isocurvewidth
             Grid curve width in logical pixels.
         uresolution
-            Number of discretization intervals in the first parameter direction.
+            Number of discretization intervals in the first parameter direction. Takes precedence over `u`.
         vresolution
-            Number of discretization intervals in the second parameter direction.
+            Number of discretization intervals in the second parameter direction. Takes precedence over `v`.
         kwargs
             The bound item and shared scene-object settings.
 
@@ -188,10 +196,32 @@ class SurfaceObject(GeometryObject):
         self.show_isocurves = show_isocurves
         self.isocurvecolor = isocurvecolor
         self.isocurvewidth = isocurvewidth
-        self.uresolution = uresolution
-        self.vresolution = vresolution
+        self.uresolution = _resolve_renamed_setting("u", u, "uresolution", uresolution, 16)
+        self.vresolution = _resolve_renamed_setting("v", v, "vresolution", vresolution, 16)
 
     @property
     def surface(self) -> Surface:
         """The parametric surface represented by this scene object."""
         return cast(Surface, self.item)
+
+    @property
+    def u(self) -> int:
+        """Return the first parameter direction resolution. Use `uresolution` instead."""
+        warn("u is deprecated. Use uresolution instead.", DeprecationWarning, stacklevel=2)
+        return self.uresolution
+
+    @u.setter
+    def u(self, value: int) -> None:
+        warn("u is deprecated. Use uresolution instead.", DeprecationWarning, stacklevel=2)
+        self.uresolution = value
+
+    @property
+    def v(self) -> int:
+        """Return the second parameter direction resolution. Use `vresolution` instead."""
+        warn("v is deprecated. Use vresolution instead.", DeprecationWarning, stacklevel=2)
+        return self.vresolution
+
+    @v.setter
+    def v(self, value: int) -> None:
+        warn("v is deprecated. Use vresolution instead.", DeprecationWarning, stacklevel=2)
+        self.vresolution = value

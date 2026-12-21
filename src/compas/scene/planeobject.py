@@ -2,6 +2,7 @@
 
 from typing import Any
 from typing import Union
+from warnings import warn
 
 from compas.colors import Color
 from compas.geometry import Plane
@@ -9,6 +10,7 @@ from compas.geometry import Plane
 from .descriptors.color import ColorAttribute
 from .geometryobject import GeometryObject
 from .geometryobject import _reference_display_size
+from .geometryobject import _resolve_renamed_setting
 from .sceneobject import SceneStateField
 
 
@@ -17,6 +19,8 @@ class PlaneObject(GeometryObject):
 
     Parameters
     ----------
+    size
+        Deprecated alias for `basesize`.
     basesize
         Side length of the displayed square patch in scene units.
     show_base
@@ -66,7 +70,7 @@ class PlaneObject(GeometryObject):
 
     def __init__(
         self,
-        basesize: float = 1.0,
+        size: Union[float, None] = None,
         show_base: bool = True,
         boundarycolor: Union[Color, None] = None,
         boundarywidth: float = 1.0,
@@ -75,14 +79,18 @@ class PlaneObject(GeometryObject):
         show_normal: bool = False,
         normalcolor: Union[Color, None] = None,
         normalwidth: float = 1.0,
+        *,
+        basesize: Union[float, None] = None,
         **kwargs: Any,
     ) -> None:
         """Configure the displayed plane in the scene.
 
         Parameters
         ----------
+        size
+            Deprecated alias for `basesize`.
         basesize
-            Side length of the displayed square patch in scene units.
+            Side length of the displayed square patch in scene units. Takes precedence over `size`.
         show_base
             Whether to display the patch, perimeter, and base point.
         boundarycolor
@@ -109,7 +117,7 @@ class PlaneObject(GeometryObject):
 
         """
         super().__init__(**kwargs)
-        self.basesize = basesize
+        self.basesize = _resolve_renamed_setting("size", size, "basesize", basesize, 1.0)
         self.show_base = show_base
         self.boundarycolor = boundarycolor
         self.boundarywidth = boundarywidth
@@ -139,6 +147,17 @@ class PlaneObject(GeometryObject):
         if not isinstance(item, Plane):
             raise TypeError(f"PlaneObject {self.name!r} requires a Plane binding. Received {type(item).__name__}.")
         return item
+
+    @property
+    def size(self) -> float:
+        """Return the base size. Use `basesize` instead."""
+        warn("size is deprecated. Use basesize instead.", DeprecationWarning, stacklevel=2)
+        return self.basesize
+
+    @size.setter
+    def size(self, value: float) -> None:
+        warn("size is deprecated. Use basesize instead.", DeprecationWarning, stacklevel=2)
+        self.basesize = value
 
     @property
     def basesize(self) -> float:
