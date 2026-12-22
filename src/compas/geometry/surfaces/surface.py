@@ -324,12 +324,17 @@ class Surface(Geometry):
         raise NotImplementedError
 
     def to_brep(self) -> "Brep":
-        """Convert the surface to a BREP representation.
+        """Convert the surface to a boundary representation.
 
         Returns
         -------
         Brep
             The boundary representation.
+
+        Notes
+        -----
+        Implemented by `NurbsSurface`, `PlanarSurface`, and `CylindricalSurface`.
+        The planar and cylindrical implementations also accept bounds for a patch.
 
         """
         raise NotImplementedError
