@@ -1,3 +1,4 @@
+from math import isfinite
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import Union
@@ -13,6 +14,7 @@ from .surface import Surface
 
 if TYPE_CHECKING:
     from compas.geometry import Box
+    from compas.geometry import Brep
 
 
 class PlanarSurface(Surface):
@@ -161,6 +163,51 @@ class PlanarSurface(Surface):
     # =============================================================================
     # Conversions
     # =============================================================================
+
+    def to_brep(
+        self,
+        *,
+        domain_u: Union[tuple[float, float], None] = None,
+        domain_v: Union[tuple[float, float], None] = None,
+    ) -> "Brep":
+        """Convert a rectangular patch of the surface to a single planar face.
+
+        Parameters
+        ----------
+        domain_u
+            The increasing U bounds in `[0, 1]`. By default use the full U domain.
+        domain_v
+            The increasing V bounds in `[0, 1]`. By default use the full V domain.
+
+        Returns
+        -------
+        Brep
+            A planar face in the surface's frame.
+
+        Raises
+        ------
+        ValueError
+            If the parameters are out of range or the surface has invalid dimensions.
+
+        Examples
+        --------
+        >>> surface = PlanarSurface(xsize=4, ysize=3)
+        >>> patch = surface.to_brep(domain_u=(0.25, 0.75))  # doctest: +SKIP
+
+        """
+        from compas.geometry import Brep
+        from compas.geometry import Polyline
+
+        umin, umax = self.domain_u if domain_u is None else domain_u
+        vmin, vmax = self.domain_v if domain_v is None else domain_v
+        if not (0.0 <= umin < umax <= 1.0 and 0.0 <= vmin < vmax <= 1.0):
+            raise ValueError("Both parameter bounds must be increasing within [0, 1].")
+        xsize, ysize = self.xsize, self.ysize
+        if not (isfinite(xsize) and isfinite(ysize) and xsize > 0 and ysize > 0):
+            raise ValueError("A planar face requires positive finite surface dimensions.")
+
+        profile = Polyline([self.point_at(umin, vmin), self.point_at(umax, vmin)])
+        return Brep.from_extrusion(profile, self.frame.yaxis * ((vmax - vmin) * ysize), cap_ends=False)
 
     def to_plane(self) -> Plane:
         """Convert the planar surface to a plane.

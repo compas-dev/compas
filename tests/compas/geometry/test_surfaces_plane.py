@@ -1,7 +1,9 @@
 import pytest
 import json
 from random import random
+from unittest.mock import Mock
 
+from compas.geometry import Brep
 from compas.geometry import Point  # noqa: F401
 from compas.geometry import Vector  # noqa: F401
 from compas.geometry import Frame
@@ -186,3 +188,24 @@ def test_plane_conversion_to_mesh(xsize, ysize):
     assert mesh.number_of_vertices() == 121
     assert mesh.number_of_faces() == 100
     assert TOL.is_close(mesh.area, area)
+
+
+def test_plane_to_brep_uses_scaled_bounds_in_surface_frame(monkeypatch):
+    surface = PlanarSurface(8.0, 4.0, frame=Frame([1, 2, 3], [0, 1, 0], [0, 0, 1]))
+    extrude = Mock()
+    monkeypatch.setattr(Brep, "from_extrusion", extrude)
+
+    patch = surface.to_brep(domain_u=(0.25, 0.75), domain_v=(0.25, 1.0))
+
+    assert patch is extrude.return_value
+    profile, vector = extrude.call_args.args
+    assert list(profile.points) == [Point(1, 4, 4), Point(1, 8, 4)]
+    assert vector == Vector(0, 0, 3)
+    assert extrude.call_args.kwargs == {"cap_ends": False}
+
+
+def test_plane_to_brep_rejects_degenerate_dimensions_and_out_of_range_bounds():
+    with pytest.raises(ValueError, match="dimensions"):
+        PlanarSurface(xsize=0).to_brep()
+    with pytest.raises(ValueError, match="bounds"):
+        PlanarSurface().to_brep(domain_v=(-0.25, 0.75))

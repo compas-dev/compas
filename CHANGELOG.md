@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 * Added a default exact `NurbsCurve.from_arc()` conversion for backends that implement `NurbsCurve.from_parameters()`, so circular arcs can be prepared for extrusion through the public Brep API.
+* Added `PlanarSurface.to_brep()` and `CylindricalSurface.to_brep()` with optional U and V bounds for exact rectangular and cylindrical faces.
 
 * Added a test that fails when a public name, class member, property, or call of COMPAS 3.0.0 stops working, so later COMPAS 3 releases keep code written for 3.0.0 working.
 * Added `Brep.from_polygon`, which constructs a planar face with holes, and `Brep.distance_to_brep`, with the `from_polygon` and `brep_distance` extension points.

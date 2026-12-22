@@ -1,4 +1,5 @@
 from math import cos
+from math import isfinite
 from math import pi
 from math import sin
 from math import sqrt
@@ -20,6 +21,7 @@ from .surface import Surface
 
 if TYPE_CHECKING:
     from compas.geometry import Box
+    from compas.geometry import Brep
 
 PI2 = 2 * pi
 
@@ -207,6 +209,61 @@ class CylindricalSurface(Surface):
         """
         circle = Circle.from_three_points(a, b, c)
         return cls(circle.radius, frame=circle.frame)
+
+    # =============================================================================
+    # Conversions
+    # =============================================================================
+
+    def to_brep(
+        self,
+        *,
+        domain_u: Union[tuple[float, float], None] = None,
+        domain_v: Union[tuple[float, float], None] = None,
+    ) -> "Brep":
+        """Convert a patch of the surface to a single cylindrical face.
+
+        Parameters
+        ----------
+        domain_u
+            The increasing U bounds in `[0, 1]`, where 1 is a full revolution.
+            By default use the full U domain.
+        domain_v
+            The increasing V bounds as finite distances along the cylinder axis.
+            By default use the surface V domain.
+
+        Returns
+        -------
+        Brep
+            An uncapped cylindrical face in the surface's frame.
+
+        Raises
+        ------
+        ValueError
+            If the parameter bounds are invalid or the radius is nonfinite.
+
+        Examples
+        --------
+        >>> surface = CylindricalSurface(radius=1)
+        >>> patch = surface.to_brep(domain_u=(0, 0.5), domain_v=(0, 2))  # doctest: +SKIP
+
+        """
+        from compas.geometry import Arc
+        from compas.geometry import Brep
+        from compas.geometry import NurbsCurve
+
+        umin, umax = self.domain_u if domain_u is None else domain_u
+        vmin, vmax = self.domain_v if domain_v is None else domain_v
+        if not 0.0 <= umin < umax <= 1.0:
+            raise ValueError("The U bounds must be increasing within [0, 1].")
+        height = vmax - vmin
+        if not (isfinite(height) and height > 0):
+            raise ValueError("The V bounds must define a positive finite height.")
+        if not isfinite(self.radius):
+            raise ValueError("A cylindrical face requires a finite radius.")
+
+        arc = Arc.from_circle(self.isocurve_v(vmin), umin * PI2, umax * PI2)
+        profile = NurbsCurve.from_arc(arc)
+        return Brep.from_extrusion(profile, self.frame.zaxis * height, cap_ends=False)
 
     # =============================================================================
     # Methods
