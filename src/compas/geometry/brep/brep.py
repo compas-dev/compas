@@ -559,21 +559,32 @@ class Brep(Geometry):
 
     @classmethod
     def from_extrusion(cls, curve: "Union[Curve, Polyline]", vector: "Vector", cap_ends: bool = True) -> "Brep":
-        """Construct a Brep by extruding a closed curve along a direction vector.
+        """Construct a Brep by extruding a profile along a vector.
 
         Parameters
         ----------
         curve
-            The curve to extrude.
+            The curve or polyline to extrude. Convert an analytic arc with
+            `NurbsCurve.from_arc()` for backends that require a NURBS profile.
         vector
-            The extrusion vector.
+            The direction and distance of the extrusion.
         cap_ends
-            If `True`, cap the planar ends of the extrusion when possible.
+            If `True`, cap a closed planar profile when possible. Use
+            `False` for an open profile or an uncapped shell.
 
         Returns
         -------
         Brep
             The constructed Brep.
+
+        Examples
+        --------
+        Extrude a circular arc to make an open shell.
+
+        >>> from math import pi
+        >>> from compas.geometry import Arc, Brep, NurbsCurve, Vector
+        >>> profile = NurbsCurve.from_arc(Arc(1.0, 0.0, pi / 2))  # doctest: +SKIP
+        >>> shell = Brep.from_extrusion(profile, Vector(0, 0, 2), cap_ends=False)  # doctest: +SKIP
 
         """
         return from_extrusion(curve, vector, cap_ends)
