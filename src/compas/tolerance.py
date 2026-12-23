@@ -46,11 +46,11 @@ from typing_extensions import TypeAlias
 from typing_extensions import TypeGuard
 
 from compas.data import Data
-from compas.typing import PointLike
-from compas.typing import RealInput
+from compas.typing import RealNumber
+from compas.typing import RealSequence
 
 ToleranceValue: TypeAlias = Union[str, float, int]
-NestedNumbers: TypeAlias = Iterable[Union[RealInput, "NestedNumbers"]]
+NestedNumbers: TypeAlias = Iterable[Union[RealNumber, "NestedNumbers"]]
 
 
 def _is_nested_numbers(value: object) -> TypeGuard[NestedNumbers]:
@@ -526,7 +526,7 @@ class Tolerance(Data):
             self._lineardeflection = saved["lineardeflection"]
             self._angulardeflection = saved["angulardeflection"]
 
-    def tolerance(self, truevalue: RealInput, rtol: float, atol: float) -> RealInput:
+    def tolerance(self, truevalue: RealNumber, rtol: float, atol: float) -> RealNumber:
         """Compute the tolerance for a comparison.
 
         Parameters
@@ -556,7 +556,7 @@ class Tolerance(Data):
         """
         return rtol * abs(truevalue) + atol
 
-    def compare(self, a: RealInput, b: RealInput, rtol: float, atol: float) -> Union[bool, np.bool_]:
+    def compare(self, a: RealNumber, b: RealNumber, rtol: float, atol: float) -> Union[bool, np.bool_]:
         """Compare two values.
 
         Parameters
@@ -592,7 +592,7 @@ class Tolerance(Data):
         """
         return abs(a - b) <= self.tolerance(b, rtol, atol)
 
-    def is_zero(self, a: RealInput, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+    def is_zero(self, a: RealNumber, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Check if a value is close enough to zero to be considered zero.
 
         Parameters
@@ -621,7 +621,7 @@ class Tolerance(Data):
         tol = self.absolute if tol is None else tol
         return abs(a) <= tol
 
-    def is_positive(self, a: RealInput, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+    def is_positive(self, a: RealNumber, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Check if a value can be considered a strictly positive number.
 
         Parameters
@@ -650,7 +650,7 @@ class Tolerance(Data):
         tol = self.absolute if tol is None else tol
         return a > tol
 
-    def is_negative(self, a: RealInput, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
+    def is_negative(self, a: RealNumber, tol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Check if a value can be considered a strictly negative number.
 
         Parameters
@@ -679,7 +679,7 @@ class Tolerance(Data):
         tol = self.absolute if tol is None else tol
         return a < -tol
 
-    def is_between(self, value: RealInput, minval: RealInput, maxval: RealInput, atol: Union[float, None] = None) -> Union[bool, np.bool_]:
+    def is_between(self, value: RealNumber, minval: RealNumber, maxval: RealNumber, atol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Check if a value is between two other values.
 
         Parameters
@@ -712,7 +712,7 @@ class Tolerance(Data):
         atol = self.absolute if atol is None else atol
         return minval - atol <= value <= maxval + atol
 
-    def is_close(self, a: RealInput, b: RealInput, rtol: Union[float, None] = None, atol: Union[float, None] = None) -> Union[bool, np.bool_]:
+    def is_close(self, a: RealNumber, b: RealNumber, rtol: Union[float, None] = None, atol: Union[float, None] = None) -> Union[bool, np.bool_]:
         """Check if two values are close enough to be considered equal.
 
         Parameters
@@ -878,7 +878,7 @@ class Tolerance(Data):
         tol = self.angular if tol is None else tol
         return abs(a - b) <= tol
 
-    def geometric_key(self, xyz: PointLike, precision: Union[int, None] = None, sanitize: bool = True) -> str:
+    def geometric_key(self, xyz: RealSequence, precision: Union[int, None] = None, sanitize: bool = True) -> str:
         """Compute the geometric key of a point.
 
         Parameters
@@ -954,7 +954,7 @@ class Tolerance(Data):
 
         return "{0:.{3}f},{1:.{3}f},{2:.{3}f}".format(x, y, z, precision)
 
-    def geometric_key_xy(self, xy: PointLike, precision: Union[int, None] = None, sanitize: bool = True) -> str:
+    def geometric_key_xy(self, xy: RealSequence, precision: Union[int, None] = None, sanitize: bool = True) -> str:
         """Compute the geometric key of a point in the XY plane.
 
         Parameters
@@ -1029,7 +1029,7 @@ class Tolerance(Data):
 
         return "{0:.{2}f},{1:.{2}f}".format(x, y, precision)
 
-    def format_number(self, number: RealInput, precision: Union[int, None] = None) -> str:
+    def format_number(self, number: RealNumber, precision: Union[int, None] = None) -> str:
         """Format a number as a string.
 
         Parameters

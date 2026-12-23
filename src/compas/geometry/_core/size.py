@@ -9,8 +9,8 @@ from compas.linalg.vectors import dot_vectors
 from compas.linalg.vectors import length_vector
 from compas.linalg.vectors import subtract_vectors
 from compas.linalg.vectors import subtract_vectors_xy
-from compas.typing import PointsLike
-from compas.typing import RealInput
+from compas.typing import RealNumber
+from compas.typing import RealSequences
 from compas.typing import VerticesFaces
 
 from .centroids import centroid_points
@@ -19,7 +19,7 @@ from .normals import normal_triangle
 from .normals import normal_triangle_xy
 
 
-def area_triangle(triangle: PointsLike) -> float:
+def area_triangle(triangle: RealSequences) -> float:
     """Compute the area of a triangle defined by three points.
 
     Parameters
@@ -65,7 +65,7 @@ def area_triangle_xy(triangle: Sequence[Sequence[float]]) -> float:
     return 0.5 * length_vector(normal_triangle_xy(triangle, False))
 
 
-def area_polygon(polygon: PointsLike) -> float:
+def area_polygon(polygon: RealSequences) -> float:
     """Compute the area of a polygon.
 
     Parameters
@@ -139,7 +139,7 @@ def area_polygon_xy(polygon: Sequence[Sequence[float]]) -> float:
     return fabs(a)
 
 
-def volume_polyhedron(polyhedron: VerticesFaces) -> RealInput:
+def volume_polyhedron(polyhedron: VerticesFaces) -> RealNumber:
     r"""Compute the volume of a polyhedron represented by a closed mesh.
 
     Parameters

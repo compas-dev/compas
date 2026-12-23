@@ -10,7 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 * Added `Polyline.split_by_plane` to cut a polyline into ordered pieces at its crossings with a plane.
+* Added a test that fails when a public name, class member, property, or call of COMPAS 3.0.0 stops working, so later COMPAS 3 releases keep code written for 3.0.0 working.
 * Added `Brep.from_polygon`, which constructs a planar face with holes, and `Brep.distance_to_brep`, with the `from_polygon` and `brep_distance` extension points.
+* Added `use_numpy=True` to the unified batch operations to force the NumPy path and return an array.
+* Added `CircleLike` for `Circle` objects and `(plane, radius)` pairs. Both forms work with `intersection_plane_circle` and `intersection_circle_circle_xy`.
 
 ### Changed
 
@@ -23,11 +26,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Changed the documentation copyright notice to COMPAS Association only, matching `LICENSE`.
 * Changed `compas.__copyright__` to COMPAS Association 2017-2026 and updated the end year in `LICENSE`.
 * Updated the year range in the citation on the Citing page to 2017-2026.
+* Fixed `Box.from_bounding_box` for flat bounding boxes, which raised a `ValueError`, for example in `Mesh.aabb` of a planar mesh parallel to the YZ or ZX plane.
 * Changed the minimum Python version to 3.9.7. `import compas.geometry` failed on Python 3.9.0 to 3.9.6, whose `typing.ForwardRef` does not accept `module`. Rhino 8 and Grasshopper embed a later 3.9.
-* Moved the NumPy batch transformation, coordinate conversion, and homogenization functions from `compas.geometry` to `compas.linalg`.
+* Consolidated general matrix operations in `compas.linalg.matrices` and homogeneous matrix construction and extraction in `compas.linalg.matrices4x4`. Renamed `translation_from_matrix` to `translation_from_matrix4x4`.
+* Unified batch transformation, coordinate conversion, and homogenization functions in `compas.linalg`. Batch operations dispatch automatically and return arrays for NumPy inputs or lists for Python sequences. Homogenization multiplies by nonzero weight on encoding and divides by it on decoding.
+* Consolidated shared typing definitions in `compas.typing` and simplified geometry type aliases.
+* Named shared typing aliases by their scalar types and sequence structure, including `RealNumber`, `IntegralNumber`, and `RealSequence`. Raw points and vectors share `RealSequence`, and buffer protocols distinguish integer indexing from slicing.
+* Annotated numerical mesh pluggables to accept NumPy results and allow SciPy sparse diagonal results from `trimesh_massmatrix`.
+* Changed `compas.scene.Scene` to count the objects that reference each item GUID, so that adding an object no longer scans every object in the scene.
+* Changed `compas.scene.SceneNode` to check whether a node is already a child through its parent, instead of scanning the siblings, through a new `TreeNode._has_child` hook. Generic `TreeNode` membership is unchanged. Together with the change above, adding 40,000 objects to a scene took 344 s and now takes 1.4 s.
+
+### Deprecated
+
+* Deprecated the COMPAS 3.0.0 batch transformation, coordinate conversion, homogenization, and frame-packing names in `compas.geometry`, and `homogenize_vectors`, `dehomogenize_vectors`, and `translation_from_matrix` in `compas.linalg`. The old names preserve their release behavior and emit a `DeprecationWarning` when called.
+* Deprecated the old matrix imports in `compas.linalg.decompositions`, `compas.linalg.operators`, `compas.linalg.solvers`, and `compas.linalg.transformations`. The former paths remain available and warn on access. `translation_from_matrix` warns on call.
+* Deprecated the COMPAS 3.0.0 type names replaced by the shared typing cleanup. The original import paths remain available and emit a `DeprecationWarning` with the replacement name.
 
 ### Removed
 
+* Removed the coverage workflow, its Codecov upload and badge, and the `pytest-cov` development dependency.
 
 ## [3.0.0] 2026-12-09
 

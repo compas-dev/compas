@@ -10,10 +10,10 @@ from compas.geometry import Point
 from compas.geometry import Transformation
 from compas.geometry import Vector
 from compas.geometry import centroid_points
-from compas.geometry import transform_points
 from compas.geometry._typing import QuadDiagonal
-from compas.typing import PointLike
-from compas.typing import PointsLike
+from compas.linalg import transform_points
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 from .shape import Shape
 
@@ -291,7 +291,7 @@ class Box(Shape):
         return cls(width, depth, height)
 
     @classmethod
-    def from_bounding_box(cls, bbox: PointsLike) -> Self:
+    def from_bounding_box(cls, bbox: RealSequences) -> Self:
         """Construct a box from the result of a bounding box calculation.
 
         Parameters
@@ -330,11 +330,16 @@ class Box(Shape):
         xsize = xaxis.length
         ysize = yaxis.length
         zsize = zaxis.length
+        # The bounding box of flat geometry has a zero axis: complete it from the other two.
+        if not xsize:
+            xaxis = yaxis.cross(zaxis)
+        if not ysize:
+            yaxis = zaxis.cross(xaxis)
         frame = Frame(centroid_points(bbox), xaxis, yaxis)
         return cls(xsize=xsize, ysize=ysize, zsize=zsize, frame=frame)
 
     @classmethod
-    def from_corner_corner_height(cls, corner1: PointLike, corner2: PointLike, height: float) -> Self:
+    def from_corner_corner_height(cls, corner1: RealSequence, corner2: RealSequence, height: float) -> Self:
         """Construct a box from the opposite corners of its base and its height.
 
         Parameters
@@ -375,7 +380,7 @@ class Box(Shape):
         return cls(xsize=width, ysize=depth, zsize=height, frame=frame)
 
     @classmethod
-    def from_diagonal(cls, diagonal: Union[Line, Sequence[PointLike]]) -> Self:
+    def from_diagonal(cls, diagonal: Union[Line, Sequence[RealSequence]]) -> Self:
         """Construct a box from its main diagonal.
 
         Parameters
@@ -414,7 +419,7 @@ class Box(Shape):
         return cls(width, depth, height, frame)
 
     @classmethod
-    def from_points(cls, points: PointsLike) -> Self:
+    def from_points(cls, points: RealSequences) -> Self:
         """Construct a box from a set of points.
 
         Parameters
@@ -437,7 +442,7 @@ class Box(Shape):
     # Discretisation
     # ==========================================================================
 
-    def _compute_local_vertices(self, resolution: tuple[int, ...]) -> list[PointLike]:
+    def _compute_local_vertices(self, resolution: tuple[int, ...]) -> list[RealSequence]:
         dx = 0.5 * self.xsize
         dy = 0.5 * self.ysize
         dz = 0.5 * self.zsize
@@ -604,7 +609,7 @@ class Box(Shape):
             raise ValueError("Index should be between 0 and 7.")
         return self.points[index]
 
-    def contains_point(self, point: PointLike, tol: float = 1e-6) -> bool:
+    def contains_point(self, point: RealSequence, tol: float = 1e-6) -> bool:
         """Verify if the box contains a given point.
 
         Parameters
@@ -643,7 +648,7 @@ class Box(Shape):
 
         return True
 
-    def contains_points(self, points: PointsLike, tol: float = 1e-6) -> list[bool]:
+    def contains_points(self, points: RealSequences, tol: float = 1e-6) -> list[bool]:
         """Verify if the box contains the given points.
 
         Parameters

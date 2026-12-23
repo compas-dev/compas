@@ -10,9 +10,18 @@ These instructions apply to the entire repository.
 - Preserve unrelated working-tree changes and keep patches focused.
 - Prefer the simplest Python implementation that expresses the required
   contract. Avoid speculative abstractions and compatibility layers.
-- Breaking changes are acceptable when they materially improve architecture,
-  API consistency, typing, or maintainability. Update internal consumers,
-  tests, documentation, serialization contracts, and change notes together.
+- Do not break the public API of a released COMPAS 3 version before COMPAS 4.
+  A change may improve architecture, API consistency, typing, or
+  maintainability only if code written for earlier 3.x releases keeps working.
+  Update internal consumers, tests, documentation, serialization contracts,
+  and change notes together.
+- When a change moves, renames, or replaces a public name, attribute, or
+  parameter, keep the old one working as a deprecated alias with its earlier
+  behavior. It emits a `DeprecationWarning` naming the replacement, and is
+  removed in COMPAS 4.
+- `tests/compas/test_api_compatibility.py` fails when a public name, method,
+  property, or call of COMPAS 3.0.0 stops working. Fix the change, not the
+  baseline in `tests/compas/fixtures/api`.
 - Record deferred design work in `TODO.md`; do not mix it into an unrelated
   patch.
 
@@ -40,7 +49,7 @@ These instructions apply to the entire repository.
   to zero. Other coordinate inputs require three components.
 - Pass iterable geometry objects such as `Point` and `Vector` directly to APIs
   accepting coordinates; avoid unnecessary collection conversions.
-- Put reusable raw-data protocols and aliases in `compas._typing`. Put aliases
+- Put reusable raw-data protocols and aliases in `compas.typing`. Put aliases
   involving geometry classes in `compas.geometry._typing`.
 - Keep `compas.geometry._core` independent of geometry classes and typed in
   terms of raw numerical data and primitives.

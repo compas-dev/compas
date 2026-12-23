@@ -24,12 +24,12 @@ from compas.geometry import rotate_points
 from compas.geometry import rotate_points_xy
 from compas.geometry import scale_points
 from compas.geometry import scale_points_xy
-from compas.geometry import transform_points
-from compas.geometry import transform_vectors
+from compas.linalg import transform_points
+from compas.linalg import transform_vectors
 from compas.geometry import translate_points
 from compas.geometry import translate_points_xy
-from compas.geometry._core.transformations import dehomogenize
-from compas.geometry._core.transformations import homogenize
+from compas.linalg import dehomogenize
+from compas.linalg import homogenize
 
 
 @pytest.fixture

@@ -11,12 +11,12 @@ from compas.geometry import Point
 from compas.geometry import bounding_box
 from compas.geometry import centroid_points
 from compas.geometry import closest_point_in_cloud
-from compas.geometry import transform_points
+from compas.linalg import transform_points
 from compas.tolerance import TOL
 from compas.typing import FilePath
-from compas.typing import PointLike
-from compas.typing import PointsLike
-from compas.typing import RealInput
+from compas.typing import RealNumber
+from compas.typing import RealSequence
+from compas.typing import RealSequences
 
 if TYPE_CHECKING:
     from compas.geometry import Box
@@ -53,7 +53,7 @@ class Pointcloud(Geometry):
     # Dunder methods
     # ==========================================================================
 
-    def __init__(self, points: PointsLike, name: Union[str, None] = None) -> None:
+    def __init__(self, points: RealSequences, name: Union[str, None] = None) -> None:
         super().__init__(name=name)
         self._points = None
         self._tree = None
@@ -73,7 +73,7 @@ class Pointcloud(Geometry):
             raise KeyError
         return self.points[key]
 
-    def __setitem__(self, key: int, value: PointLike) -> None:
+    def __setitem__(self, key: int, value: RealSequence) -> None:
         if key > len(self) - 1:
             raise KeyError
         self.points[key] = Point(value[0], value[1], value[2])
@@ -103,7 +103,7 @@ class Pointcloud(Geometry):
         return self._points
 
     @points.setter
-    def points(self, points: PointsLike) -> None:
+    def points(self, points: RealSequences) -> None:
         self._points = [Point(point[0], point[1], point[2]) for point in points]
         self._tree = None
 
@@ -122,7 +122,7 @@ class Pointcloud(Geometry):
         return self._tree
 
     @property
-    def centroid(self) -> list[RealInput]:
+    def centroid(self) -> list[RealNumber]:
         """The arithmetic mean of the point coordinates as a new list."""
         return centroid_points(self.points)
 
@@ -277,7 +277,7 @@ class Pointcloud(Geometry):
 
         return Box.from_bounding_box(oriented_bounding_box(self.points))
 
-    def closest_point(self, point: PointLike) -> Point:
+    def closest_point(self, point: RealSequence) -> Point:
         """Compute the closest point on the pointcloud to a given point.
 
         Parameters
@@ -294,7 +294,7 @@ class Pointcloud(Geometry):
         _, closest, _ = closest_point_in_cloud(point, self.points)
         return Point(closest[0], closest[1], closest[2])
 
-    def closest_points(self, point: PointLike, k: int = 1) -> list[Point]:
+    def closest_points(self, point: RealSequence, k: int = 1) -> list[Point]:
         """Compute the closest point on the pointcloud to a given point.
 
         Parameters

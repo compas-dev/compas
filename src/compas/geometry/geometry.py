@@ -4,8 +4,7 @@ from typing import Union
 from typing_extensions import Self
 
 from compas.data import Data
-from compas.typing import PointLike
-from compas.typing import VectorLike
+from compas.typing import RealSequence
 
 if TYPE_CHECKING:
     from compas.geometry import Box
@@ -164,7 +163,7 @@ class Geometry(Data):
         geometry.scale(x=x, y=y, z=z)
         return geometry
 
-    def translate(self, vector: VectorLike) -> None:
+    def translate(self, vector: RealSequence) -> None:
         """Translate the geometry.
 
         Parameters
@@ -184,7 +183,7 @@ class Geometry(Data):
 
         self.transform(Translation.from_vector(vector))
 
-    def translated(self, vector: VectorLike) -> Self:
+    def translated(self, vector: RealSequence) -> Self:
         """Returns a translated copy of this geometry.
 
         Parameters
@@ -209,7 +208,7 @@ class Geometry(Data):
         geometry.translate(vector)
         return geometry
 
-    def rotate(self, angle: float, axis: Union[VectorLike, None] = None, point: Union[PointLike, None] = None) -> None:
+    def rotate(self, angle: float, axis: Union[RealSequence, None] = None, point: Union[RealSequence, None] = None) -> None:
         """Rotate the geometry.
 
         Parameters
@@ -238,7 +237,7 @@ class Geometry(Data):
 
         self.transform(Rotation.from_axis_and_angle(axis, angle, point))
 
-    def rotated(self, angle: float, axis: Union[VectorLike, None] = None, point: Union[PointLike, None] = None) -> Self:
+    def rotated(self, angle: float, axis: Union[RealSequence, None] = None, point: Union[RealSequence, None] = None) -> Self:
         """Returns a rotated copy of this geometry.
 
         Parameters

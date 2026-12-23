@@ -124,9 +124,13 @@ def test_oriented_bounding_box_xy(coords, expected):
 def test_oriented_bounding_box(coords, expected):
     from compas.geometry import oriented_bounding_box
 
-    results = oriented_bounding_box(coords)
-    for result, expected_values in zip(results, expected):
-        assert TOL.is_allclose(result, expected_values)
+    corners = oriented_bounding_box(coords)
+    assert len(corners) == len(expected)
+    unmatched = list(expected)
+    for corner in corners:
+        match = next((candidate for candidate in unmatched if TOL.is_allclose(corner, candidate)), None)
+        assert match is not None, f"Unexpected or repeated corner: {corner}"
+        unmatched.remove(match)
 
 
 def test_oriented_bounding_box_from_fixtures():

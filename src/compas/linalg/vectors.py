@@ -2,9 +2,10 @@ from collections.abc import Sequence
 from math import sqrt
 from typing import overload
 
-from compas.typing import FloatSequenceLike
-from compas.typing import RealInput
-from compas.typing import VectorLike
+from typing_extensions import deprecated
+
+from compas.typing import RealNumber
+from compas.typing import RealSequence
 
 _SPEC2TUPLE = {
     "sxyz": (0, 0, 0, 0),
@@ -155,7 +156,7 @@ def argmin(values: Sequence[float]) -> int:
 # ==============================================================================
 
 
-def sum_vectors(vectors: Sequence[VectorLike], axis: int = 0) -> list[RealInput]:
+def sum_vectors(vectors: Sequence[RealSequence], axis: int = 0) -> list[RealNumber]:
     """Calculate the sum of a series of vectors along the specified axis.
 
     Parameters
@@ -192,7 +193,7 @@ def sum_vectors(vectors: Sequence[VectorLike], axis: int = 0) -> list[RealInput]
     raise ValueError("The axis must be 0 or 1.")
 
 
-def norm_vector(vector: VectorLike) -> float:
+def norm_vector(vector: RealSequence) -> float:
     """Calculate the length of a vector.
 
     Parameters
@@ -217,7 +218,7 @@ def norm_vector(vector: VectorLike) -> float:
     return sqrt(sum(axis**2 for axis in vector))
 
 
-def norm_vectors(vectors: Sequence[VectorLike]) -> list[float]:
+def norm_vectors(vectors: Sequence[RealSequence]) -> list[float]:
     """
     Calculate the norm of each vector in a list of vectors.
 
@@ -240,7 +241,7 @@ def norm_vectors(vectors: Sequence[VectorLike]) -> list[float]:
     return [norm_vector(vector) for vector in vectors]
 
 
-def length_vector(vector: VectorLike) -> float:
+def length_vector(vector: RealSequence) -> float:
     """Calculate the length of the vector.
 
     Parameters
@@ -265,7 +266,7 @@ def length_vector(vector: VectorLike) -> float:
     return sqrt(length_vector_sqrd(vector))
 
 
-def length_vector_xy(vector: VectorLike) -> float:
+def length_vector_xy(vector: RealSequence) -> float:
     """Compute the length of a vector, assuming it lies in the XY plane.
 
     Parameters
@@ -293,7 +294,7 @@ def length_vector_xy(vector: VectorLike) -> float:
     return sqrt(length_vector_sqrd_xy(vector))
 
 
-def length_vector_sqrd(vector: VectorLike) -> RealInput:
+def length_vector_sqrd(vector: RealSequence) -> RealNumber:
     """Compute the squared length of a vector.
 
     Parameters
@@ -315,7 +316,7 @@ def length_vector_sqrd(vector: VectorLike) -> RealInput:
     return vector[0] ** 2 + vector[1] ** 2 + vector[2] ** 2
 
 
-def length_vector_sqrd_xy(vector: VectorLike) -> RealInput:
+def length_vector_sqrd_xy(vector: RealSequence) -> RealNumber:
     """Compute the squared length of a vector, assuming it lies in the XY plane.
 
     Parameters
@@ -351,7 +352,7 @@ def length_vector_sqrd_xy(vector: VectorLike) -> RealInput:
 # ==============================================================================
 
 
-def scale_vector(vector: VectorLike, factor: RealInput) -> list[RealInput]:
+def scale_vector(vector: RealSequence, factor: RealNumber) -> list[RealNumber]:
     """Scale a vector by a given factor.
 
     Parameters
@@ -379,7 +380,7 @@ def scale_vector(vector: VectorLike, factor: RealInput) -> list[RealInput]:
     return [axis * factor for axis in vector]
 
 
-def scale_vector_xy(vector: VectorLike, factor: RealInput) -> list[RealInput]:
+def scale_vector_xy(vector: RealSequence, factor: RealNumber) -> list[RealNumber]:
     """Scale a vector by a given factor, assuming it lies in the XY plane.
 
     Parameters
@@ -403,7 +404,7 @@ def scale_vector_xy(vector: VectorLike, factor: RealInput) -> list[RealInput]:
     return [vector[0] * factor, vector[1] * factor, 0.0]
 
 
-def scale_vectors(vectors: Sequence[VectorLike], factor: RealInput) -> list[list[RealInput]]:
+def scale_vectors(vectors: Sequence[RealSequence], factor: RealNumber) -> list[list[RealNumber]]:
     """Scale multiple vectors by a given factor.
 
     Parameters
@@ -422,7 +423,7 @@ def scale_vectors(vectors: Sequence[VectorLike], factor: RealInput) -> list[list
     return [scale_vector(vector, factor) for vector in vectors]
 
 
-def scale_vectors_xy(vectors: Sequence[VectorLike], factor: RealInput) -> list[list[RealInput]]:
+def scale_vectors_xy(vectors: Sequence[RealSequence], factor: RealNumber) -> list[list[RealNumber]]:
     """Scale multiple vectors by a given factor, assuming they lie in the XY plane.
 
     Parameters
@@ -446,14 +447,14 @@ def normalize_vector(vector: list[float]) -> list[float]: ...
 
 
 @overload
-def normalize_vector(vector: list[RealInput]) -> list[RealInput]: ...
+def normalize_vector(vector: list[RealNumber]) -> list[RealNumber]: ...
 
 
 @overload
-def normalize_vector(vector: FloatSequenceLike) -> FloatSequenceLike: ...
+def normalize_vector(vector: RealSequence) -> RealSequence: ...
 
 
-def normalize_vector(vector: FloatSequenceLike) -> FloatSequenceLike:
+def normalize_vector(vector: RealSequence) -> RealSequence:
     """Normalise a given vector.
 
     Parameters
@@ -478,14 +479,14 @@ def normalize_vector_xy(vector: list[float]) -> list[float]: ...
 
 
 @overload
-def normalize_vector_xy(vector: list[RealInput]) -> list[RealInput]: ...
+def normalize_vector_xy(vector: list[RealNumber]) -> list[RealNumber]: ...
 
 
 @overload
-def normalize_vector_xy(vector: FloatSequenceLike) -> FloatSequenceLike: ...
+def normalize_vector_xy(vector: RealSequence) -> RealSequence: ...
 
 
-def normalize_vector_xy(vector: FloatSequenceLike) -> FloatSequenceLike:
+def normalize_vector_xy(vector: RealSequence) -> RealSequence:
     """Normalize a vector, assuming it lies in the XY-plane.
 
     Parameters
@@ -505,7 +506,7 @@ def normalize_vector_xy(vector: FloatSequenceLike) -> FloatSequenceLike:
     return [vector[0] / length, vector[1] / length, 0.0]
 
 
-def normalize_vectors(vectors: Sequence[FloatSequenceLike]) -> list[FloatSequenceLike]:
+def normalize_vectors(vectors: Sequence[RealSequence]) -> list[RealSequence]:
     """Normalise multiple vectors.
 
     Parameters
@@ -522,7 +523,7 @@ def normalize_vectors(vectors: Sequence[FloatSequenceLike]) -> list[FloatSequenc
     return [normalize_vector(vector) for vector in vectors]
 
 
-def normalize_vectors_xy(vectors: Sequence[FloatSequenceLike]) -> list[FloatSequenceLike]:
+def normalize_vectors_xy(vectors: Sequence[RealSequence]) -> list[RealSequence]:
     """Normalise multiple vectors, assuming they lie in the XY plane.
 
     Parameters
@@ -618,7 +619,7 @@ def square_vectors(vectors: Sequence[Sequence[float]]) -> list[list[float]]:
 # ==============================================================================
 
 
-def add_vectors(u: VectorLike, v: VectorLike) -> list[RealInput]:
+def add_vectors(u: RealSequence, v: RealSequence) -> list[RealNumber]:
     """Add two vectors.
 
     Parameters
@@ -637,7 +638,7 @@ def add_vectors(u: VectorLike, v: VectorLike) -> list[RealInput]:
     return [a + b for (a, b) in zip(u, v)]
 
 
-def add_vectors_xy(u: VectorLike, v: VectorLike) -> list[RealInput]:
+def add_vectors_xy(u: RealSequence, v: RealSequence) -> list[RealNumber]:
     """Add two vectors, assuming they lie in the XY-plane.
 
     Parameters
@@ -656,7 +657,7 @@ def add_vectors_xy(u: VectorLike, v: VectorLike) -> list[RealInput]:
     return [u[0] + v[0], u[1] + v[1], 0.0]
 
 
-def subtract_vectors(u: VectorLike, v: VectorLike) -> list[RealInput]:
+def subtract_vectors(u: RealSequence, v: RealSequence) -> list[RealNumber]:
     """Subtract one vector from another.
 
     Parameters
@@ -675,7 +676,7 @@ def subtract_vectors(u: VectorLike, v: VectorLike) -> list[RealInput]:
     return [a - b for (a, b) in zip(u, v)]
 
 
-def subtract_vectors_xy(u: VectorLike, v: VectorLike) -> list[RealInput]:
+def subtract_vectors_xy(u: RealSequence, v: RealSequence) -> list[RealNumber]:
     """Subtract one vector from another, assuming they lie in the XY plane.
 
     Parameters
@@ -775,7 +776,7 @@ def divide_vectors_xy(u: Sequence[float], v: Sequence[float]) -> list[float]:
 # ==============================================================================
 
 
-def cross_vectors(u: VectorLike, v: VectorLike) -> list[RealInput]:
+def cross_vectors(u: RealSequence, v: RealSequence) -> list[RealNumber]:
     r"""Compute the cross product of two vectors.
 
     Parameters
@@ -830,7 +831,7 @@ def cross_vectors(u: VectorLike, v: VectorLike) -> list[RealInput]:
     ]
 
 
-def cross_vectors_xy(u: VectorLike, v: VectorLike) -> list[RealInput]:
+def cross_vectors_xy(u: RealSequence, v: RealSequence) -> list[RealNumber]:
     """Compute the cross product of two vectors, assuming they lie in the XY-plane.
 
     Parameters
@@ -861,7 +862,7 @@ def cross_vectors_xy(u: VectorLike, v: VectorLike) -> list[RealInput]:
     return [0.0, 0.0, u[0] * v[1] - u[1] * v[0]]
 
 
-def dot_vectors(u: VectorLike, v: VectorLike) -> RealInput:
+def dot_vectors(u: RealSequence, v: RealSequence) -> RealNumber:
     """Compute the dot product of two vectors.
 
     Parameters
@@ -885,7 +886,7 @@ def dot_vectors(u: VectorLike, v: VectorLike) -> RealInput:
     return sum(a * b for a, b in zip(u, v))
 
 
-def dot_vectors_xy(u: VectorLike, v: VectorLike) -> RealInput:
+def dot_vectors_xy(u: RealSequence, v: RealSequence) -> RealNumber:
     """Compute the dot product of two vectors, assuming they lie in the XY-plane.
 
     Parameters
@@ -915,7 +916,7 @@ def dot_vectors_xy(u: VectorLike, v: VectorLike) -> RealInput:
     return u[0] * v[0] + u[1] * v[1]
 
 
-def vector_component(u: VectorLike, v: VectorLike) -> list[RealInput]:
+def vector_component(u: RealSequence, v: RealSequence) -> list[RealNumber]:
     """Compute the component of u in the direction of v.
 
     Parameters
@@ -948,7 +949,7 @@ def vector_component(u: VectorLike, v: VectorLike) -> list[RealInput]:
     return scale_vector(v, x)
 
 
-def vector_component_xy(u: VectorLike, v: VectorLike) -> list[RealInput]:
+def vector_component_xy(u: RealSequence, v: RealSequence) -> list[RealNumber]:
     """Compute the component of u in the direction of v, assuming they lie in the XY-plane.
 
     Parameters
@@ -981,56 +982,15 @@ def vector_component_xy(u: VectorLike, v: VectorLike) -> list[RealInput]:
     return scale_vector_xy(v, x)
 
 
-# ==============================================================================
-# linalg
-# ==============================================================================
-
-
+@deprecated("compas.linalg.homogenize_vectors is deprecated. Use compas.linalg.homogenize for the current weight convention.")
 def homogenize_vectors(vectors: Sequence[Sequence[float]], w: float = 1.0) -> list[list[float]]:
-    """Homogenise a list of vectors.
-
-    Parameters
-    ----------
-    vectors
-        A list of vectors.
-    w
-        Homogenisation parameter.
-
-    Returns
-    -------
-    list[list[float]]
-        Homogenised vectors.
-
-    Notes
-    -----
-    Vectors described by XYZ components are homogenised by appending a homogenisation
-    parameter to the components, and by dividing each component by that parameter.
-    Homogenisatioon of vectors is often used in relation to transformations.
-
-    Examples
-    --------
-    >>> vectors = [[1.0, 0.0, 0.0]]
-    >>> homogenize_vectors(vectors)
-    [[1.0, 0.0, 0.0, 1.0]]
-
-    """
+    """Append the weight and divide each component by it."""
     return [[x / w, y / w, z / w, w] for x, y, z in vectors]
 
 
+@deprecated("compas.linalg.dehomogenize_vectors is deprecated. Use compas.linalg.dehomogenize for the current weight convention.")
 def dehomogenize_vectors(vectors: Sequence[Sequence[float]]) -> list[list[float]]:
-    """Dehomogenise a list of vectors.
-
-    Parameters
-    ----------
-    vectors
-        A list of vectors.
-
-    Returns
-    -------
-    list[list[float]]
-        Dehomogenised vectors.
-
-    """
+    """Remove the weight and multiply each component by it."""
     return [[x * w, y * w, z * w] for x, y, z, w in vectors]
 
 

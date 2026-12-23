@@ -14,7 +14,7 @@ from compas.geometry import Line
 from compas.geometry import Plane
 from compas.geometry import Point
 from compas.geometry import Vector
-from compas.typing import PointLike
+from compas.typing import RealSequence
 
 from .surface import Surface
 
@@ -118,7 +118,7 @@ class CylindricalSurface(Surface):
         return self.frame.point
 
     @center.setter
-    def center(self, point: PointLike) -> None:
+    def center(self, point: RealSequence) -> None:
         self.frame.point = point
 
     @property
@@ -187,7 +187,7 @@ class CylindricalSurface(Surface):
         return cls(radius, frame=Frame.from_plane(plane))
 
     @classmethod
-    def from_three_points(cls, a: PointLike, b: PointLike, c: PointLike) -> Self:
+    def from_three_points(cls, a: RealSequence, b: RealSequence, c: RealSequence) -> Self:
         """Construct a cylindrical from three points.
 
         Parameters

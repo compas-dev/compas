@@ -163,6 +163,13 @@ def test_treenode_add_returns_added_node():
     assert parent.add(child) is child
 
 
+def test_adding_a_child_again_does_not_duplicate_it(simple_tree):
+    branch1 = simple_tree.get_node_by_name("branch1")
+    leaf = branch1.children[0]
+    assert branch1.add(leaf) is leaf
+    assert [child.name for child in branch1.children] == ["leaf1_1", "leaf1_2"]
+
+
 def test_treenode_children_are_immutable(simple_tree):
     root = simple_tree.root
 

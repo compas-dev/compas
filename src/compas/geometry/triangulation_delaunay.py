@@ -6,8 +6,8 @@ from typing import Union
 
 from compas.plugins import pluggable
 from compas.tolerance import TOL
-from compas.typing import PointGroupsLike
-from compas.typing import PointsLike
+from compas.typing import RealSequenceGroups
+from compas.typing import RealSequences
 from compas.typing import VerticesFaces
 
 if TYPE_CHECKING:
@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 
 def _planar_coordinates(
-    points: PointsLike,
+    points: RealSequences,
     frame: "Union[Frame, None]",
     name: str,
     minimum: int,
@@ -160,7 +160,7 @@ def _validated_result(
     return vertex_source, triangle_source
 
 
-def delaunay_triangulation(points: PointsLike, *, frame: "Union[Frame, None]" = None) -> VerticesFaces:
+def delaunay_triangulation(points: RealSequences, *, frame: "Union[Frame, None]" = None) -> VerticesFaces:
     """Construct a planar Delaunay triangulation of points.
 
     Parameters
@@ -173,7 +173,7 @@ def delaunay_triangulation(points: PointsLike, *, frame: "Union[Frame, None]" = 
 
     Returns
     -------
-    tuple[PointsLike, IndexGroupsLike]
+    tuple[RealSequences, IndexSequences]
         Structural vertex and triangle buffers. Repeated source locations are
         coalesced and no vertices are inserted.
 
@@ -199,7 +199,7 @@ def delaunay_triangulation(points: PointsLike, *, frame: "Union[Frame, None]" = 
 
 
 @pluggable(category="triangulation")
-def _delaunay_triangulation(points: PointsLike, *, frame: "Union[Frame, None]" = None) -> VerticesFaces:
+def _delaunay_triangulation(points: RealSequences, *, frame: "Union[Frame, None]" = None) -> VerticesFaces:
     from scipy.spatial import Delaunay as ScipyDelaunay  # pyright: ignore[reportMissingImports]
 
     vertices, points_xy = _planar_coordinates(points, frame, "Delaunay input", 3)
@@ -208,11 +208,11 @@ def _delaunay_triangulation(points: PointsLike, *, frame: "Union[Frame, None]" =
 
 
 def constrained_delaunay_triangulation(
-    boundary: PointsLike,
+    boundary: RealSequences,
     *,
-    holes: PointGroupsLike = (),
-    constraints: PointGroupsLike = (),
-    points: PointsLike = (),
+    holes: RealSequenceGroups = (),
+    constraints: RealSequenceGroups = (),
+    points: RealSequences = (),
     frame: "Union[Frame, None]" = None,
 ) -> VerticesFaces:
     """Triangulate a constrained planar domain without inserting vertices.
@@ -233,7 +233,7 @@ def constrained_delaunay_triangulation(
 
     Returns
     -------
-    tuple[PointsLike, IndexGroupsLike]
+    tuple[RealSequences, IndexSequences]
         Structural vertex and triangle buffers with counterclockwise winding
         in the triangulation frame.
 
@@ -265,22 +265,22 @@ def constrained_delaunay_triangulation(
 
 @pluggable(category="triangulation")
 def _constrained_delaunay_triangulation(
-    boundary: PointsLike,
+    boundary: RealSequences,
     *,
-    holes: PointGroupsLike = (),
-    constraints: PointGroupsLike = (),
-    points: PointsLike = (),
+    holes: RealSequenceGroups = (),
+    constraints: RealSequenceGroups = (),
+    points: RealSequences = (),
     frame: "Union[Frame, None]" = None,
 ) -> VerticesFaces:
     raise NotImplementedError
 
 
 def conforming_delaunay_triangulation(
-    boundary: PointsLike,
+    boundary: RealSequences,
     *,
-    holes: PointGroupsLike = (),
-    constraints: PointGroupsLike = (),
-    points: PointsLike = (),
+    holes: RealSequenceGroups = (),
+    constraints: RealSequenceGroups = (),
+    points: RealSequences = (),
     max_edge_length: Union[float, None] = None,
     frame: "Union[Frame, None]" = None,
 ) -> VerticesFaces:
@@ -305,7 +305,7 @@ def conforming_delaunay_triangulation(
 
     Returns
     -------
-    tuple[PointsLike, IndexGroupsLike]
+    tuple[RealSequences, IndexSequences]
         Structural vertex and triangle buffers with counterclockwise winding
         in the triangulation frame.
 
@@ -344,11 +344,11 @@ def conforming_delaunay_triangulation(
 
 @pluggable(category="triangulation")
 def _conforming_delaunay_triangulation(
-    boundary: PointsLike,
+    boundary: RealSequences,
     *,
-    holes: PointGroupsLike = (),
-    constraints: PointGroupsLike = (),
-    points: PointsLike = (),
+    holes: RealSequenceGroups = (),
+    constraints: RealSequenceGroups = (),
+    points: RealSequences = (),
     max_edge_length: Union[float, None] = None,
     frame: "Union[Frame, None]" = None,
 ) -> VerticesFaces:

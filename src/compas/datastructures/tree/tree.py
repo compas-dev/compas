@@ -252,6 +252,10 @@ class TreeNode(Data, Generic[NodeT]):
     # Private helpers
     # =============================================================================
 
+    def _has_child(self, node: NodeT) -> bool:
+        """Return whether the node is already one of the children."""
+        return node in self._children
+
     def _add_child(self, node: NodeT, *, index: Union[int, None] = None) -> NodeT:
         if not isinstance(node, TreeNode):
             raise TypeError("The node is not a TreeNode object.")
@@ -261,7 +265,7 @@ class TreeNode(Data, Generic[NodeT]):
             raise ValueError("The node already has a parent, remove it from that parent first.")
         if node.tree is not None and node.tree is not self.tree:
             raise ValueError("The node is already part of another tree.")
-        if node in self._children:
+        if self._has_child(node):
             return node
         if index is None:
             self._children.append(node)

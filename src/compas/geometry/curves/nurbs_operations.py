@@ -4,11 +4,11 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING
 from typing import Union
 
-from compas.geometry._typing import TransformationType
+from compas.geometry._typing import TransformationLike
 from compas.plugins import PluginNotInstalledError
 from compas.plugins import pluggable
 from compas.typing import FilePath
-from compas.typing import PointLike
+from compas.typing import RealSequence
 
 if TYPE_CHECKING:
     from compas.geometry import Arc
@@ -24,7 +24,7 @@ def from_arc(arc: "Arc") -> "NurbsCurve":
 
 
 @pluggable(category="nurbscurve-factories")
-def from_interpolation(points: Sequence[PointLike], precision: float = 1e-3) -> "NurbsCurve":
+def from_interpolation(points: Sequence[RealSequence], precision: float = 1e-3) -> "NurbsCurve":
     raise PluginNotInstalledError
 
 
@@ -35,7 +35,7 @@ def from_native(native_curve: object) -> "NurbsCurve":
 
 @pluggable(category="nurbscurve-factories")
 def from_parameters(
-    points: Sequence[PointLike],
+    points: Sequence[RealSequence],
     weights: Sequence[float],
     knots: Sequence[float],
     multiplicities: Sequence[int],
@@ -46,7 +46,7 @@ def from_parameters(
 
 
 @pluggable(category="nurbscurve-factories")
-def from_points(points: Sequence[PointLike], degree: int = 3, is_periodic: bool = False) -> "NurbsCurve":
+def from_points(points: Sequence[RealSequence], degree: int = 3, is_periodic: bool = False) -> "NurbsCurve":
     raise PluginNotInstalledError
 
 
@@ -131,7 +131,7 @@ def curve_curvature_at(curve: "NurbsCurve", t: float) -> "Vector":
 
 
 @pluggable(category="nurbscurve-operations")
-def curve_transform(curve: "NurbsCurve", transformation: TransformationType) -> None:
+def curve_transform(curve: "NurbsCurve", transformation: TransformationLike) -> None:
     raise PluginNotInstalledError
 
 
@@ -141,7 +141,7 @@ def curve_reverse(curve: "NurbsCurve") -> None:
 
 
 @pluggable(category="nurbscurve-operations")
-def curve_closest_point(curve: "NurbsCurve", point: PointLike, return_parameter: bool = False) -> "Union[Point, tuple[Point, float]]":
+def curve_closest_point(curve: "NurbsCurve", point: RealSequence, return_parameter: bool = False) -> "Union[Point, tuple[Point, float]]":
     raise PluginNotInstalledError
 
 
