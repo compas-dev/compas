@@ -1,6 +1,9 @@
 """Pluggable operations for the backend-neutral NURBS curve wrapper."""
 
 from collections.abc import Sequence
+from math import ceil
+from math import cos
+from math import pi
 from typing import TYPE_CHECKING
 from typing import Union
 
@@ -20,7 +23,29 @@ if TYPE_CHECKING:
 
 @pluggable(category="nurbscurve-factories")
 def from_arc(arc: "Arc") -> "NurbsCurve":
-    raise PluginNotInstalledError
+    from .nurbs import NurbsCurve
+
+    sweep = arc.angle
+    if sweep == 0:
+        raise ValueError("An arc with zero sweep cannot be converted to a NURBS curve.")
+
+    # Use rational quadratic spans with a middle control point at the
+    # intersection of each pair of endpoint tangents.
+    span_count = ceil(abs(sweep) / (pi / 2))
+    weight = cos(sweep / (2 * span_count))
+    center = arc.center
+    points = [arc.point_at(0.0)]
+    weights = [1.0]
+    for span in range(span_count):
+        midpoint = arc.point_at((span + 0.5) / span_count)
+        points.extend([center + (midpoint - center) / weight, arc.point_at((span + 1) / span_count)])
+        weights.extend([weight, 1.0])
+    if abs(sweep) == 2 * pi:
+        points[-1] = points[0].copy()
+
+    knots = [span / span_count for span in range(span_count + 1)]
+    multiplicities = [3] + [2] * (span_count - 1) + [3]
+    return NurbsCurve.from_parameters(points, weights, knots, multiplicities, degree=2)
 
 
 @pluggable(category="nurbscurve-factories")

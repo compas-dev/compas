@@ -244,7 +244,7 @@ Declared in `compas.geometry.curves.nurbs_operations`.
 
 | Name | Parameters | Core default | Notes |
 |---|---|---|---|
-| `from_arc` | `arc` | no |  |
+| `from_arc` | `arc` | yes | Uses the backend's NURBS parameter constructor. |
 | `from_interpolation` | `points, precision=0.001` | no |  |
 | `from_native` | `native_curve` | no |  |
 | `from_parameters` | `points, weights, knots, multiplicities, degree, is_periodic=False` | no |  |

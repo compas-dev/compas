@@ -187,7 +187,11 @@ class NurbsCurve(Curve):
 
     @classmethod
     def from_arc(cls, arc: "Arc") -> "NurbsCurve":
-        """Construct a NURBS curve from an arc.
+        """Construct an exact NURBS representation of a circular arc.
+
+        The default implementation builds rational quadratic spans through
+        the backend's NURBS parameter constructor. The NURBS parameterization
+        may differ from the arc's angular parameterization.
 
         Parameters
         ----------
