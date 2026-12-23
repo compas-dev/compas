@@ -4,12 +4,19 @@
 
 These instructions apply to the entire repository.
 
+- Follow the [Code Contributions guide](docs/background/code.md) for
+  design, implementation, and documentation. COMPAS serves production use,
+  library developers, and people learning or teaching computational design.
 - Keep COMPAS focused on the host-independent core framework. Host integration
   packages such as `compas_rhino`, `compas_ghpython`, and `compas_blender` do
   not belong in this repository.
 - Preserve unrelated working-tree changes and keep patches focused.
 - Prefer the simplest Python implementation that expresses the required
   contract. Avoid speculative abstractions and compatibility layers.
+- Prefer established, peer-reviewed algorithms where they suit the problem.
+  Record the source, relevant assumptions, and adaptations when they help a
+  reader verify the implementation. Explain non-obvious decisions in code
+  and show public behaviour with short, runnable examples.
 - Do not break the public API of a released COMPAS 3 version before COMPAS 4.
   A change may improve architecture, API consistency, typing, or
   maintainability only if code written for earlier 3.x releases keeps working.
@@ -179,5 +186,10 @@ or decorative sections.
 - Test public behavior rather than implementation metadata. Cover construction,
   sequence and operator behavior, property setters, transformations, failure
   boundaries, and subclass-preserving constructors as applicable.
+- Support performance claims with a correctness-checked comparison on
+  representative workloads. Include input preparation and conversion when
+  callers pay those costs. Use the
+  [review guidance](docs/background/workflow.md#reviewing-changes) for evidence
+  appropriate to the change.
 - Build the relevant MkDocs pages when changes can affect rendered API
   documentation, signatures, or section parsing.
