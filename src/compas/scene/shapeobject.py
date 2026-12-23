@@ -18,6 +18,8 @@ from compas.geometry import Torus
 
 from .descriptors.color import ColorAttribute
 from .geometryobject import GeometryObject
+from .geometryobject import _accept_legacy_display_channels
+from .geometryobject import _LegacyDisplayChannel
 from .geometryobject import _resolve_renamed_setting
 from .sceneobject import SceneStateField
 
@@ -141,6 +143,12 @@ class ShapeObject(GeometryObject):
 
     edgecolor = ColorAttribute(inherit="contrastcolor")
 
+    show_surfaces = _LegacyDisplayChannel("show_fill")
+    show_lines = _LegacyDisplayChannel("show_edges")
+    surfacecolor = _LegacyDisplayChannel("color")
+    linecolor = _LegacyDisplayChannel("edgecolor")
+    linewidth = _LegacyDisplayChannel("edgewidth")
+
     _uses_generic_display_channels = False
     __scene_state_namespace__ = "compas.scene.ShapeObject"
     __scene_state_fields__ = (
@@ -149,6 +157,7 @@ class ShapeObject(GeometryObject):
         SceneStateField("vresolution", int, default=16, required=False, editable=True, update=_update_v_resolution),
     )
 
+    @_accept_legacy_display_channels
     def __init__(
         self,
         u: Union[int, None] = None,

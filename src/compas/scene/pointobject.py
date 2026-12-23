@@ -2,10 +2,12 @@
 
 from typing import Any
 from typing import Union
+from warnings import warn
 
 from compas.geometry import Point
 
 from .geometryobject import GeometryObject
+from .geometryobject import _LegacyDisplayChannel
 from .sceneobject import SceneStateField
 from .sceneobject import _positive_display_size
 
@@ -27,6 +29,7 @@ class PointObject(GeometryObject):
 
     """
 
+    pointcolor = _LegacyDisplayChannel("color")
     _uses_generic_display_channels = False
     __scene_state_namespace__ = "compas.scene.PointObject"
     __scene_state_fields__ = (SceneStateField("pointsize", (int, float), default=_DEFAULT_POINT_SIZE, required=False, editable=True),)
@@ -35,7 +38,8 @@ class PointObject(GeometryObject):
         if item is not None and not isinstance(item, Point):
             raise TypeError(f"PointObject requires a Point item. Received {type(item).__name__}.")
         pointcolor = kwargs.pop("pointcolor", None)
-        if kwargs.get("color") is None and pointcolor is not None:
+        if pointcolor is not None:
+            warn("pointcolor is deprecated. Use color instead.", DeprecationWarning, stacklevel=2)
             kwargs["color"] = pointcolor
         if kwargs.get("show_points") is False:
             kwargs["show"] = False

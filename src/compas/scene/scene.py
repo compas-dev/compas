@@ -672,6 +672,8 @@ class Scene(Data):
         self.tree.add(node, parent=parent_node, index=index)
         self._nodes[sceneobject.guid] = node
         self._objects[sceneobject.guid] = sceneobject
+        # Binding requires an existing scene reference. Register it first,
+        # then undo the attachment if the item cannot be bound.
         self._reference_item(sceneobject)
         sceneobject._scene = self
         if sceneobject.item_guid is not None and sceneobject._item is not None:
@@ -1016,6 +1018,8 @@ class Scene(Data):
         implementation = get_scene_operation(context_name, type(sceneobject), "draw")
         result = implementation(self, sceneobject, runtime)
         handles = list(result or [])
+        # Cleanup may need the runtime that created the drawing, even when
+        # the caller supplies no runtime or the handler returns no handles.
         self._resources.setdefault(context_name, {})[sceneobject.guid] = (runtime, handles)
         return handles
 

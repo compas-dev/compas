@@ -29,9 +29,11 @@ from compas.geometry import Parabola
 from compas.geometry import PlanarSurface
 from compas.geometry import Plane
 from compas.geometry import Point
+from compas.geometry import Pointcloud
 from compas.geometry import Polygon
 from compas.geometry import PolygonalSurface
 from compas.geometry import Polyline
+from compas.geometry import Polyhedron
 from compas.geometry import Shape
 from compas.geometry import Sphere
 from compas.geometry import Torus
@@ -324,22 +326,89 @@ def test_geometry_object_preserves_released_channel_arguments():
 
 def test_point_object_accepts_released_point_channel_options():
     item = Point(1, 2, 3)
-    occurrence = Scene().add(item, show_points=True, pointcolor=Color.red(), linecolor=Color.green(), pointsize=7)
+    with pytest.warns(DeprecationWarning, match="Use color"):
+        occurrence = Scene().add(item, show_points=True, color=Color.blue(), pointcolor=Color.red(), linecolor=Color.green(), pointsize=7)
 
     assert occurrence.point is occurrence.geometry is item
-    assert occurrence.color == occurrence.pointcolor == Color.red()
+    assert occurrence.color == Color.red()
     assert occurrence.show and occurrence.pointsize == 7
     assert not Scene().add(item, show_points=False).show
+    restored = PointObject.from_jsonstring(occurrence.to_jsonstring())
+    with pytest.warns(DeprecationWarning, match="Use color"):
+        assert restored.pointcolor == Color.red()
+        restored.pointcolor = Color.green()
+    assert restored.color == Color.green()
 
 
 def test_box_generic_channel_arguments_configure_semantic_display():
-    box = Scene().add(Box(), show_surfaces=False, show_lines=False, show_edges=True, show_points=True, pointcolor=Color.red(), pointsize=9)
+    with pytest.warns(DeprecationWarning):
+        box = Scene().add(Box(), show_surfaces=False, show_lines=False, show_edges=True, show_points=True, pointcolor=Color.red(), pointsize=9)
 
-    assert not box.show_fill and not box.show_surfaces
-    assert box.show_edges and box.show_lines
+    assert not box.show_fill and box.show_edges
     assert box.show_vertices and box.vertexcolor == Color.red() and box.vertexsize == 9
-    box.show_surfaces = True
+    with pytest.warns(DeprecationWarning, match="Use show_fill"):
+        box.show_surfaces = True
     assert box.show_fill
+
+
+@pytest.mark.parametrize(
+    ("item", "accessor"),
+    [
+        (Line([0, 0, 0], [1, 0, 0]), "geometry"),
+        (Polyline([[0, 0, 0], [1, 0, 0]]), "geometry"),
+        (Circle(2), "geometry"),
+        (Polygon([[0, 0, 0], [1, 0, 0], [0, 1, 0]]), "geometry"),
+        (Pointcloud([[0, 0, 0]]), "geometry"),
+        (Box(1).to_polygonal_surface(), "geometry"),
+        (Polyhedron.from_platonicsolid(4), "geometry"),
+        (Box(), "shape"),
+    ],
+)
+def test_specialized_objects_preserve_read_only_geometry_accessors(item, accessor):
+    occurrence = Scene().add(item)
+    assert getattr(occurrence, accessor) is occurrence.item is item
+    with pytest.raises(AttributeError):
+        setattr(occurrence, accessor, item.copy())
+
+
+@pytest.mark.parametrize(
+    ("item", "old_name", "current_fields", "legacy", "modern"),
+    [
+        (Sphere(1), "show_surfaces", ("show_fill",), False, True),
+        (PlanarSurface(), "show_lines", ("show_boundary", "show_isocurves"), True, False),
+        (Frame.worldXY(), "show_points", ("show_origin",), True, False),
+        (Plane.worldXY(), "linewidth", ("boundarywidth", "normalwidth"), 3, 5),
+        (Vector(1, 0, 0), "linecolor", ("color",), Color.red(), Color.blue()),
+    ],
+)
+def test_semantic_objects_share_state_with_released_display_aliases(item, old_name, current_fields, legacy, modern):
+    scene = Scene()
+    options = {old_name: legacy, current_fields[0]: modern}
+    with pytest.warns(DeprecationWarning, match=current_fields[0]):
+        occurrence = scene.add(item, **options)
+    assert getattr(occurrence, current_fields[0]) == modern
+    for field in current_fields[1:]:
+        assert getattr(occurrence, field) == legacy
+
+    with pytest.warns(DeprecationWarning, match=current_fields[0]):
+        setattr(occurrence, old_name, legacy)
+    for field in current_fields:
+        assert getattr(occurrence, field) == legacy
+
+    restored = Scene.from_jsonstring(scene.to_jsonstring()).object(occurrence.guid)
+    with pytest.warns(DeprecationWarning, match=current_fields[0]):
+        assert getattr(restored, old_name) == legacy
+    assert all(getattr(restored, field) == legacy for field in current_fields)
+
+
+def test_display_alias_respects_explicit_automatic_color_and_positional_width():
+    with pytest.warns(DeprecationWarning, match="edgecolor"):
+        shape = ShapeObject(item=Sphere(1), linecolor=Color.red(), edgecolor=None)
+    assert shape.edgecolor is None
+
+    with pytest.warns(DeprecationWarning, match="axiswidth"):
+        frame = FrameObject(None, 3.0, linewidth=8, item=Frame.worldXY())
+    assert frame.axiswidth == 3.0
 
 
 @pytest.mark.parametrize(("kind", "setting"), [(FrameObject, "axislength"), (PlaneObject, "basesize")])
@@ -906,7 +975,24 @@ def test_update_editable_attribute_uses_default_and_declared_data_mutation():
 
 def test_builtin_editable_attributes_match_stable_object_state():
     assert list(SceneObject.editable_attributes()) == ["name", "opacity", "show", "color"]
-    assert GeometryObject.editable_attributes() == SceneObject.editable_attributes()
+    assert list(GeometryObject.editable_attributes()) == [
+        "name",
+        "opacity",
+        "show",
+        "color",
+        "show_points",
+        "show_lines",
+        "show_surfaces",
+        "pointcolor",
+        "linecolor",
+        "surfacecolor",
+        "pointsize",
+        "linewidth",
+    ]
+    geometry = GeometryObject()
+    geometry.update_editable_attribute("linewidth", 2)
+    assert GeometryObject.from_jsonstring(geometry.to_jsonstring()).linewidth == 2
+    assert "linewidth" not in ShapeObject.editable_attributes()
     assert list(MeshObject.editable_attributes()) == [
         "name",
         "opacity",

@@ -8,10 +8,17 @@ from compas.data import json_dumps
 from compas.datastructures import Graph
 from compas.datastructures import Mesh
 from compas.datastructures import VolMesh
+from compas.geometry import Arc
+from compas.geometry import Bezier
 from compas.geometry import Box
 from compas.geometry import Circle
 from compas.geometry import Line
 from compas.geometry import PlanarSurface
+from compas.geometry import Point
+from compas.geometry import Pointcloud
+from compas.geometry import Polygon
+from compas.geometry import Polyline
+from compas.geometry import Polyhedron
 from compas.geometry import Translation
 from compas.scene import DimensionStyle
 from compas.scene import DistanceDimension
@@ -631,6 +638,48 @@ def test_migrate_embedded_surface_and_box_preserves_legacy_channels():
     assert surfaceobject.boundarycolor == Color.blue() and surfaceobject.isocurvecolor == Color.green()
     assert isinstance(boxobject, BoxObject)
     assert boxobject.show_vertices and boxobject.vertexcolor == Color.red() and boxobject.vertexsize == 9
+
+
+@pytest.mark.parametrize(
+    ("item", "expected"),
+    [
+        (Line([0, 0, 0], [1, 0, 0]), {"show": False, "linecolor": Color.green(), "linewidth": 2}),
+        (Polyline([[0, 0, 0], [1, 0, 0]]), {"show": False, "linecolor": Color.green()}),
+        (Polygon([[0, 0, 0], [1, 0, 0], [0, 1, 0]]), {"show_fill": False, "show_boundary": False, "boundarycolor": Color.green(), "boundarywidth": 4}),
+        (Arc(2, 0, 1), {"show_endpoints": True, "endpointcolor": Color.red(), "endpointsize": 7}),
+        (Bezier([[0, 0, 0], [1, 0, 0]]), {"show_lines": False, "show_endpoints": True, "endpointcolor": Color.red()}),
+        (Circle(2), {"show_lines": False, "linecolor": Color.green(), "linewidth": 2}),
+        (Point(0, 0, 0), {"color": Color.red(), "show": True, "pointsize": 7}),
+        (Pointcloud([[0, 0, 0]]), {"color": Color.red(), "show_points": True, "pointsize": 7}),
+        (Polyhedron.from_platonicsolid(4), {"show_vertices": True, "show_edges": False, "show_faces": False, "vertexsize": 7}),
+        (Box(1).to_polygonal_surface(), {"show_vertices": True, "show_edges": False, "show_faces": False, "edgewidth": 2}),
+    ],
+)
+def test_embedded_geometry_channels_survive_specialization_and_roundtrip(item, expected):
+    settings = {
+        "color": Color.blue(),
+        "show_points": True,
+        "show_lines": False,
+        "show_surfaces": False,
+        "pointcolor": Color.red(),
+        "linecolor": Color.green(),
+        "surfacecolor": Color.blue(),
+        "pointsize": 7,
+        "linewidth": 2,
+    }
+    if isinstance(item, Polygon):
+        settings["boundarywidth"] = 4
+    children = [{"item": str(item.guid), "settings": settings, "children": []}]
+    payload = {"name": "Embedded", "root": {"settings": {}, "children": children}, "items": [item]}
+    scene = Scene.from_legacy_data(json.loads(json_dumps(payload)))
+    occurrence = scene.objects[0]
+    restored = Scene.from_jsonstring(scene.to_jsonstring())
+    restored.bind_many(scene.item_store.values())
+    loaded = restored.object(occurrence.guid)
+
+    assert loaded.item is occurrence.item
+    for name, value in expected.items():
+        assert getattr(occurrence, name) == getattr(loaded, name) == value
 
 
 def test_mesh_constructor_and_current_schema_share_visibility_defaults():

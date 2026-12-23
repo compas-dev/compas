@@ -75,6 +75,40 @@ _PRIMARY_GEOMETRY_COLORS = {
     "SurfaceObject": "surfacecolor",
     "VectorObject": "linecolor",
 }
+_STROKE_CHANNELS = {"linecolor": "linecolor", "linewidth": "linewidth"}
+_ENDPOINT_CHANNELS = {"show_endpoints": "show_points", "endpointcolor": "pointcolor", "endpointsize": "pointsize"}
+_INDEXED_BOUNDARY_CHANNELS = {
+    **_BOX_CORNERS,
+    "show_edges": "show_lines",
+    "edgecolor": "linecolor",
+    "edgewidth": "linewidth",
+    "show_faces": "show_surfaces",
+    "facecolor": "surfacecolor",
+}
+_PLANAR_BOUNDARY_CHANNELS = {
+    "show_fill": "show_surfaces",
+    "color": "surfacecolor",
+    "show_boundary": "show_lines",
+    "boundarycolor": "linecolor",
+    "boundarywidth": "linewidth",
+}
+# The old tree stored generic settings on each node. Reading it selects the
+# current class from the embedded item, so these settings must fit that constructor.
+_EMBEDDED_GEOMETRY_CHANNELS = {
+    **_GEOMETRY_CHANNELS,
+    **{name: _STROKE_CHANNELS for name in ("LineObject", "PolylineObject")},
+    **{name: {**_STROKE_CHANNELS, **_ENDPOINT_CHANNELS} for name in ("ArcObject", "ParabolaObject", "HyperbolaObject")},
+    **{name: {**_STROKE_CHANNELS, "show_lines": "show_lines"} for name in ("CircleObject", "EllipseObject")},
+    "CurveObject": {**_STROKE_CHANNELS, **_ENDPOINT_CHANNELS, "show_lines": "show_lines"},
+    "PointObject": {"pointsize": "pointsize", "show_points": "show_points"},
+    "PointcloudObject": {"pointsize": "pointsize", "show_points": "show_points"},
+    "BrepObject": {**_GEOMETRY_CHANNELS["BoxObject"], "color": "surfacecolor"},
+    "PolyhedronObject": _INDEXED_BOUNDARY_CHANNELS,
+    "PolygonalSurfaceObject": _INDEXED_BOUNDARY_CHANNELS,
+    "PolygonObject": _PLANAR_BOUNDARY_CHANNELS,
+    "PlanarRegionObject": _PLANAR_BOUNDARY_CHANNELS,
+}
+_SINGLE_STROKE_OBJECTS = {"LineObject", "PolylineObject", "ArcObject", "ParabolaObject", "HyperbolaObject"}
 
 _DISPLAY_FIELD_NAMES = {
     "anchor_color": "anchorcolor",
@@ -423,14 +457,27 @@ def _migrate_tree_settings(name: str, fields: dict[str, Any]) -> dict[str, Any]:
 
     """
     settings = _migrate_fields(name, fields)
+    # Start with current names so explicit settings win when an older name is also present.
     current = {key: value for key, value in settings.items() if key not in _DISPLAY_FIELD_NAMES}
     for key, value in settings.items():
         current.setdefault(_DISPLAY_FIELD_NAMES.get(key, key), value)
-    for key, value in _legacy_geometry_channels(name, fields).items():
-        current.setdefault(_DISPLAY_FIELD_NAMES.get(key, key), value)
+    if name in _EMBEDDED_GEOMETRY_CHANNELS:
+        channels = {_DISPLAY_FIELD_NAMES.get(key, key): old for key, old in _EMBEDDED_GEOMETRY_CHANNELS[name].items()}
+        # Consume only known generic fields. Other settings still reach the constructor.
+        for key in _GEOMETRY_FIELDS.difference(channels):
+            current.pop(key, None)
+        for key, old in channels.items():
+            if old in fields:
+                current.setdefault(key, fields[old])
     primary = _PRIMARY_GEOMETRY_COLORS.get(name)
     if primary and fields.get(primary) is not None:
         current.setdefault("color", fields[primary])
+    if name in {"PointObject", "PointcloudObject"} and fields.get("pointcolor") is not None:
+        current["color"] = fields["pointcolor"]
+    # These types use object visibility for the stroke. Visible endpoint
+    # markers need the object to stay visible even when the old stroke was hidden.
+    if name in _SINGLE_STROKE_OBJECTS and fields.get("show_lines") is False and not current.get("show_endpoints", False):
+        current["show"] = False
     if name == "BoxObject":
         for key in ("u", "v", "uresolution", "vresolution"):
             current.pop(key, None)

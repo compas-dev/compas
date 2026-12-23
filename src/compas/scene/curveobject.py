@@ -167,6 +167,8 @@ class CurveObject(_StrokeObject):
         if value < 1:
             raise ValueError("Curve resolution should be at least one segment.")
         if value < 3:
+            # A complete loop needs at least three segments. Use the curve's
+            # sampling rules to check this before replacing the current resolution.
             try:
                 curve = self.item
             except SceneItemNotBoundError:

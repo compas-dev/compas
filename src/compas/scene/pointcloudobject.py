@@ -89,6 +89,11 @@ class PointcloudObject(SceneObject):
         return item
 
     @property
+    def geometry(self) -> Pointcloud:
+        """Return the represented pointcloud in item coordinates."""
+        return self.pointcloud
+
+    @property
     def pointsize(self) -> float:
         """Return the marker size in logical pixels.
 

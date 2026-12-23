@@ -10,6 +10,8 @@ from compas.geometry import Box
 
 from .descriptors.color import ColorAttribute
 from .geometryobject import GeometryObject
+from .geometryobject import _accept_legacy_display_channels
+from .geometryobject import _LegacyDisplayChannel
 from .sceneobject import SceneStateField
 from .shapeobject import _SHAPE_DISPLAY_FIELDS
 
@@ -31,6 +33,15 @@ class BoxObject(GeometryObject):
 
     edgecolor: ColorAttribute = ColorAttribute(inherit="contrastcolor")
     vertexcolor: ColorAttribute = ColorAttribute(inherit="vertexcontrastcolor")
+    show_surfaces = _LegacyDisplayChannel("show_fill")
+    show_lines = _LegacyDisplayChannel("show_edges")
+    show_points = _LegacyDisplayChannel("show_vertices")
+    surfacecolor = _LegacyDisplayChannel("color")
+    linecolor = _LegacyDisplayChannel("edgecolor")
+    pointcolor = _LegacyDisplayChannel("vertexcolor")
+    linewidth = _LegacyDisplayChannel("edgewidth")
+    pointsize = _LegacyDisplayChannel("vertexsize")
+
     _uses_generic_display_channels = False
     __scene_state_namespace__ = "compas.scene.BoxObject"
     __scene_state_fields__ = (
@@ -40,6 +51,7 @@ class BoxObject(GeometryObject):
         SceneStateField("vertexsize", (int, float), default=6.0, required=False, editable=True),
     )
 
+    @_accept_legacy_display_channels
     def __init__(
         self,
         item: Union[Box, None] = None,
@@ -86,46 +98,14 @@ class BoxObject(GeometryObject):
             raise TypeError(f"BoxObject requires a Box item. Received {type(item).__name__}.")
         kwargs.pop("uresolution", None)
         kwargs.pop("vresolution", None)
-        if kwargs.get("color") is None and kwargs.get("surfacecolor") is not None:
-            kwargs["color"] = kwargs["surfacecolor"]
         super().__init__(item=item, **kwargs)
-        if show_fill is not None:
-            self.show_fill = show_fill
-        if show_edges is not None:
-            self.show_edges = show_edges
-        self.edgecolor = edgecolor if edgecolor is not None else kwargs.get("linecolor")
-        self.edgewidth = edgewidth if edgewidth is not None else kwargs.get("linewidth", 1.0)
-        if show_vertices is not None:
-            self.show_vertices = show_vertices
-        self.vertexcolor = vertexcolor if vertexcolor is not None else kwargs.get("pointcolor")
-        self.vertexsize = vertexsize if vertexsize is not None else kwargs.get("pointsize", 6.0)
-
-    @property
-    def show_surfaces(self) -> bool:
-        """Return the box fill visibility. Use `show_fill`."""
-        return self.show_fill
-
-    @show_surfaces.setter
-    def show_surfaces(self, value: bool) -> None:
-        self.show_fill = value
-
-    @property
-    def show_lines(self) -> bool:
-        """Return the box edge visibility. Use `show_edges`."""
-        return self.show_edges
-
-    @show_lines.setter
-    def show_lines(self, value: bool) -> None:
-        self.show_edges = value
-
-    @property
-    def show_points(self) -> bool:
-        """Return the box corner visibility. Use `show_vertices`."""
-        return self.show_vertices
-
-    @show_points.setter
-    def show_points(self, value: bool) -> None:
-        self.show_vertices = value
+        self.show_fill = True if show_fill is None else show_fill
+        self.show_edges = True if show_edges is None else show_edges
+        self.edgecolor = edgecolor
+        self.edgewidth = 1.0 if edgewidth is None else edgewidth
+        self.show_vertices = False if show_vertices is None else show_vertices
+        self.vertexcolor = vertexcolor
+        self.vertexsize = 6.0 if vertexsize is None else vertexsize
 
     @property
     def box(self) -> Box:
@@ -147,6 +127,11 @@ class BoxObject(GeometryObject):
         if not isinstance(item, Box):
             raise TypeError(f"BoxObject {self.name!r} requires a Box binding. Received {type(item).__name__}.")
         return item
+
+    @property
+    def shape(self) -> Box:
+        """Return the represented box through the shape accessor."""
+        return self.box
 
     @classmethod
     def _from_shape(cls, previous: "ShapeObject") -> "BoxObject":

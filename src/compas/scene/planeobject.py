@@ -9,6 +9,8 @@ from compas.geometry import Plane
 
 from .descriptors.color import ColorAttribute
 from .geometryobject import GeometryObject
+from .geometryobject import _accept_legacy_display_channels
+from .geometryobject import _LegacyDisplayChannel
 from .geometryobject import _reference_display_size
 from .geometryobject import _resolve_renamed_setting
 from .sceneobject import SceneStateField
@@ -55,6 +57,12 @@ class PlaneObject(GeometryObject):
     basepointcolor = ColorAttribute()
     normalcolor = ColorAttribute()
 
+    surfacecolor = _LegacyDisplayChannel("color")
+    linecolor = _LegacyDisplayChannel("boundarycolor", "normalcolor")
+    linewidth = _LegacyDisplayChannel("boundarywidth", "normalwidth")
+    pointcolor = _LegacyDisplayChannel("basepointcolor")
+    pointsize = _LegacyDisplayChannel("basepointsize")
+
     _uses_generic_display_channels = False
     __scene_state_namespace__ = "compas.scene.PlaneObject"
     __scene_state_fields__ = (
@@ -69,6 +77,7 @@ class PlaneObject(GeometryObject):
         SceneStateField("normalwidth", (int, float), default=1.0, required=False, editable=True),
     )
 
+    @_accept_legacy_display_channels
     def __init__(
         self,
         size: Union[float, None] = None,

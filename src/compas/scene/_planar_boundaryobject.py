@@ -4,6 +4,7 @@ from typing import Any
 from typing import Generic
 from typing import TypeVar
 from typing import Union
+from typing import cast
 
 from compas.colors import Color
 from compas.geometry import PlanarRegion
@@ -84,6 +85,11 @@ class _PlanarBoundaryObject(SceneObject, Generic[_Item]):
         self.show_boundary = show_boundary
         self.boundarycolor = boundarycolor
         self.boundarywidth = boundarywidth
+
+    @property
+    def geometry(self) -> _Item:
+        """Return the represented planar geometry in item coordinates."""
+        return cast(_Item, self.item)
 
     @property
     def boundarywidth(self) -> float:

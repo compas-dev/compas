@@ -2,10 +2,12 @@
 
 from typing import Any
 from typing import Union
+from typing import cast
 
 from typing_extensions import Self
 
 from compas.colors import Color
+from compas.geometry import Geometry
 
 from .descriptors.color import ColorAttribute
 from .sceneobject import SceneObject
@@ -84,3 +86,8 @@ class _StrokeObject(SceneObject):
         """
         super().__init__(**kwargs)
         self.linecolor = linecolor
+
+    @property
+    def geometry(self) -> Geometry:
+        """Return the represented line or curve in item coordinates."""
+        return cast(Geometry, self.item)

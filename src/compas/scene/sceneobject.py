@@ -199,6 +199,8 @@ class SceneObject(Data):
             if not isinstance(values, dict):
                 raise TypeError(f"Scene-object extension '{namespace}' should be a mapping.")
             field_names = {field.name for field in fields}
+            # Keep unfamiliar values so another version or package can read
+            # them after a round trip.
             extra = set(values) - field_names
             if extra:
                 unknown_extensions[namespace] = {name: values[name] for name in extra}

@@ -10,6 +10,8 @@ from compas.geometry import Vector
 
 from .descriptors.color import ColorAttribute
 from .geometryobject import GeometryObject
+from .geometryobject import _accept_legacy_display_channels
+from .geometryobject import _LegacyDisplayChannel
 from .sceneobject import SceneStateField
 
 
@@ -42,6 +44,11 @@ class VectorObject(GeometryObject):
 
     anchorcolor = ColorAttribute()
 
+    show_points = _LegacyDisplayChannel("show_anchor")
+    pointcolor = _LegacyDisplayChannel("anchorcolor")
+    pointsize = _LegacyDisplayChannel("anchorsize")
+    linecolor = _LegacyDisplayChannel("color")
+
     _uses_generic_display_channels = False
     __scene_state_namespace__ = "compas.scene.VectorObject"
     __scene_state_fields__ = (
@@ -52,6 +59,7 @@ class VectorObject(GeometryObject):
         SceneStateField("anchorsize", (int, float), default=1.0, required=False, editable=True),
     )
 
+    @_accept_legacy_display_channels
     def __init__(
         self,
         anchor: Union[Point, None] = None,

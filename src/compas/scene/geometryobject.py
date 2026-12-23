@@ -1,12 +1,19 @@
 """Common authored display channels for Core geometry occurrences."""
 
+from functools import wraps
+from inspect import Parameter
+from inspect import signature
 from math import isfinite
 from typing import Any
+from typing import Callable
 from typing import ClassVar
 from typing import TypeVar
 from typing import Union
 from typing import cast
 from warnings import warn
+
+from typing_extensions import Concatenate
+from typing_extensions import ParamSpec
 
 from compas.colors import Color
 from compas.colors.color import ColorInput
@@ -18,6 +25,74 @@ from .sceneobject import SceneObject
 from .sceneobject import SceneStateField
 
 _Setting = TypeVar("_Setting", int, float)
+_Owner = TypeVar("_Owner", bound="GeometryObject")
+_Parameters = ParamSpec("_Parameters")
+_GEOMETRY_STATE_NAMESPACE = "compas.scene.GeometryObject"
+
+
+class _LegacyDisplayChannel(property):
+    """Alias an old geometry channel to one or more current fields.
+
+    The current fields own the saved values. A read of an old visibility switch
+    reports whether any of its current channels are visible. A write applies
+    the same value to every corresponding channel.
+
+    """
+
+    def __init__(self, *fields: str) -> None:
+        self.fields = fields
+        super().__init__(self._get, self._set, doc=f"Deprecated alias for {' and '.join(fields)}.")
+
+    def __set_name__(self, owner: type, name: str) -> None:
+        self.name = name
+
+    def _warn(self, stacklevel: int = 3) -> None:
+        warn(f"{self.name} is deprecated. Use {' and '.join(self.fields)} instead.", DeprecationWarning, stacklevel=stacklevel)
+
+    def _get(self, owner: "GeometryObject") -> Any:
+        self._warn()
+        field = self.fields[0]
+        value = getattr(owner, field)
+        if isinstance(value, bool):
+            return any(getattr(owner, name) for name in self.fields)
+        return value if value is not None else owner.automatic_color(field) or owner.color
+
+    def _set(self, owner: "GeometryObject", value: Any) -> None:
+        self._warn()
+        for field in self.fields:
+            setattr(owner, field, value)
+
+
+def _accept_legacy_display_channels(
+    init: Callable[Concatenate[_Owner, _Parameters], None],
+) -> Callable[Concatenate[_Owner, _Parameters], None]:
+    """Translate legacy keywords while preserving explicit current arguments.
+
+    The original signature remains available for documentation and API
+    inspection. The constructor still owns the defaults and validation.
+
+    """
+    # Inspect the signature at class definition time to keep it off the construction path.
+    positional = tuple(name for name, param in signature(init).parameters.items() if param.kind in (Parameter.POSITIONAL_ONLY, Parameter.POSITIONAL_OR_KEYWORD))[1:]
+
+    @wraps(init)
+    def initialize(self: _Owner, /, *args: _Parameters.args, **kwargs: _Parameters.kwargs) -> None:
+        settings: dict[str, Any] = {}
+        for name in tuple(kwargs):
+            alias = getattr(type(self), name, None)
+            if isinstance(alias, _LegacyDisplayChannel):
+                alias._warn()
+                value = kwargs.pop(name)
+                for field in alias.fields:
+                    settings.setdefault(field, value)
+        # A supplied current value wins, including an explicit None for automatic color.
+        for name in positional[: len(args)]:
+            settings.pop(name, None)
+        for name, value in settings.items():
+            kwargs.setdefault(name, value)
+        init(self, *args, **kwargs)
+
+    return initialize
 
 
 def _resolve_renamed_setting(old: str, value: Union[_Setting, None], new: str, replacement: Union[_Setting, None], default: _Setting) -> _Setting:
@@ -69,17 +144,17 @@ class GeometryObject(SceneObject):
     pointcolor = ColorAttribute()
     linecolor = ColorAttribute()
     surfacecolor = ColorAttribute()
-
+    __scene_state_namespace__ = _GEOMETRY_STATE_NAMESPACE
     _uses_generic_display_channels: ClassVar[bool] = True
     _generic_state_fields: tuple[SceneStateField[Any], ...] = (
-        SceneStateField("show_points", bool, default=False, required=False),
-        SceneStateField("show_lines", bool, default=True, required=False),
-        SceneStateField("show_surfaces", bool, default=True, required=False),
-        SceneStateField("pointcolor", (Color, type(None)), default=None, required=False),
-        SceneStateField("linecolor", (Color, type(None)), default=None, required=False),
-        SceneStateField("surfacecolor", (Color, type(None)), default=None, required=False),
-        SceneStateField("pointsize", (int, float), default=1.0, required=False),
-        SceneStateField("linewidth", (int, float), default=1.0, required=False),
+        SceneStateField("show_points", bool, default=False, required=False, editable=True),
+        SceneStateField("show_lines", bool, default=True, required=False, editable=True),
+        SceneStateField("show_surfaces", bool, default=True, required=False, editable=True),
+        SceneStateField("pointcolor", (Color, type(None)), default=None, required=False, editable=True),
+        SceneStateField("linecolor", (Color, type(None)), default=None, required=False, editable=True),
+        SceneStateField("surfacecolor", (Color, type(None)), default=None, required=False, editable=True),
+        SceneStateField("pointsize", (int, float), default=1.0, required=False, editable=True),
+        SceneStateField("linewidth", (int, float), default=1.0, required=False, editable=True),
     )
 
     def __init__(
@@ -117,14 +192,24 @@ class GeometryObject(SceneObject):
                 raise TypeError("GeometryObject received two items.")
             item, pointcolor = pointcolor, None
         super().__init__(item=item, **kwargs)
-        self.pointcolor = pointcolor or self.color
-        self.linecolor = linecolor or self.color
-        self.surfacecolor = surfacecolor or self.color
-        self.pointsize = pointsize
-        self.linewidth = linewidth
-        self.show_points = show_points
-        self.show_lines = show_lines
-        self.show_surfaces = show_surfaces
+        # Generic defaults belong only to independent channels. Assigning them
+        # through an alias would write to fields owned by the subclass.
+        if not isinstance(type(self).pointcolor, _LegacyDisplayChannel):
+            self.pointcolor = pointcolor or self.color
+        if not isinstance(type(self).linecolor, _LegacyDisplayChannel):
+            self.linecolor = linecolor or self.color
+        if not isinstance(type(self).surfacecolor, _LegacyDisplayChannel):
+            self.surfacecolor = surfacecolor or self.color
+        if not isinstance(getattr(type(self), "pointsize", None), _LegacyDisplayChannel):
+            self.pointsize = pointsize
+        if not isinstance(getattr(type(self), "linewidth", None), _LegacyDisplayChannel):
+            self.linewidth = linewidth
+        if not isinstance(getattr(type(self), "show_points", None), _LegacyDisplayChannel):
+            self.show_points = show_points
+        if not isinstance(getattr(type(self), "show_lines", None), _LegacyDisplayChannel):
+            self.show_lines = show_lines
+        if not isinstance(getattr(type(self), "show_surfaces", None), _LegacyDisplayChannel):
+            self.show_surfaces = show_surfaces
 
     @property
     def geometry(self) -> Geometry:
@@ -157,9 +242,10 @@ class GeometryObject(SceneObject):
         """
         fields = super().scene_state_fields()
         if cls._uses_generic_display_channels:
+            # A subclass can declare its own field for the same attribute.
+            # Keep one saved value for that attribute and inherit the rest.
             attributes = {field.attribute for declarations in fields.values() for field in declarations}
             generic = tuple(field for field in cls._generic_state_fields if field.attribute not in attributes)
             if generic:
-                namespace = "compas.scene.GeometryObject"
-                fields[namespace] = (*fields.get(namespace, ()), *generic)
+                fields[_GEOMETRY_STATE_NAMESPACE] = (*fields.get(_GEOMETRY_STATE_NAMESPACE, ()), *generic)
         return fields

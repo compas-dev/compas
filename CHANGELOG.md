@@ -78,6 +78,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Restored point channel options used by released COMPAS Viewer when adding a point.
 * Restored the generic display settings of `GeometryObject` so consumers can continue to pass and read their point, line, and surface settings.
+* Restored editing on generic geometry channels and read-only geometry access on specialised scene objects. Deprecated display aliases update the corresponding current fields and survive a Scene round trip.
+* Preserved point marker color precedence and translated supported legacy geometry settings when importing embedded Scene trees.
 * Preserve VolMesh half-face keys and topology on JSON round trips.
 * Reject unsupported COMPAS 2 scene payloads with a schema validation error.
 

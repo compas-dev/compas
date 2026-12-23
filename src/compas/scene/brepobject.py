@@ -9,6 +9,8 @@ from compas.geometry import Brep
 
 from .descriptors.color import ColorAttribute
 from .geometryobject import GeometryObject
+from .geometryobject import _accept_legacy_display_channels
+from .geometryobject import _LegacyDisplayChannel
 from .sceneobject import SceneStateField
 
 
@@ -27,6 +29,15 @@ class BrepObject(GeometryObject):
 
     edgecolor: ColorAttribute = ColorAttribute(inherit="contrastcolor")
     vertexcolor: ColorAttribute = ColorAttribute(inherit="vertexcontrastcolor")
+    show_surfaces = _LegacyDisplayChannel("show_fill")
+    show_lines = _LegacyDisplayChannel("show_edges")
+    show_points = _LegacyDisplayChannel("show_vertices")
+    surfacecolor = _LegacyDisplayChannel("color")
+    linecolor = _LegacyDisplayChannel("edgecolor")
+    pointcolor = _LegacyDisplayChannel("vertexcolor")
+    linewidth = _LegacyDisplayChannel("edgewidth")
+    pointsize = _LegacyDisplayChannel("vertexsize")
+
     _uses_generic_display_channels = False
     __scene_state_namespace__ = "compas.scene.BrepObject"
     __scene_state_fields__ = (
@@ -39,6 +50,7 @@ class BrepObject(GeometryObject):
         SceneStateField("vertexsize", (int, float), default=6.0, required=False, editable=True),
     )
 
+    @_accept_legacy_display_channels
     def __init__(
         self,
         item: Union[Brep, None] = None,

@@ -1,5 +1,8 @@
 """Scene display settings for a Core polygonal surface."""
 
+from typing import cast
+
+from compas.geometry import Geometry
 from compas.geometry import PolygonalSurface
 
 from ._indexed_surfaceobject import _INDEXED_SURFACE_STATE_FIELDS
@@ -16,6 +19,11 @@ class _PolygonalBoundaryObject(_IndexedSurfaceObject):
     [0, 1, 2, 3, 4, 5]
 
     """
+
+    @property
+    def geometry(self) -> Geometry:
+        """Return the represented geometry in item coordinates."""
+        return cast(Geometry, self.item)
 
     @property
     def surface(self) -> PolygonalSurface:
