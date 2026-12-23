@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Added a test that fails when a public name, class member, property, or call of COMPAS 3.0.0 stops working, so later COMPAS 3 releases keep code written for 3.0.0 working.
 * Added `Brep.from_polygon`, which constructs a planar face with holes, and `Brep.distance_to_brep`, with the `from_polygon` and `brep_distance` extension points.
+* Added `point_to_polygon_relationship_xy` for tolerance-aware classification of points inside, on the boundary of, or outside a polygon in XY.
 * Added `use_numpy=True` to the unified batch operations to force the NumPy path and return an array.
 * Added `CircleLike` for `Circle` objects and `(plane, radius)` pairs. Both forms work with `intersection_plane_circle` and `intersection_circle_circle_xy`.
 
