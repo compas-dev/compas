@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* Added `Polyline.split_by_plane` to cut a polyline into ordered pieces at its crossings with a plane.
 * Added a test that fails when a public name, class member, property, or call of COMPAS 3.0.0 stops working, so later COMPAS 3 releases keep code written for 3.0.0 working.
 * Added `Brep.from_polygon`, which constructs a planar face with holes, and `Brep.distance_to_brep`, with the `from_polygon` and `brep_distance` extension points.
 * Added `use_numpy=True` to the unified batch operations to force the NumPy path and return an array.

@@ -1,5 +1,7 @@
 from collections.abc import Iterator
 from collections.abc import Sequence
+from math import hypot
+from math import isfinite
 from typing import Union
 from typing import overload
 
@@ -12,8 +14,10 @@ from compas.typing import IndexedBufferProtocol
 from compas.typing import RealSequence
 from compas.typing import RealSequences
 
+from ._core.distance import distance_point_plane_signed
 from ._core.predicates_3 import is_point_on_line
 from ._core.predicates_3 import is_point_on_polyline
+from ._typing import PlaneLike
 from ._typing import TransformationLike
 from .geometry import Geometry
 from .line import Line
@@ -421,6 +425,97 @@ class Polyline(Geometry):
             if is_point_on_line(point, line):
                 return line.direction
         raise ValueError("{} not found!".format(point))
+
+    def split_by_plane(self, plane: PlaneLike, tol: Union[float, None] = None) -> list[Self]:
+        """Split the polyline where it crosses a plane.
+
+        Parameters
+        ----------
+        plane
+            The cutting plane, or its origin and normal vector.
+        tol
+            Absolute distance from the plane within which a vertex is treated
+            as on the plane. Defaults to `TOL.absolute`.
+
+        Returns
+        -------
+        list[Self]
+            Independent pieces in traversal order, or one copy if there is no crossing.
+
+        Raises
+        ------
+        ValueError
+            If `tol` is negative or non-finite, or the plane normal does not
+            have a finite, positive length.
+
+        Notes
+        -----
+        Only a change of sides creates a cut. If there is a run of vertices on
+        the plane between opposite sides, the cut is at its last vertex in
+        traversal order. Existing vertices retain their coordinates.
+
+        For a loop with identical first and last coordinates, traversal wraps
+        across the seam. The first piece contains the first off-plane vertex
+        of the source polyline.
+
+        Examples
+        --------
+        >>> polyline = Polyline([(-1, 0, 0), (1, 0, 0)])
+        >>> before, after = polyline.split_by_plane(((0, 0, 0), (1, 0, 0)))
+        >>> before.end == after.start == [0, 0, 0]
+        True
+
+        """
+        tol = TOL.absolute if tol is None else tol
+        if not isfinite(tol) or tol < 0:
+            raise ValueError("The distance tolerance must be finite and non-negative.")
+
+        origin, normal = plane
+        nx, ny, nz = normal
+        length = hypot(nx, ny, nz)
+        if not isfinite(length) or length == 0:
+            raise ValueError("The plane normal must have a finite, positive length.")
+        unit_plane = (origin, (nx / length, ny / length, nz / length))
+
+        if len(self.points) < 2:
+            return [self.copy()]
+
+        vertices = []
+        for point in self.points:
+            distance = distance_point_plane_signed(point, unit_plane)
+            side = 1 if distance > tol else -1 if distance < -tol else 0
+            vertices.append((point, distance, side))
+
+        closed = tuple(self.points[0]) == tuple(self.points[-1])
+        if closed:
+            first = next((index for index, (_, _, side) in enumerate(vertices) if side), None)
+            if first is None:
+                return [self.copy()]
+            vertices = vertices[first:-1] + vertices[: first + 1]
+
+        pieces = []
+        piece = [vertices[0][0]]
+        previous_side = vertices[0][2]
+        for (start, start_distance, start_side), (end, end_distance, end_side) in pairwise(vertices):
+            if end_side and previous_side and end_side != previous_side:
+                cut = start
+                if start_side:
+                    fraction = start_distance / (start_distance - end_distance)
+                    cut = start + (end - start) * fraction
+                    piece.append(cut)
+                pieces.append(piece)
+                piece = [cut]
+            piece.append(end)
+            if end_side:
+                previous_side = end_side
+
+        if not pieces:
+            return [self.copy()]
+        if closed:
+            pieces[0] = piece[:-1] + pieces[0]
+        else:
+            pieces.append(piece)
+        return [type(self)(points) for points in pieces]
 
     def split_at_corners(self, angle_threshold: float) -> list[Self]:
         """Split the polyline at corners larger than a threshold.
