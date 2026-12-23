@@ -451,7 +451,7 @@ def is_point_in_polygon_xy(point: RealSequence, polygon: RealSequences) -> bool:
     return inside
 
 
-def point_to_polygon_relationship_xy(point: PointLike, polygon: PointsLike, tol: Union[float, None] = None) -> Literal[-1, 0, 1]:
+def point_to_polygon_relationship_xy(point: RealSequence, polygon: RealSequences, tol: Union[float, None] = None) -> Literal[-1, 0, 1]:
     """Classify a point relative to the boundary and interior of a polygon in XY.
 
     Parameters
