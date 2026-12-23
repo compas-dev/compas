@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from collections.abc import Iterator
 from collections.abc import Mapping
+from dataclasses import replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 from typing import Any
@@ -16,10 +17,12 @@ import compas.data  # noqa: F401
 import compas.datastructures  # noqa: F401
 import compas.geometry  # noqa: F401
 from compas.colors import Color
+from compas.colors.color import ColorInput
 from compas.data import Data
 from compas.datastructures import Tree
 
 from ._scenenode import SceneNode
+from .annotationgroup import AnnotationGroup
 from .annotations import ArrowAnnotation
 from .annotations import DistanceDimension
 from .annotations import TextAnnotation
@@ -28,6 +31,7 @@ from .context import get_scene_operation
 from .context import get_sceneobject_cls
 from .exceptions import SceneItemNotBoundError
 from .group import Group
+from .sceneannotation import _DEFAULT_ANNOTATION_COLOR
 from .sceneannotation import DimensionStyle
 from .sceneannotation import DistanceDimensionLayout
 from .sceneannotation import SceneAnnotation
@@ -42,7 +46,8 @@ class Scene(Data):
 
     Referenced data items remain independently serializable and are bound by
     GUID. Spatial scene objects belong to the hierarchy. Annotation entries
-    belong to a separate flat collection. Visualization backends provide
+    belong to a separate collection and can be organized into named groups.
+    Visualization backends provide
     context-keyed `draw` and `clear` operations without replacing durable
     scene types.
 
@@ -52,50 +57,76 @@ class Scene(Data):
         Scene name.
     context
         Optional default runtime visualization context.
+    item_store
+        Optional external dictionary keyed by item GUID. The scene uses it directly and leaves
+        unreferenced items in it. By default the scene manages its own bindings.
+
+    Examples
+    --------
+    >>> from compas.geometry import Point
+    >>> items = {}
+    >>> scene = Scene(item_store=items)
+    >>> point = Point(1, 2, 3)
+    >>> occurrence = scene.add(point)
+    >>> items[point.guid] is occurrence.item
+    True
 
     """
 
-    SCHEMA_VERSION = 6
+    SCHEMA_VERSION = 11
 
     @property
     def __data__(self) -> dict[str, Any]:
-        """Return stable scene objects plus hierarchy references."""
+        """Return the spatial hierarchy, annotation entries, and annotation groups."""
         return {
             "version": self.SCHEMA_VERSION,
             "name": self.name,
             "objects": [self._objects[node.object_guid] for node in self.tree.nodes],
             "hierarchy": self.root_node.__data__,
             "annotations": list(self._annotations),
+            "annotation_groups": [group._to_data() for group in self._annotation_groups],
         }
 
     @classmethod
     def __from_data__(cls, data: dict[str, Any]) -> Self:
-        """Construct an unresolved scene without visualization plugins."""
-        expected = {"version", "name", "objects", "hierarchy", "annotations"}
+        """Construct the scene hierarchy and retain its bindings as references.
+
+        Parameters
+        ----------
+        data
+            The current scene payload with its COMPAS objects decoded.
+
+        Returns
+        -------
+        Self
+            The reconstructed scene.
+
+        Examples
+        --------
+        >>> Scene.__from_data__(Scene("Survey").__data__).name
+        'Survey'
+
+        """
+        version = data.get("version")
+        if "version" in data and (type(version) is not int or version != cls.SCHEMA_VERSION):
+            raise ValueError(f"Unsupported scene schema version: {version}. Use Scene.from_legacy_data to migrate supported older scenes.")
+        expected = {"version", "name", "objects", "hierarchy", "annotations", "annotation_groups"}
         unknown = set(data) - expected
         if unknown:
             raise ValueError("Unknown scene fields: {}.".format(", ".join(sorted(unknown))))
         missing = expected - set(data)
         if missing:
             raise ValueError("Missing scene fields: {}.".format(", ".join(sorted(missing))))
-        if data["version"] not in {4, 5, cls.SCHEMA_VERSION}:
-            raise ValueError(f"Unsupported scene schema version: {data['version']}.")
         if not isinstance(data["name"], str):
             raise TypeError("Scene name should be a string.")
         if not isinstance(data["objects"], list) or not all(isinstance(obj, SceneObject) for obj in data["objects"]):
             raise TypeError("Scene objects should be a list of SceneObject values.")
         if not isinstance(data["annotations"], list) or not all(isinstance(entry, SceneAnnotation) for entry in data["annotations"]):
             raise TypeError("Scene annotations should be a list of SceneAnnotation values.")
-        if data["version"] == cls.SCHEMA_VERSION:
-            if any(entry._source_entry_version != SceneAnnotation.ENTRY_SCHEMA_VERSION for entry in data["annotations"]):
-                raise ValueError("Scene schema version 6 requires current scene-annotation entries.")
-            if any(entry.style is not None and entry.style._source_style_version != DimensionStyle.STYLE_SCHEMA_VERSION for entry in data["annotations"]):
-                raise ValueError("Scene schema version 6 requires current dimension-style payloads.")
-        if data["version"] == 5:
-            if any(entry._source_entry_version != 2 for entry in data["annotations"]):
-                raise ValueError("Scene schema version 5 requires version 2 scene-annotation entries.")
-            if any(entry.style is not None and entry.style._source_style_version is not None for entry in data["annotations"]):
-                raise ValueError("Scene schema version 5 requires legacy dimension-style payloads.")
+        if any(entry._source_entry_version != SceneAnnotation.ENTRY_SCHEMA_VERSION for entry in data["annotations"]):
+            raise ValueError(f"Scene schema version {version} requires current scene-annotation entries.")
+        if any(entry.style is not None and entry.style._source_style_version != DimensionStyle.STYLE_SCHEMA_VERSION for entry in data["annotations"]):
+            raise ValueError(f"Scene schema version {version} requires current dimension-style payloads.")
         objects: dict[UUID, SceneObject] = {}
         for obj in data["objects"]:
             if obj.guid in objects:
@@ -108,6 +139,9 @@ class Scene(Data):
             if entry.guid in objects:
                 raise ValueError(f"Scene GUID is shared by an object and annotation: {entry.guid}.")
             annotation_guids.add(entry.guid)
+        raw_groups = data["annotation_groups"]
+        if not isinstance(raw_groups, list):
+            raise TypeError("Scene annotation groups should be a list.")
         root = SceneNode.__from_data__(data["hierarchy"])
         return cls(
             data["name"],
@@ -116,21 +150,81 @@ class Scene(Data):
             _objects=objects,
             _root=root,
             _annotations=data["annotations"],
+            _annotation_groups=tuple(AnnotationGroup._from_data(group) for group in raw_groups),
         )
+
+    @classmethod
+    def _from_legacy_tree(cls, data: dict[str, Any]) -> Self:
+        """Rebuild an unversioned tree from its embedded data store.
+
+        Parameters
+        ----------
+        data
+            A legacy scene payload containing a root tree and bound items.
+
+        Returns
+        -------
+        Self
+            The rebuilt scene with its embedded data bound by GUID.
+
+        Examples
+        --------
+        >>> Scene._from_legacy_tree({"name": "Survey", "root": {"settings": {}, "children": []}, "items": []}).name
+        'Survey'
+
+        """
+        from ._migration import _migrate_tree_settings
+
+        if set(data) != {"name", "root", "items"}:
+            raise ValueError("An unversioned scene tree requires name, root, and items.")
+        if not isinstance(data["items"], list) or not all(isinstance(item, Data) for item in data["items"]):
+            raise TypeError("Unversioned scene items should be a list of COMPAS Data values.")
+        items = {str(item.guid): item for item in data["items"]}
+        if len(items) != len(data["items"]):
+            raise ValueError("Duplicate item GUID in the unversioned scene.")
+        root = data["root"]
+        root_settings = dict(root["settings"])
+        result = cls(data["name"], _detect_context=False)
+        for attribute in ("name", "color", "opacity", "show", "transformation"):
+            if attribute in root_settings:
+                setattr(result.root, attribute, root_settings[attribute])
+        pending: list[tuple[SceneObject, Iterator[dict[str, Any]]]] = [(result.root, iter(root["children"]))]
+        while pending:
+            parent, siblings = pending[-1]
+            try:
+                child = next(siblings)
+            except StopIteration:
+                pending.pop()
+                continue
+            settings = dict(child["settings"])
+            if "item" in child:
+                guid = child["item"]
+                if guid not in items:
+                    raise ValueError(f"An unversioned scene references missing item {guid}.")
+                item = items[guid]
+                object_type = get_sceneobject_cls(item)
+                occurrence = result.add_object(object_type(item=item, **_migrate_tree_settings(object_type.__name__, settings)), parent=parent)
+            else:
+                occurrence = result.add_group(parent=parent, **settings)
+            pending.append((occurrence, iter(child["children"])))
+        return result
 
     def __init__(
         self,
         name: str = "Scene",
         context: Union[str, None] = None,
         *,
+        item_store: Union[dict[UUID, Data], None] = None,
         _detect_context: bool = True,
         _objects: Union[dict[UUID, SceneObject], None] = None,
         _root: Union[SceneNode, None] = None,
         _annotations: Union[list[SceneAnnotation], None] = None,
+        _annotation_groups: tuple[AnnotationGroup, ...] = (),
     ) -> None:
         super().__init__(name=name)
         self.context = context if context is not None or not _detect_context else detect_current_context()
         self._items: dict[UUID, Data] = {}
+        self._owns_items = True
         self._objects: dict[UUID, SceneObject] = _objects or {}
         # How many spatial objects reference each item GUID, so that binding stays O(1).
         self._object_item_references: dict[UUID, int] = {}
@@ -157,6 +251,9 @@ class Scene(Data):
                 raise ValueError(f"Duplicate scene element GUID: {entry.guid}.")
             self._annotation_index[entry.guid] = entry
             entry._scene = self
+        self.annotation_groups = _annotation_groups
+        if item_store is not None:
+            self.attach_item_store(item_store)
 
     def __str__(self) -> str:
         return str(self.tree)
@@ -196,8 +293,85 @@ class Scene(Data):
         return tuple(self._annotations)
 
     @property
+    def annotation_groups(self) -> tuple[AnnotationGroup, ...]:
+        """Return the named groups in display order.
+
+        Assignment replaces all groups atomically. Each member must reference
+        an existing annotation entry and may belong to at most one group.
+
+        Returns
+        -------
+        tuple[AnnotationGroup, ...]
+            The immutable ordered group records.
+
+        Examples
+        --------
+        >>> scene = Scene()
+        >>> scene.annotation_groups = (AnnotationGroup("Dimensions"),)
+        >>> scene.annotation_groups[0].name
+        'Dimensions'
+
+        """
+        return self._annotation_groups
+
+    @annotation_groups.setter
+    def annotation_groups(self, groups: Iterable[AnnotationGroup]) -> None:
+        records = tuple(groups)
+        used_guids = self._objects.keys() | self._annotation_index.keys()
+        members: set[UUID] = set()
+        for group in records:
+            if not isinstance(group, AnnotationGroup):
+                raise TypeError("Expected an AnnotationGroup.")
+            if group.guid in used_guids:
+                raise ValueError(f"Duplicate scene element GUID: {group.guid}.")
+            used_guids.add(group.guid)
+            for guid in group.members:
+                if guid not in self._annotation_index:
+                    raise ValueError(f"Annotation group member {guid} does not belong to the scene.")
+                if guid in members:
+                    raise ValueError(f"Annotation {guid} belongs to multiple groups.")
+                members.add(guid)
+        self._annotation_groups = records
+
+    @property
+    def visible_annotations(self) -> tuple[SceneAnnotation, ...]:
+        """Return entries whose own visibility and group visibility allow drawing.
+
+        Returns
+        -------
+        tuple[SceneAnnotation, ...]
+            Visible entries in the scene's annotation order.
+
+        Examples
+        --------
+        >>> scene = Scene()
+        >>> label = scene.add_annotation(TextAnnotation("North", (0, 0, 0)))
+        >>> scene.annotation_groups = (AnnotationGroup("Notes", (label.guid,), show=False),)
+        >>> len(scene.visible_annotations)
+        0
+
+        """
+        hidden = {guid for group in self._annotation_groups if not group.show for guid in group.members}
+        return tuple(entry for entry in self._annotations if entry.show and entry.guid not in hidden)
+
+    @property
     def item_store(self) -> Mapping[UUID, Data]:
-        """Return read-only runtime item bindings."""
+        """Return a read-only view of the active item store.
+
+        An external store can also contain items that have no occurrence in this scene.
+
+        Returns
+        -------
+        Mapping[UUID, Data]
+            The items keyed by GUID.
+
+        Examples
+        --------
+        >>> scene = Scene()
+        >>> scene.item_store == {}
+        True
+
+        """
         return MappingProxyType(self._items)
 
     @property
@@ -212,11 +386,123 @@ class Scene(Data):
 
         return gltf_to_scene(document, scene_key, scene_type=cls)
 
+    @classmethod
+    def from_legacy_data(cls, data: dict[str, Any], *, item_store: Union[dict[UUID, Data], None] = None) -> Self:
+        """Migrate a saved scene into the current schema.
+
+        Parameters
+        ----------
+        data
+            A Scene payload or COMPAS JSON envelope read with `json.load` or
+            `json.loads` from the standard library. Supported older formats
+            include schemas 4 through 10 and the unversioned embedded tree.
+        item_store
+            Optional external items keyed by GUID. Supply the store to upgrade
+            generic shape occurrences that reference independently saved boxes.
+            The returned scene shares the store.
+
+        Returns
+        -------
+        Self
+            The reconstructed scene. References to independently saved items
+            remain unresolved until their items are supplied.
+
+        Examples
+        --------
+        >>> import json
+        >>> saved = json.loads(Scene("Survey").to_jsonstring())
+        >>> saved["data"]["version"] = 10
+        >>> Scene.from_legacy_data(saved).name
+        'Survey'
+
+        """
+        from ._migration import _decode_scene_migration
+
+        envelope: dict[str, Any] = data if "dtype" in data else {"data": data}
+        payload = envelope["data"]
+        if not isinstance(payload, dict):
+            raise TypeError("Scene data should be a dictionary.")
+        decoded = _decode_scene_migration(payload, cls.SCHEMA_VERSION)
+        root = decoded.get("root")
+        guid = envelope.get("guid")
+        name = envelope.get("name")
+        if "version" not in decoded and isinstance(root, dict) and "settings" in root:
+            scene = cls._from_legacy_tree(decoded)
+            if guid is not None:
+                scene._guid = UUID(guid)
+            if name is not None:
+                scene.name = name
+        else:
+            scene = cls.__jsonload__(decoded, guid=guid, name=name)
+        if item_store is not None:
+            if payload.get("version") in {None, 4, 5, 6, 7, 8}:
+                scene._restore_legacy_boxes(item_store)
+            scene.attach_item_store(item_store)
+        return scene
+
     def to_gltf(self) -> "GLTFDocument":
         """Convert the scene to a glTF document."""
         from compas.files.gltf.gltf_conversions import scene_to_gltf
 
         return scene_to_gltf(self)
+
+    def attach_item_store(self, item_store: Union[dict[UUID, Data], None] = None) -> dict[UUID, Data]:
+        """Give a document or another caller responsibility for item lifetime.
+
+        Existing items are reused by identity and merged into the supplied dictionary.
+        Existing references may resolve to items already present in that dictionary.
+        The scene shares the dictionary and leaves item removal to its owner.
+
+        Parameters
+        ----------
+        item_store
+            The external dictionary. Omit it to hand over the scene's existing
+            dictionary or get back the external dictionary already attached.
+
+        Returns
+        -------
+        dict[UUID, Data]
+            The actual dictionary now shared with the caller.
+
+        Raises
+        ------
+        ValueError
+            If a different external dictionary is already attached, an item GUID
+            collides with a distinct item, or an annotation's presentation is invalid.
+        TypeError
+            If a reference resolves to an item from the wrong scene domain.
+
+        Examples
+        --------
+        >>> from compas.geometry import Point
+        >>> scene = Scene()
+        >>> point = Point(1, 2, 3)
+        >>> occurrence = scene.add(point)
+        >>> items = scene.attach_item_store()
+        >>> scene.remove(occurrence)
+        >>> items[point.guid] is point
+        True
+
+        """
+        if not self._owns_items and item_store is not None and item_store is not self._items:
+            raise ValueError("The scene already uses a different external item store.")
+        if item_store is not None and item_store is not self._items:
+            for guid, item in self._items.items():
+                if guid in item_store and item_store[guid] is not item:
+                    raise ValueError(f"A different data item with GUID {guid} is already bound.")
+            for obj in self._objects.values():
+                guid = obj.item_guid
+                if guid is not None and guid in item_store:
+                    self._validate_spatial_binding(item_store[guid])
+            entries = [(entry, item_store[entry.item_guid]) for entry in self._annotations if entry.item_guid in item_store]
+            for entry, item in entries:
+                self._validate_annotation_binding(entry, item)
+            item_store.update(self._items)
+            self._items = item_store
+            for entry, item in entries:
+                self._normalize_annotation_presentation(entry, item)
+        self._owns_items = False
+        return self._items
 
     def bind(self, item: Data) -> None:
         """Bind an independently loaded item to every matching scene reference.
@@ -261,8 +547,7 @@ class Scene(Data):
         """Bind multiple independently loaded items atomically.
 
         Validation covers both spatial-object and annotation-entry references.
-        No binding or default-style normalization is applied unless every item
-        is valid.
+        Bindings and presentation updates are applied after all items are validated.
 
         Parameters
         ----------
@@ -280,13 +565,13 @@ class Scene(Data):
             annotation style is incompatible with its item.
 
         """
-        staged = dict(self._items)
+        staged: dict[UUID, Data] = {}
         references = self._referenced_item_guids()
         annotation_items: list[tuple[SceneAnnotation, Data]] = []
         for item in items:
             if item.guid not in references:
                 raise KeyError(f"Scene does not reference item {item.guid}.")
-            existing = staged.get(item.guid)
+            existing = staged.get(item.guid, self._items.get(item.guid))
             if existing is not None and existing is not item:
                 raise ValueError(f"A different data item with GUID {item.guid} is already bound.")
             if item.guid in self._object_item_references:
@@ -296,7 +581,7 @@ class Scene(Data):
                     self._validate_annotation_binding(entry, item)
                     annotation_items.append((entry, item))
             staged[item.guid] = item
-        self._items = staged
+        self._items.update(staged)
         for entry, item in annotation_items:
             self._normalize_annotation_presentation(entry, item)
 
@@ -373,17 +658,22 @@ class Scene(Data):
         """
         if not isinstance(sceneobject, SceneObject):
             raise TypeError("Expected a SceneObject.")
-        if sceneobject._item is not None:
-            self._validate_spatial_binding(sceneobject._item)
+        item = sceneobject._item
+        if item is None and sceneobject.item_guid is not None:
+            item = self._items.get(sceneobject.item_guid)
+        if item is not None:
+            self._validate_spatial_binding(item)
         if sceneobject.scene is not None:
             raise ValueError("The scene object already belongs to a scene.")
-        if sceneobject.guid in self._objects or sceneobject.guid in self._annotation_index:
+        if sceneobject.guid in self._objects or sceneobject.guid in self._annotation_index or any(group.guid == sceneobject.guid for group in self._annotation_groups):
             raise ValueError(f"Scene object {sceneobject.guid} is already stored.")
         parent_node = self._parent_node(parent)
         node = SceneNode(sceneobject.guid)
         self.tree.add(node, parent=parent_node, index=index)
         self._nodes[sceneobject.guid] = node
         self._objects[sceneobject.guid] = sceneobject
+        # Binding requires an existing scene reference. Register it first,
+        # then undo the attachment if the item cannot be bound.
         self._reference_item(sceneobject)
         sceneobject._scene = self
         if sceneobject.item_guid is not None and sceneobject._item is not None:
@@ -407,12 +697,69 @@ class Scene(Data):
         object_type: type[SceneObject] = SceneObject,
         **kwargs: Any,
     ) -> SceneObject:
-        """Create and attach an unresolved stable scene object."""
+        """Create a scene object that resolves its item by GUID.
+
+        Parameters
+        ----------
+        item_guid
+            Identifier in the item store.
+        name
+            The occurrence name.
+        parent
+            Parent object or node. Defaults to the root group.
+        object_type
+            The scene-object class constructed for the reference.
+        **kwargs
+            Presentation settings passed to the scene-object constructor.
+
+        Returns
+        -------
+        SceneObject
+            The attached occurrence, which can resolve as soon as its item is available.
+
+        Examples
+        --------
+        >>> from compas.geometry import Point
+        >>> point = Point(1, 2, 3)
+        >>> scene = Scene(item_store={point.guid: point})
+        >>> scene.add_reference(point.guid, name="Marker").item is point
+        True
+
+        """
         return self.add_object(object_type(item_guid=item_guid, name=name, **kwargs), parent=parent)
 
     def add_group(self, name: str, parent: Union[SceneObject, SceneNode, None] = None, **kwargs: Any) -> Group:
         """Create and attach a stable group object."""
         return cast(Group, self.add_object(Group(name=name, **kwargs), parent=parent))
+
+    def add_annotation_group(self, name: str, members: Iterable[UUID] = (), *, show: bool = True) -> AnnotationGroup:
+        """Append a named group for existing annotation entries.
+
+        Parameters
+        ----------
+        name
+            The group's display name.
+        members
+            Stable GUIDs of ungrouped annotation entries.
+        show
+            Whether the group allows its members to be displayed.
+
+        Returns
+        -------
+        AnnotationGroup
+            The new group record.
+
+        Examples
+        --------
+        >>> scene = Scene()
+        >>> label = scene.add_annotation(TextAnnotation("North", (0, 0, 0)))
+        >>> scene.add_annotation_group("Notes", [label.guid]).members == (label.guid,)
+        True
+
+        """
+        group = AnnotationGroup(name, tuple(members), show)
+        self.annotation_groups = (*self.annotation_groups, group)
+        return group
 
     def add_annotation(
         self,
@@ -422,6 +769,7 @@ class Scene(Data):
         show: bool = True,
         style: Union[DimensionStyle, None] = None,
         layout: Union[DistanceDimensionLayout, None] = None,
+        color: ColorInput = _DEFAULT_ANNOTATION_COLOR,
         label_background: Union[Color, None] = None,
         label_background_padding: float = 2.0,
     ) -> SceneAnnotation:
@@ -441,6 +789,8 @@ class Scene(Data):
         layout
             Optional distance-dimension world-space layout. Distance entries
             receive a zero-offset layout when omitted.
+        color
+            Text or arrow color. Defaults to magenta. None uses the renderer's foreground.
         label_background
             Optional background color for text-bearing annotation labels.
         label_background_padding
@@ -466,6 +816,7 @@ class Scene(Data):
                 show=show,
                 style=style,
                 layout=layout,
+                color=color,
                 label_background=label_background,
                 label_background_padding=label_background_padding,
             )
@@ -498,7 +849,7 @@ class Scene(Data):
             raise TypeError("Expected a SceneAnnotation.")
         if entry.scene is not None:
             raise ValueError("The scene annotation already belongs to a scene.")
-        if entry.guid in self._objects or entry.guid in self._annotation_index:
+        if entry.guid in self._objects or entry.guid in self._annotation_index or any(group.guid == entry.guid for group in self._annotation_groups):
             raise ValueError(f"Scene annotation {entry.guid} is already stored.")
         bound_item = entry._item or self._items.get(entry.item_guid)
         if bound_item is not None:
@@ -526,6 +877,7 @@ class Scene(Data):
         show: bool = True,
         style: Union[DimensionStyle, None] = None,
         layout: Union[DistanceDimensionLayout, None] = None,
+        color: ColorInput = _DEFAULT_ANNOTATION_COLOR,
         label_background: Union[Color, None] = None,
         label_background_padding: float = 2.0,
     ) -> SceneAnnotation:
@@ -545,6 +897,8 @@ class Scene(Data):
         layout
             Optional distance-dimension layout. A reference with no layout
             stays unset until binding identifies a distance dimension.
+        color
+            Text or arrow color. Defaults to magenta. None uses the renderer's foreground.
         label_background
             Optional background color for a text-bearing annotation reference.
         label_background_padding
@@ -570,6 +924,7 @@ class Scene(Data):
                 show=show,
                 style=style,
                 layout=layout,
+                color=color,
                 label_background=label_background,
                 label_background_padding=label_background_padding,
             )
@@ -600,8 +955,8 @@ class Scene(Data):
     def remove_annotation(self, entry: Union[SceneAnnotation, UUID]) -> None:
         """Remove an annotation entry while preserving its identity and state.
 
-        Runtime context resources are cleared and an unreferenced item binding
-        is pruned. The independently owned annotation item is not deleted.
+        Membership and runtime resources are cleared. A standalone scene releases an
+        unused binding. An external store retains the annotation item.
 
         Parameters
         ----------
@@ -624,6 +979,10 @@ class Scene(Data):
                 self.clear_annotation(annotation, context=context_name)
         self._annotations.remove(annotation)
         del self._annotation_index[annotation.guid]
+        self._annotation_groups = tuple(
+            replace(group, members=tuple(guid for guid in group.members if guid != annotation.guid)) if annotation.guid in group.members else group
+            for group in self._annotation_groups
+        )
         annotation._item = cast(
             Union[TextAnnotation, ArrowAnnotation, DistanceDimension, None],
             self._items.get(annotation.item_guid),
@@ -632,7 +991,7 @@ class Scene(Data):
         self._prune_items()
 
     def replace_item(self, sceneobject: SceneObject, item: Data) -> None:
-        """Replace a scene object's represented item."""
+        """Replace an attached scene object's item while preserving its placement."""
         if sceneobject.scene is not self:
             raise ValueError("The scene object does not belong to this scene.")
         self._validate_spatial_binding(item)
@@ -659,6 +1018,8 @@ class Scene(Data):
         implementation = get_scene_operation(context_name, type(sceneobject), "draw")
         result = implementation(self, sceneobject, runtime)
         handles = list(result or [])
+        # Cleanup may need the runtime that created the drawing, even when
+        # the caller supplies no runtime or the handler returns no handles.
         self._resources.setdefault(context_name, {})[sceneobject.guid] = (runtime, handles)
         return handles
 
@@ -740,19 +1101,41 @@ class Scene(Data):
         self._resources.get(context_name, {}).pop(entry.guid, None)
 
     def draw(self, context: Union[str, None] = None, runtime: Union[object, None] = None) -> list[object]:
-        """Draw all visible spatial objects and annotation entries."""
+        """Draw spatial objects visible through their ancestors and visible annotations.
+
+        Clear resources in this context for objects or annotations that become hidden.
+
+        Parameters
+        ----------
+        context
+            Visualization context. The scene default is used when omitted.
+        runtime
+            Optional context-specific runtime passed to each handler.
+
+        Returns
+        -------
+        list[object]
+            The backend-specific results in drawing order.
+
+        """
         context_name = self._context_name(context)
+        resources = self._resources.get(context_name, {})
         drawn: list[object] = []
         for sceneobject in self.objects:
-            if sceneobject.show:
+            if sceneobject.show and all(parent.show for parent in sceneobject.ancestors):
                 drawn.extend(self.draw_object(sceneobject, context=context_name, runtime=runtime))
+            elif sceneobject.guid in resources:
+                self.clear_object(sceneobject, context=context_name)
+        visible_annotations = {entry.guid for entry in self.visible_annotations}
         for entry in self.annotations:
-            if entry.show:
+            if entry.guid in visible_annotations:
                 drawn.extend(self.draw_annotation(entry, context=context_name, runtime=runtime))
+            elif entry.guid in resources:
+                self.clear_annotation(entry, context=context_name)
         return drawn
 
     def clear(self, clear_scene: bool = True, clear_context: bool = True, context: Union[str, None] = None, runtime: Union[object, None] = None) -> None:
-        """Clear durable scene content and/or transient context resources."""
+        """Clear durable scene content and annotation groups, transient resources, or both."""
         if clear_context:
             contexts = [context] if context is not None else ([self.context] if self.context is not None else list(self._resources))
             for context_name in contexts:
@@ -763,6 +1146,7 @@ class Scene(Data):
                     if entry.guid in self._resources.get(context_name, {}):
                         self.clear_annotation(entry, context=context_name, runtime=runtime)
         if clear_scene:
+            self._annotation_groups = ()
             for child in tuple(self.root_node.children):
                 self.remove(child)
             for entry in self.annotations:
@@ -806,6 +1190,20 @@ class Scene(Data):
             raise ValueError("The parent does not belong to this scene.")
         return node
 
+    def _restore_legacy_boxes(self, items: Mapping[UUID, Data]) -> None:
+        """Replace legacy generic box occurrences while preserving their GUIDs."""
+        from compas.geometry import Box
+
+        from .boxobject import BoxObject
+        from .shapeobject import ShapeObject
+
+        for guid, previous in self._objects.items():
+            if type(previous) is ShapeObject and previous.item_guid is not None and isinstance(items.get(previous.item_guid), Box):
+                occurrence = BoxObject._from_shape(previous)
+                occurrence._scene = self
+                self._objects[guid] = occurrence
+                previous._scene = None
+
     def _referenced_item_guids(self) -> set[UUID]:
         return set(self._object_item_references) | {entry.item_guid for entry in self._annotations}
 
@@ -822,6 +1220,15 @@ class Scene(Data):
                 del self._object_item_references[obj.item_guid]
 
     def _prune_items(self) -> None:
+        """Release unused bindings from a scene-managed item store.
+
+        Examples
+        --------
+        >>> Scene()._prune_items()
+
+        """
+        if not self._owns_items:
+            return
         for guid in set(self._items) - self._referenced_item_guids():
             del self._items[guid]
 

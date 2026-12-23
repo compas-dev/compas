@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* Named scene annotation groups with group visibility and persistent membership.
+* Added stable `BoxObject` scene settings with optional corner markers, size, and color.
+* Added stable Scene bindings and display settings for `PlanarRegion`, `Polyhedron`, and `Pointcloud`.
+* Allow a Core scene to use an externally owned item store shared by reference.
+* Added `BrepObject` with independent scene settings for trimmed faces, topological edges, and vertices.
+* Added `CurveObject` scene support for Bézier, line, and NURBS curves with editable sampling resolution, stroke, and endpoint settings.
+* Added `Scene.from_legacy_data` to migrate older scene settings and unversioned trees with embedded items. Standard COMPAS JSON decoding uses its normal object hook.
+* Added `PolygonalSurfaceObject` with independent vertex, edge, and face settings for indexed polygonal surfaces.
+* Exposed editable frame and plane display sizes and vector anchors.
+* Added stable `ParabolaObject` and `HyperbolaObject` scene types with finite display spans and optional endpoint markers.
+* Added a stable `EllipseObject` with independently editable stroke and center marker settings.
+* Added a stable `ArcObject` with shared color and visibility, editable stroke width, and optional endpoint markers.
+* Added stable `PolylineObject` and `PolygonObject` scene types with editable stroke settings and independent polygon fill and perimeter controls.
+* Added a stable `LineObject` with shared color and visibility and an editable stroke width.
+* Added a stable `CircleObject` with independently editable stroke and center marker settings.
+* Added a backend-neutral `PointObject` using shared color and visibility and an editable marker size in logical pixels.
 * Added a test that fails when a public name, class member, property, or call of COMPAS 3.0.0 stops working, so later COMPAS 3 releases keep code written for 3.0.0 working.
 * Added `Brep.from_polygon`, which constructs a planar face with holes, and `Brep.distance_to_brep`, with the `from_polygon` and `brep_distance` extension points.
 * Added `use_numpy=True` to the unified batch operations to force the NumPy path and return an array.
@@ -16,6 +32,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+* Restored COMPAS scene-object names such as `pointsize`, `vertexcolor`, `linewidth`, `linecolor`, and `show_lines`. Use `Scene.from_legacy_data` to migrate older files to schema 11.
+
+* Standardised scene-object settings by component, with matching names in Python and saved scene state. Graph and volumetric mesh component visibility and key selections are separate settings.
+
+- Mesh scene objects now store channel visibility separately from `vertexkeys`, `edgekeys`, and `facekeys`. Empty key lists select the whole channel. Use `Scene.from_legacy_data` to migrate saved visibility lists.
+
+- Derive scene channel colors from the current base color, show vertices and edges on new meshes, and default text and arrow annotations to magenta.
+
+* `Scene.draw()` respects ancestor visibility and clears previously drawn resources when an object or annotation becomes hidden.
+* Legacy Scene imports preserve geometry channel settings, and custom geometry occurrences persist inherited settings alongside their own.
+* Mesh display defaults agree for new objects and current saved scenes. Legacy records retain their historical defaults during migration.
 * Changed the workflows to use `compas-actions` v2 by major tag, and added a manual `docs` run to redeploy a released version.
 * Restored the Point in Box, Quad Mesh Planarisation and Color Maps examples in the documentation, with their code listings fixed.
 * Enabled the documentation version selector, which reads the `versions.json` written by `mike`.
@@ -37,6 +64,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Deprecated
 
+* Deprecated assignment to `MeshObject.mesh`, `GraphObject.graph`, and `VolMeshObject.volmesh`. Use `Scene.replace_item` for attached objects. The setters will be removed in COMPAS 4.
+* Deprecated `size` on `FrameObject` and `PlaneObject` in favor of `axislength` and `basesize`, and `u` and `v` on `ShapeObject` and `SurfaceObject` in favor of `uresolution` and `vresolution`. The old arguments and attributes remain available in COMPAS 3.
 * Deprecated the COMPAS 3.0.0 batch transformation, coordinate conversion, homogenization, and frame-packing names in `compas.geometry`, and `homogenize_vectors`, `dehomogenize_vectors`, and `translation_from_matrix` in `compas.linalg`. The old names preserve their release behavior and emit a `DeprecationWarning` when called.
 * Deprecated the old matrix imports in `compas.linalg.decompositions`, `compas.linalg.operators`, `compas.linalg.solvers`, and `compas.linalg.transformations`. The former paths remain available and warn on access. `translation_from_matrix` warns on call.
 * Deprecated the COMPAS 3.0.0 type names replaced by the shared typing cleanup. The original import paths remain available and emit a `DeprecationWarning` with the replacement name.
@@ -44,6 +73,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 * Removed the coverage workflow, its Codecov upload and badge, and the `pytest-cov` development dependency.
+
+### Fixed
+
+* Restored point channel options used by released COMPAS Viewer when adding a point.
+* Restored the generic display settings of `GeometryObject` so consumers can continue to pass and read their point, line, and surface settings.
+* Restored editing on generic geometry channels and read-only geometry access on specialised scene objects. Deprecated display aliases update the corresponding current fields and survive a Scene round trip.
+* Preserved point marker color precedence and translated supported legacy geometry settings when importing embedded Scene trees.
+* Preserve VolMesh half-face keys and topology on JSON round trips.
+* Reject unsupported COMPAS 2 scene payloads with a schema validation error.
 
 ## [3.0.0] 2026-12-09
 
@@ -1263,7 +1301,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Changed plugin selection to fall back to a default implementation if possible.
 * Fixed `AttributeError` `_edges` in `compas_rhino.geometry.RhinoBrepLoop.edges`.
 * Fixed `compas_rhino.geometry.RhinoBrep` serialization.
-* Naming convention for `ColorDictAttributes` in `compas.scene.MeshObject`, `compas.scene.NetworkObject` and `compas.scene.VolmeshObject` is changed e.g. from `vertex_color` to `vertexcolor`.
+* Naming convention for `ColorDictAttributes` in `compas.scene.MeshObject`, `compas.scene.NetworkObject` and `compas.scene.VolmeshObject` is changed e.g. from `vertexcolor` to `vertexcolor`.
 * The building of correct type of `SceneObject` is moved backed to `__new__` of `SceneObject` itself.
 * Changed `compas_blender.install` to use symlinks.
 * Moved `URDF` parsing from `compas.files` to the `compas_robots` extension (`compas_robots.files.URDF`).

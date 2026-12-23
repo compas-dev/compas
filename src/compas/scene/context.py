@@ -122,7 +122,11 @@ def register_scene_operation(
 
 
 def get_scene_operation(context: str, sceneobject_type: type[Union[SceneObject, SceneAnnotation]], operation: str) -> Callable[..., Any]:
-    """Resolve a scene operation using stable-type MRO fallback.
+    """Resolve the handler for a scene operation in the selected context.
+
+    Check the concrete scene-object class first, then its bases in Python's
+    method resolution order. This lets a backend share a general handler and
+    register specialised handlers for individual types.
 
     Parameters
     ----------

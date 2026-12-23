@@ -1,163 +1,156 @@
 # Code Contributions
 
-!!! note
+Use these conventions when writing and reviewing Core code. The
+[development workflow](workflow.md) covers local checks and pull requests.
 
-    For the proper way of contributing code to COMPAS, please follow the `development-workflow`.
+## Design goals
 
-To keep code clean, consistent and readable we try to follow the following guidelines when developing COMPAS.
-Generally, we try to follow the [PEP8](https://peps.python.org/pep-0008/) style guide for Python code.
+COMPAS aims to be a high-performance framework for production workflows, an
+approachable foundation for developers, and a resource for learning and
+teaching. Implementations should be clear enough that a beginning programmer
+can follow the steps and understand the decisions.
 
-## Naming conventions
+## Contracts and compatibility
 
-!!! note
+- Define what callers can rely on before changing the implementation. Specify
+  accepted inputs, outputs, ordering, orientation, exceptions, and whether an
+  operation changes or copies its inputs wherever those details affect use.
+- Keep Core host-independent. Put host-specific behaviour in the integration
+  package and use the shared [plugin contracts](plugins.md) at the boundary.
+- Preserve the behaviour of released COMPAS 3.x APIs. When changing a public
+  name, keep the old name working with a `DeprecationWarning` that names the
+  replacement. Coordinate changes to the implementation, tests, docs,
+  changelog, and internal callers.
+- Treat saved data as a contract of its own. Test representative payloads from
+  supported older versions. For Scene data, translate older names and
+  historical defaults through `Scene.from_legacy_data()` and keep ordinary
+  decoding on the current format.
 
-    When naming **variables**, **functions**, **classes** and **modules** it is important to take the time and choose meaningful names.
-    Names should be short but descriptive and ideally unambiguous in the field they are intended to be used.
+## Algorithms and numerical behaviour
 
-**Classes** should be named using the `CamelCase` convention
+- Choose an established, peer-reviewed algorithm where one suits the problem.
+  Cite the paper, standard, or authoritative reference near the implementation.
+  Explain the assumptions, adaptations, and any limits on the domain or
+  accuracy. For routine operations, a clear explanation of the invariant may
+  be sufficient.
+- Make units, coordinate frames, parameter directions, and topology explicit
+  where they affect the result. For geometry represented in several ways,
+  keep the defining geometry, discretisation, and rendering representation
+  distinct in the public API.
+- Choose tolerances for the quantity being compared and the scale at which
+  the comparison is meaningful. Reuse `compas.tolerance.TOL` where its
+  semantics match. Document the treatment of degeneracy and ambiguity.
+- Use examples with known answers or an independent reference to check new
+  algorithms. Include relevant edge cases such as near-degeneracy,
+  large or small scales, and orientation changes. Check invariants such as
+  endpoint order or transformation equivalence where the operation promises
+  them.
 
-```python
-class MyClass(object): ...
-```
+## Performance and measurement
 
-**Functions**, **methods**, **arguments** and **local/member variables** should be named using the `snake_case` convention
+- Start with the clearest implementation that expresses the contract and
+  meets the workload. Reuse established Core operations and add an
+  abstraction when it gives callers a meaningful shared contract.
+- Check the work done on common paths. Avoid repeated traversal,
+  unnecessary copying or conversion, and eager computation when an existing
+  representation can be used directly. Document what invalidates a cache
+  and exercise each relevant invalidation path.
+- Support performance claims with a reproducible comparison. Record the
+  baseline, the revised implementation, the workload and input sizes, and
+  the relevant environment. Include setup and conversion costs when callers
+  pay them. Distinguish an isolated operation from an end-to-end workload
+  and record regressions as well as improvements.
 
-```python
-def my_function(): ...
+## Python conventions
 
+Use the supported Python versions in `pyproject.toml`, the repository's Ruff
+configuration, and the [typing conventions](typing.md). Prefer ordinary
+Python protocols and direct code. Type annotations should describe the inputs
+the runtime API accepts.
 
-def add(self, x, y):
-    result = x + y
-    return result
-```
+### Naming conventions
 
-**Functions**, **methods** and **member variables** which are intended for internal use only should be prefixed with an `_` (underscore)
+Use `CamelCase` for classes, `snake_case` for functions, methods, variables,
+and modules, and `UPPER_CASE` for constants. Prefix private names with an
+underscore. In domain APIs, follow established COMPAS names, including the
+[Scene naming conventions](../getting-started/basics.visualisation.md#naming-convention-for-display-settings).
+Use names that make it clear whether a value is a single item, a collection,
+or a mapping.
 
-```python
-class Rectangle(object):
-    def __init__(self, width, lentgh):
-        self._width = width
-        self._length = length
-        self._area = None
-        self._init_class()
+### Line length
 
-    def _init_class():
-        self._area = self._width * self._length
+Use four spaces for indentation. The Ruff configuration in `pyproject.toml`
+sets the line length. Break up an expression if naming its intermediate
+values helps a reader follow the calculation.
 
-    @staticmethod
-    def _some_helper_function(): ...
-```
+### Imports
 
-**Class attributes** should be named using all caps and underscores
-
-```python
-class MyClass(object):
-    MY_CONSTANT = 42
-
-    def __init__(self):
-        self.my_attribute = 0
-
-    def my_method(self):
-        return self.my_attribute + self.MY_CONSTANT
-```
-
-## Line length
-
-**COMPAS uses a line length of 180 characters**. While longer than the 80 characters recommended by `PEP8`, it is in our opinion a more reasonable limit for modern displays.
-
-**Indentations are 4 spaces**. Tab to spaces setting can be set in `.editorconfig` which is respected by most editors. For more information see [EditorConfig](https://editorconfig.org/).
-
-## Imports
-
-Imports are grouped in the following order with a blank line between each group:
+Group imports with a blank line between groups.
 
 1. Python standard library imports
-2. Third party imports
-3. Local application imports
+2. Third-party imports
+3. Package-local imports
 
-Single-item imports are preferred over multi-item imports
+Use one imported name per line and explicit imports. Keep optional backend
+imports inside the code that uses them so importing Core stays lightweight.
 
-```python
-# use:
-from compas.geometry import Frame
-from compas.geometry import Point
+### Second-level imports
 
-# instead of:
-from compas.geometry import Frame, Point
-```
-
-Star (`*`) imports should be avoided.
-
-## Second-level imports
-
-To keep the API clean and consistent, any new public functions or classes should be importable from a second-level package.
-This is achieved by importing the function or class in the `__init__.py` file of the package.
-
-For example:
-
-```bash
-compas
-├── __init__.py
-└── my_package
-    ├── __init__.py
-    └── new_module.py
-```
-
-```python
-# new_module.py
-class NewClass(object): ...
-```
-
-```python
-# compas.my_package.__init__.py
-from .new_module import NewClass
-
-__all__ = ["NewClass"]
-```
-
-The result should be:
-
-```python
->>> from compas.my_package import NewClass
-```
+Export supported public names from their direct `compas.*` package and list
+them in its `__all__`. This is the import path that applications should rely
+on, such as `from compas.datastructures import Mesh`.
 
 ## Comments
 
-The code should be self-explanatory and comments should be used sparingly. However, if a portion of the code is best understood in a certain context, a comment could be added.
+Use names and structure to make each step readable. Add a comment where it
+explains why the step exists, which invariant it protects, or what tradeoff
+it makes. Put the explanation near the decision so both can be updated
+together. Use a docstring for the public contract and a longer guide for
+background that spans several functions or classes.
 
-```python
-def my_function():
-    # while seems unlikely, 42 is the answer to everything
-    return some_piece_of_code() + 42
-```
+## Scene object settings
+
+See [why scene objects share a serializer](../getting-started/basics.visualisation.md#why-scene-objects-share-a-serializer)
+when adding or changing a saved Scene setting.
 
 ## Docstrings
 
 Docstrings in the COMPAS ecosystem follow the [NumPy style](https://numpydoc.readthedocs.io/en/latest/format.html), with Markdown content for MkDocs and mkdocstrings.
-Mkdocstrings uses these docstrings to generate the API documentation.
 
-Therefore, it is important that functions and methods have at least the following docstrings:
+Explain what the operation does and the applicable preconditions, return
+values, and side effects. Keep examples small enough to run as doctests. Show
+a complete path from imports and data to an observable result so that a
+reader can repeat it independently.
 
 ```python
-def my_function(point, line):
-    """This is a one-line description of the function.
-
-    This is a longer description of the function.
-    It can span multiple lines.
+def rectangle_area(width: float, height: float) -> float:
+    """Return the area of a rectangle.
 
     Parameters
     ----------
-    point
-        Point to check.
-    line
-        Line to analyze.
+    width, height
+        Dimensions in the same units.
 
     Returns
     -------
-    Plane
-        The resulting plane of the operation.
+    float
+        Area in squared input units.
+
+    Examples
+    --------
+    >>> rectangle_area(2.0, 3.0)
+    6.0
 
     """
-    ...
+    return width * height
 ```
+
+## Testing contracts
+
+Use the public entry point and assert a result, invariant, or documented error
+that a caller can observe. Keep a regression case for a fixed bug. For changes
+to saved data, test the supported old input and the resulting current-schema
+round trip. For performance work, check that the revised path still produces
+the expected result before comparing timings. See
+[reviewing changes](workflow.md#reviewing-changes) for what to include in a pull request.
 

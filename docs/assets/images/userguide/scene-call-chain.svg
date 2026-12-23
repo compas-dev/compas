@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 604" role="img" aria-labelledby="title description">
+  <title id="title">COMPAS Scene call chain</title>
+  <desc id="description">Scene creates its root and optionally detects a context. Scene.add looks up the item type and attaches a BoxObject. Scene.draw or an explicit object draw selects and calls a registered operation. Scene.clear_object uses the same lookup to release the stored handles. Scene-object and operation registrations use separate plugin hooks.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 8 4 L 0 8 Z" fill="#52667c"/>
+    </marker>
+    <style>
+      .core { fill: #fff; stroke: #8da3ba; stroke-width: 1.5; }
+      .registration { fill: #eef4fa; stroke: #8da3ba; stroke-width: 1.5; }
+      .label { font: 600 18px ui-monospace, Menlo, Consolas, monospace; fill: #152b42; }
+      .compact { font-size: 16px; }
+      .detail { font: 16px system-ui, sans-serif; fill: #35495e; }
+      .flow { fill: none; stroke: #52667c; stroke-width: 1.5; marker-end: url(#arrow); }
+      .lookup { stroke-dasharray: 4 3; }
+    </style>
+  </defs>
+
+  <rect x="1" y="1" width="838" height="602" rx="14" fill="#f7f9fc" stroke="#cfdae5"/>
+
+  <!-- The public call sequence. -->
+  <path class="flow" d="M 243 92 V 115"/>
+  <path class="flow" d="M 243 184 V 207"/>
+  <path class="flow" d="M 243 276 V 299"/>
+  <path class="flow" d="M 243 368 V 391"/>
+  <path class="flow lookup" d="M 243 486 V 509"/>
+
+  <!-- Lookups and registration side paths. -->
+  <path class="flow lookup" d="M 462 57 H 513"/>
+  <path class="flow lookup" d="M 462 151 H 513"/>
+  <path class="flow lookup" d="M 462 429 H 513"/>
+  <path class="flow lookup" d="M 462 545 H 487 V 455 H 513"/>
+
+  <rect class="core" x="24" y="24" width="438" height="68" rx="8"/>
+  <text class="label" x="41" y="51">Scene(...)</text>
+  <text class="detail" x="41" y="76">Create the root and stores, set or detect the context</text>
+
+  <rect class="core" x="24" y="116" width="438" height="68" rx="8"/>
+  <text class="label" x="41" y="143">scene.add(Box(1))</text>
+  <text class="detail" x="41" y="168">Resolve the item type with get_sceneobject_cls()</text>
+
+  <rect class="core" x="24" y="208" width="438" height="68" rx="8"/>
+  <text class="label" x="41" y="235">BoxObject → Scene.add_object()</text>
+  <text class="detail" x="41" y="260">Attach the node, then call Scene.bind(item)</text>
+
+  <rect class="core" x="24" y="300" width="438" height="68" rx="8"/>
+  <text class="label" x="41" y="327">scene.draw() or boxobject.draw()</text>
+  <text class="detail" x="41" y="352">Apply scene visibility or request one object directly</text>
+
+  <rect class="core" x="24" y="392" width="438" height="94" rx="8"/>
+  <text class="label" x="41" y="419">Scene.draw_object()</text>
+  <text class="detail" x="41" y="444">Clear any previous drawing in this context</text>
+  <text class="detail" x="41" y="467">Call the draw handler and store handles and runtime</text>
+
+  <rect class="core" x="24" y="510" width="438" height="70" rx="8"/>
+  <text class="label compact" x="41" y="537">boxobject.clear() → Scene.clear_object()</text>
+  <text class="detail" x="41" y="562">Call the clear handler with stored handles and runtime</text>
+
+  <rect class="registration" x="514" y="24" width="302" height="94" rx="8"/>
+  <text class="label" x="529" y="51">detect_current_context()</text>
+  <text class="detail" x="529" y="76">If no context is supplied, run the</text>
+  <text class="detail" x="529" y="99">operation-registration hook if needed</text>
+
+  <rect class="registration" x="514" y="139" width="302" height="94" rx="8"/>
+  <text class="label" x="529" y="166">register_scene_objects()</text>
+  <text class="detail" x="529" y="191">Run type plugins on first lookup</text>
+  <text class="detail" x="529" y="214">Core registers Box → BoxObject</text>
+
+  <rect class="registration" x="514" y="392" width="302" height="132" rx="8"/>
+  <text class="label" x="529" y="419">get_scene_operation()</text>
+  <text class="detail" x="529" y="444">Ensure operation plugins have run via</text>
+  <text class="label compact" x="529" y="468">register_scene_operations()</text>
+  <text class="detail" x="529" y="493">Look up context, type, and operation</text>
+  <text class="detail" x="529" y="514">Use base classes as a fallback</text>
+</svg>

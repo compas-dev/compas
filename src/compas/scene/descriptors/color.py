@@ -14,12 +14,17 @@ class ColorAttribute:
     ----------
     default
         The default value of the attribute.
+    inherit
+        Name of the owner color to use when this channel has no override.
+        Assigning None to such a channel clears its override.
 
     """
 
-    def __init__(self, default: ColorInput = None) -> None:
+    def __init__(self, default: ColorInput = None, *, inherit: Union[str, None] = None) -> None:
+        """Configure the stored color and its optional inheritance source."""
         super().__init__()
         self.default = Color.coerce(default)
+        self.inherit = inherit
 
     def __set_name__(self, owner: type[object], name: str) -> None:
         """Record the public and private attribute names.
@@ -81,10 +86,10 @@ class ColorAttribute:
         obj
             The owner of the descriptor.
         value
-            The new color value. `None` leaves the current value unchanged.
+            The new color. None clears an inherited channel override.
 
         """
-        if value is None:
+        if value is None and self.inherit is None:
             return
         color = Color.coerce(value)
         setattr(obj, self.private_name, color)
