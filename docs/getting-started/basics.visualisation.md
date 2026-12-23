@@ -1,6 +1,7 @@
 # Visualisation
 
-COMPAS (data) objects can be visualised by placing them into a "scene".
+COMPAS data objects can be visualised by placing them into a scene. Drawing
+requires registered backend operations for the selected context.
 
 ```pycon
 >>> from compas.scene import Scene
@@ -13,7 +14,8 @@ COMPAS (data) objects can be visualised by placing them into a "scene".
 
 When a COMPAS object is added, the scene creates a stable, backend-neutral scene
 object for its semantic type. Visualisation backends are provided by separate
-COMPAS packages and register operations for these stable objects.
+COMPAS packages and register operations for these stable objects. See the
+[Scene call chain](#from-a-scene-to-a-drawing) for how Core connects the two.
 
 ## Scene Objects
 
@@ -145,6 +147,14 @@ parametric isocurves have their own meanings.
 Core uses the same names in the Python API, editable declarations, and saved
 scene settings.
 
+On specialised objects, deprecated generic settings with an equivalent update
+the current channel. For example, `ShapeObject.show_surfaces` maps to
+`show_fill`. A broader setting can update several channels, as with
+`SurfaceObject.show_lines`, which controls both the boundary and isocurves.
+Explicit current settings take precedence at construction. For a point, an
+explicit legacy `pointcolor` supplies the marker color even when a base
+`color` argument is provided.
+
 ### Editable Attributes
 
 Stable scene-object classes declare which of their attributes may be exposed by
@@ -235,6 +245,30 @@ widening the common scene-object payload. Unknown namespaced values are
 preserved during a round trip for forward compatibility. Runtime item
 bindings, editable-attribute callbacks, Viewer controls, selection, and render
 resources are not stored in `extensions` or elsewhere in the serialized scene.
+
+#### Why scene objects share a serializer
+
+A subclass could extend `super().__data__` to list the fields it saves directly
+in its serialization method. For Scene objects, each subclass would then also
+need a matching load path for its fields. That path would have to handle missing
+values, validate types, and preserve unfamiliar extension fields within the
+supported schema. Keeping those rules in `SceneObject.__data__` and
+`SceneObject.__from_data__` gives all subclasses the same round-trip behavior.
+
+A subclass declares its type-specific settings under a stable namespace with
+`SceneStateField`. The shared serializer composes declarations from the class
+hierarchy, so a subclass can add fields and inherit its parent's saved state.
+The values live on ordinary Python attributes or properties. Each field also
+declares whether it belongs in a generic editor. For example, a mesh saves
+`use_vertexcolors` so the color-map result survives a round trip. The color-map
+operation sets it together with the vertex colors.
+
+When an omitted saved field should behave like an omitted constructor argument,
+declare it with `required=False` and leave the field default unset. The constructor
+then supplies the default for both paths. Keep translations of older names and
+historical defaults in [explicit Scene migration](#migrating-older-scenes).
+The shared serializer reads the current format, and legacy import can preserve
+the meaning of settings from each supported older format.
 
 ## Scene Hierarchy
 
@@ -450,13 +484,9 @@ separate local frame stored alongside `transformation`.
 
 ## Scene Context
 
-Visualisation packages register `draw` and `clear` operations for stable scene
-object and annotation-entry types. Selecting another context changes operation
-lookup; it never replaces durable scene state or changes its Python types.
-`Scene()` uses the running context. When several contexts are registered in
-one process, as Rhino and Grasshopper are, each visualisation package tells
-which one is running through `register_scene_context_detector`. Users can also
-select a registered context explicitly:
+The context selects the visualisation backend for drawing and clearing. Scene
+objects keep their Python types and stored settings across contexts. You can
+choose a context explicitly when creating the scene.
 
 ```pycon
 >>> scene = Scene(context="MyContextName")
@@ -466,3 +496,81 @@ MyContextName
 
 Consult the documentation of the installed visualisation package for its
 context name and supported object types.
+
+### From a scene to a drawing
+
+![Scene creation, item binding, drawing, and cleanup, with plugin hooks beside their lookup steps](../assets/images/userguide/scene-call-chain.svg)
+
+1. **Create the scene.** `Scene()` creates the root `Group`, its hierarchy node,
+   and the stores for objects, items, annotations, and drawing resources. When
+   `context` is omitted, `detect_current_context()` first ensures the operation
+   plugins have run through `register_scene_operations()`. A single registered
+   context is selected automatically. With several contexts, Core selects one
+   only when exactly one registered context detector reports that it is active.
+   The scene can still hold objects when no context has been selected.
+2. **Add an item.** `scene.add(Box(1))` calls `get_sceneobject_cls(item)`. On first
+   use, this runs the `register_scene_objects()` hook, including Core's built-in
+   registrations. Core looks up the item type and then its base classes. The
+   `Box` registration selects `BoxObject`. `Scene.add()` constructs that object
+   with the item and supplied display settings, then calls `Scene.add_object()`
+   to attach it. The scene adds a hierarchy node under the supplied parent
+   or the root. With the item already in hand, `Scene.add_object()` calls
+   `Scene.bind(item)` to put it in the runtime store under its GUID. Every
+   occurrence with that `item_guid` can then resolve the same item. After
+   loading a saved scene, bind the [independently loaded items](#saving-scenes-and-data)
+   before drawing.
+3. **Draw.** `scene.draw(context=..., runtime=...)` uses the supplied context,
+   the scene's context, or automatic detection, in that order. It visits
+   spatial objects visible through their ancestors and visible annotations.
+   For a box, it calls `scene.draw_object(boxobject, ...)`, which clears any
+   previous drawing for that object in the same context. It then uses
+   `get_scene_operation(context, BoxObject, "draw")` to find the backend
+   handler. Lookup runs the operation-registration hook if needed and checks
+   the concrete scene-object type before its base classes. Core invokes
+   `draw(scene, boxobject, runtime)` and records the returned handles and runtime
+   by context and object GUID. Annotations use the parallel
+   `draw_annotation()` path and their own registered types. Context resolution
+   raises `ValueError` when no context can be selected. Operation lookup raises
+   `SceneOperationNotRegisteredError` when the selected context lacks a handler.
+4. **Clear or redraw.** `boxobject.clear()` delegates to `Scene.clear_object()`,
+   which resolves the registered `clear` handler and supplies the previous
+   handles and stored runtime. The object stays attached to the scene.
+   `boxobject.draw()` similarly delegates to `Scene.draw_object()` for an
+   explicit single-object draw. `Scene.draw()` also clears previously drawn
+   objects or annotations that have become hidden in the active context.
+   `Scene.redraw()` clears drawing resources and then draws the visible scene.
+
+### Registering the plugins
+
+A package that introduces a data type and its scene-object class implements
+`register_scene_objects` in the `factories` category. The implementation calls
+`register_sceneobject_type(ItemType, ItemObject)`. A visualisation package
+implements `register_scene_operations` in the same category and registers its
+handlers for the scene-object types it supports. Both hooks call all available
+matching plugins. Packages expose their registration modules through the
+[`compas.plugins` entry-point group](../background/plugins.md#declaring-a-plugin-package).
+
+For example, an installed backend can register box operations in its plugin
+module. Its drawing function accepts `(scene, sceneobject, runtime)` and returns
+the handles to track, or `None` if it returns no handles. The clear function
+accepts `(scene, sceneobject, runtime, handles)`.
+
+```python
+from compas.plugins import plugin
+from compas.scene import BoxObject
+from compas.scene import register_scene_operation
+
+
+@plugin(category="factories")
+def register_scene_operations():
+    from example_backend.drawing import clear_box
+    from example_backend.drawing import draw_box
+
+    register_scene_operation("ExampleBackend", BoxObject, "draw", draw_box)
+    register_scene_operation("ExampleBackend", BoxObject, "clear", clear_box)
+```
+
+Calling `Scene(context="ExampleBackend")` selects those operations when drawing
+a box through that scene. A backend can also call
+`register_scene_context_detector("ExampleBackend", is_running)` during
+registration if Core must distinguish it from other installed contexts.
