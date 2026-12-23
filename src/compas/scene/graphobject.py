@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from typing import Any
 from typing import Union
 from typing import cast
+from warnings import warn
 
 from compas.colors import Color
 from compas.colors import ColorDict
@@ -200,14 +201,15 @@ class GraphObject(SceneObject):
     def graph(self) -> Graph:
         """The graph represented by this scene object.
 
-        Setting the graph clears the local transformation and cached node
-        coordinates.
+        Use `Scene.replace_item` to replace the graph. Direct assignment is
+        deprecated and clears the local transformation until COMPAS 4.
 
         """
         return cast(Graph, self.item)
 
     @graph.setter
     def graph(self, graph: Graph) -> None:
+        warn("Assigning GraphObject.graph is deprecated. Use Scene.replace_item instead. This setter will be removed in COMPAS 4.", DeprecationWarning, stacklevel=2)
         if self.scene is None:
             self._item_guid = graph.guid
             self._item = graph

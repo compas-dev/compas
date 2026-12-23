@@ -989,7 +989,7 @@ class Scene(Data):
         self._prune_items()
 
     def replace_item(self, sceneobject: SceneObject, item: Data) -> None:
-        """Replace a scene object's represented item."""
+        """Replace an attached scene object's item while preserving its placement."""
         if sceneobject.scene is not self:
             raise ValueError("The scene object does not belong to this scene.")
         self._validate_spatial_binding(item)
@@ -1099,6 +1099,8 @@ class Scene(Data):
     def draw(self, context: Union[str, None] = None, runtime: Union[object, None] = None) -> list[object]:
         """Draw spatial objects visible through their ancestors and visible annotations.
 
+        Clear resources in this context for objects or annotations that become hidden.
+
         Parameters
         ----------
         context
@@ -1113,12 +1115,19 @@ class Scene(Data):
 
         """
         context_name = self._context_name(context)
+        resources = self._resources.get(context_name, {})
         drawn: list[object] = []
         for sceneobject in self.objects:
             if sceneobject.show and all(parent.show for parent in sceneobject.ancestors):
                 drawn.extend(self.draw_object(sceneobject, context=context_name, runtime=runtime))
-        for entry in self.visible_annotations:
-            drawn.extend(self.draw_annotation(entry, context=context_name, runtime=runtime))
+            elif sceneobject.guid in resources:
+                self.clear_object(sceneobject, context=context_name)
+        visible_annotations = {entry.guid for entry in self.visible_annotations}
+        for entry in self.annotations:
+            if entry.guid in visible_annotations:
+                drawn.extend(self.draw_annotation(entry, context=context_name, runtime=runtime))
+            elif entry.guid in resources:
+                self.clear_annotation(entry, context=context_name)
         return drawn
 
     def clear(self, clear_scene: bool = True, clear_context: bool = True, context: Union[str, None] = None, runtime: Union[object, None] = None) -> None:

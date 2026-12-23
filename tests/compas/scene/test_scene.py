@@ -9,6 +9,7 @@ import compas.scene.context as scene_context
 from compas.colors import Color
 from compas.data import Data
 from compas.datastructures import Graph
+from compas.datastructures import Mesh
 from compas.datastructures import VolMesh
 from compas.geometry import Arc
 from compas.geometry import Bezier
@@ -37,6 +38,7 @@ from compas.geometry import Torus
 from compas.geometry import Translation
 from compas.geometry import Vector
 from compas.scene import ArcObject
+from compas.scene import AnnotationGroup
 from compas.scene import BoxObject
 from compas.scene import BrepObject
 from compas.scene import CircleObject
@@ -320,6 +322,26 @@ def test_geometry_object_preserves_released_channel_arguments():
     assert GeometryObject(item).geometry is item
 
 
+def test_point_object_accepts_released_point_channel_options():
+    item = Point(1, 2, 3)
+    occurrence = Scene().add(item, show_points=True, pointcolor=Color.red(), linecolor=Color.green(), pointsize=7)
+
+    assert occurrence.point is occurrence.geometry is item
+    assert occurrence.color == occurrence.pointcolor == Color.red()
+    assert occurrence.show and occurrence.pointsize == 7
+    assert not Scene().add(item, show_points=False).show
+
+
+def test_box_generic_channel_arguments_configure_semantic_display():
+    box = Scene().add(Box(), show_surfaces=False, show_lines=False, show_edges=True, show_points=True, pointcolor=Color.red(), pointsize=9)
+
+    assert not box.show_fill and not box.show_surfaces
+    assert box.show_edges and box.show_lines
+    assert box.show_vertices and box.vertexcolor == Color.red() and box.vertexsize == 9
+    box.show_surfaces = True
+    assert box.show_fill
+
+
 @pytest.mark.parametrize(("kind", "setting"), [(FrameObject, "axislength"), (PlaneObject, "basesize")])
 def test_reference_geometry_preserves_released_size(kind, setting):
     with pytest.warns(DeprecationWarning, match=setting):
@@ -567,6 +589,41 @@ def test_draw_skips_objects_below_hidden_ancestors(operation_registry):
     assert scene.draw() == [other.guid]
     parent.show = True
     assert scene.draw() == [parent.guid, child.guid, other.guid]
+
+
+def test_draw_clears_hidden_resources_in_its_context(operation_registry):
+    resources = set()
+
+    def draw(scene, entry, runtime):
+        handle = (runtime, entry.guid)
+        resources.add(handle)
+        return [handle]
+
+    def clear(scene, entry, runtime, handles):
+        assert handles == ((runtime, entry.guid),)
+        resources.difference_update(handles)
+
+    for context in ("Primary", "Other"):
+        for entry_type in (SceneObject, SceneAnnotation):
+            register_scene_operation(context, entry_type, "draw", draw)
+            register_scene_operation(context, entry_type, "clear", clear)
+
+    scene = Scene(context="Primary")
+    group = scene.add_group("Model")
+    child = scene.add(Box(), parent=group)
+    note = scene.add_annotation(TextAnnotation("Note", [0, 0, 0]))
+    scene.draw(runtime="original")
+    scene.draw(context="Other", runtime="other")
+    group.show = False
+    scene.annotation_groups = (AnnotationGroup("Notes", (note.guid,), show=False),)
+
+    assert scene.draw(runtime="new") == []
+    assert scene.draw(runtime="new") == []
+    assert resources == {("other", entry.guid) for entry in (group, child, note)}
+
+    group.show = True
+    scene.annotation_groups = (AnnotationGroup("Notes", (note.guid,)),)
+    assert scene.draw(runtime="new") == [("new", entry.guid) for entry in (group, child, note)]
 
 
 def test_duplicate_scene_operation_registration_fails(operation_registry):
@@ -1091,6 +1148,23 @@ def test_replacing_an_item_moves_its_reference():
     scene.replace_item(obj, new)
     assert scene._object_item_references == {new.guid: 1}
     assert old.guid not in scene.item_store
+
+
+@pytest.mark.parametrize(("item_type", "alias"), [(Mesh, "mesh"), (Graph, "graph"), (VolMesh, "volmesh")])
+def test_scene_item_alias_assignment_is_deprecated(item_type, alias):
+    scene = Scene()
+    original, replacement = item_type(), item_type()
+    placement = Translation.from_vector([1, 2, 3])
+    obj = scene.add(original, transformation=placement)
+
+    scene.replace_item(obj, replacement)
+    assert getattr(obj, alias) is obj.item is replacement
+    assert obj.transformation == placement
+
+    with pytest.warns(DeprecationWarning, match=r"Scene\.replace_item"):
+        setattr(obj, alias, original)
+    assert getattr(obj, alias) is obj.item is original
+    assert obj.transformation is None
 
 
 def test_scene_node_finds_an_existing_child_through_its_parent():

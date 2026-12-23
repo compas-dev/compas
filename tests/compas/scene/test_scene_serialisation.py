@@ -11,6 +11,7 @@ from compas.datastructures import VolMesh
 from compas.geometry import Box
 from compas.geometry import Circle
 from compas.geometry import Line
+from compas.geometry import PlanarSurface
 from compas.geometry import Translation
 from compas.scene import DimensionStyle
 from compas.scene import DistanceDimension
@@ -345,7 +346,8 @@ def test_mesh_color_overrides_roundtrip_without_explicit_color_keys(attribute, k
     assert colors[key] == Color.red()
 
 
-def test_legacy_box_migration_preserves_occurrences_and_vertex_settings():
+@pytest.mark.parametrize("version", [6, 8])
+def test_legacy_box_migration_preserves_occurrences_and_vertex_settings(version):
     from compas.geometry import Box
     from compas.geometry import Translation
 
@@ -356,7 +358,15 @@ def test_legacy_box_migration_preserves_occurrences_and_vertex_settings():
     first = scene.add_object(ShapeObject(item=box, name="Left", show_fill=False, edgecolor=Color.green(), edgewidth=3, transformation=placement), parent=group)
     second = scene.add_object(ShapeObject(item=box, name="Right", show_edges=False))
     payload = json.loads(scene.to_jsonstring())
-    payload["data"]["version"] = 8
+    payload["data"]["version"] = version
+    if version == 6:
+        del payload["data"]["annotation_groups"]
+    record = next(record for record in payload["data"]["objects"] if record["guid"] == str(first.guid))
+    record["data"]["extensions"]["compas.scene.GeometryObject"] = {
+        "show_points": True,
+        "pointsize": 9,
+        "pointcolor": json.loads(json_dumps(Color.red())),
+    }
     items = {box.guid: box}
 
     restored = Scene.from_legacy_data(payload, item_store=items)
@@ -365,7 +375,8 @@ def test_legacy_box_migration_preserves_occurrences_and_vertex_settings():
     assert left.box is right.box is box
     assert left.name == "Left" and left.parent.guid == group.guid and left.transformation == placement
     assert not left.show_fill and left.edgecolor == Color.green() and left.edgewidth == 3
-    assert not right.show_edges and not left.show_vertices and not right.show_vertices
+    assert not right.show_edges and not right.show_vertices
+    assert left.show_vertices and left.vertexsize == 9 and left.vertexcolor == Color.red()
     assert "show_vertices" in left.editable_attributes()
     assert "uresolution" not in left.editable_attributes() and "vresolution" not in left.editable_attributes()
 
@@ -447,6 +458,23 @@ def test_scene_state_fields_compose_defaults_and_omitted_defaults():
 
     assert restored.size == 1
     assert restored.label == "kept"
+
+
+def test_custom_geometry_retains_inherited_channels_alongside_its_own_fields():
+    class CustomGeometry(GeometryObject):
+        __scene_state_namespace__ = "test.geometry"
+        __scene_state_fields__ = (SceneStateField("label", str),)
+
+        def __init__(self, label, **kwargs):
+            super().__init__(**kwargs)
+            self.label = label
+
+    original = CustomGeometry("Survey", pointsize=9, pointcolor=Color.red(), show_points=True)
+
+    restored = CustomGeometry.__from_data__(original.__data__)
+
+    assert restored.label == "Survey"
+    assert restored.pointsize == 9 and restored.pointcolor == Color.red() and restored.show_points
 
 
 @pytest.mark.parametrize(
@@ -586,6 +614,40 @@ def test_migrate_unversioned_tree_with_embedded_graph_and_shared_items(with_enve
     assert first.show_nodes and first.nodekeys == ["a"] and first.nodesize == 7
     assert not first.show_edges and first.edgekeys == []
     assert migrated.__data__["version"] == Scene.SCHEMA_VERSION
+
+
+def test_migrate_embedded_surface_and_box_preserves_legacy_channels():
+    surface, box = PlanarSurface(), Box()
+    surface_settings = {"show_surfaces": False, "surfacecolor": Color.red(), "linecolor": Color.green(), "boundarycolor": Color.blue()}
+    box_settings = {"u": 8, "v": 12, "show_points": True, "pointcolor": Color.red(), "pointsize": 9}
+    children = [{"item": str(item.guid), "settings": settings, "children": []} for item, settings in [(surface, surface_settings), (box, box_settings)]]
+    payload = {"name": "Embedded", "root": {"settings": {}, "children": children}, "items": [surface, box]}
+
+    scene = Scene.from_legacy_data(json.loads(json_dumps(payload)))
+    surfaceobject, boxobject = scene.objects
+
+    assert isinstance(surfaceobject, SurfaceObject)
+    assert not surfaceobject.show_fill and surfaceobject.color == Color.red()
+    assert surfaceobject.boundarycolor == Color.blue() and surfaceobject.isocurvecolor == Color.green()
+    assert isinstance(boxobject, BoxObject)
+    assert boxobject.show_vertices and boxobject.vertexcolor == Color.red() and boxobject.vertexsize == 9
+
+
+def test_mesh_constructor_and_current_schema_share_visibility_defaults():
+    scene = Scene()
+    meshobject = scene.add(Mesh())
+    payload = json.loads(scene.to_jsonstring())
+    record = next(record for record in payload["data"]["objects"] if record["guid"] == str(meshobject.guid))
+    state = record["data"]["extensions"]["compas.scene.MeshObject"]
+    del state["show_vertices"], state["show_edges"]
+
+    restored = Scene.from_jsonstring(json.dumps(payload)).object(meshobject.guid)
+    assert restored.show_vertices == meshobject.show_vertices is True
+    assert restored.show_edges == meshobject.show_edges is True
+
+    payload["data"]["version"] = 10
+    legacy = Scene.from_legacy_data(payload).object(meshobject.guid)
+    assert not legacy.show_vertices and not legacy.show_edges
 
 
 def test_external_item_store_is_shared_and_controls_lifetime():

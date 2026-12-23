@@ -141,6 +141,7 @@ class ShapeObject(GeometryObject):
 
     edgecolor = ColorAttribute(inherit="contrastcolor")
 
+    _uses_generic_display_channels = False
     __scene_state_namespace__ = "compas.scene.ShapeObject"
     __scene_state_fields__ = (
         *_SHAPE_DISPLAY_FIELDS,

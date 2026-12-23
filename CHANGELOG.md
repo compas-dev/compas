@@ -40,7 +40,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Derive scene channel colors from the current base color, show vertices and edges on new meshes, and default text and arrow annotations to magenta.
 
-* `Scene.draw()` respects ancestor visibility when dispatching to backend drawing handlers.
+* `Scene.draw()` respects ancestor visibility and clears previously drawn resources when an object or annotation becomes hidden.
+* Legacy Scene imports preserve geometry channel settings, and custom geometry occurrences persist inherited settings alongside their own.
+* Mesh display defaults agree for new objects and current saved scenes. Legacy records retain their historical defaults during migration.
 * Changed the workflows to use `compas-actions` v2 by major tag, and added a manual `docs` run to redeploy a released version.
 * Restored the Point in Box, Quad Mesh Planarisation and Color Maps examples in the documentation, with their code listings fixed.
 * Enabled the documentation version selector, which reads the `versions.json` written by `mike`.
@@ -62,6 +64,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Deprecated
 
+* Deprecated assignment to `MeshObject.mesh`, `GraphObject.graph`, and `VolMeshObject.volmesh`. Use `Scene.replace_item` for attached objects. The setters will be removed in COMPAS 4.
 * Deprecated `size` on `FrameObject` and `PlaneObject` in favor of `axislength` and `basesize`, and `u` and `v` on `ShapeObject` and `SurfaceObject` in favor of `uresolution` and `vresolution`. The old arguments and attributes remain available in COMPAS 3.
 * Deprecated the COMPAS 3.0.0 batch transformation, coordinate conversion, homogenization, and frame-packing names in `compas.geometry`, and `homogenize_vectors`, `dehomogenize_vectors`, and `translation_from_matrix` in `compas.linalg`. The old names preserve their release behavior and emit a `DeprecationWarning` when called.
 * Deprecated the old matrix imports in `compas.linalg.decompositions`, `compas.linalg.operators`, `compas.linalg.solvers`, and `compas.linalg.transformations`. The former paths remain available and warn on access. `translation_from_matrix` warns on call.
@@ -73,6 +76,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+* Restored point channel options used by released COMPAS Viewer when adding a point.
 * Restored the generic display settings of `GeometryObject` so consumers can continue to pass and read their point, line, and surface settings.
 * Preserve VolMesh half-face keys and topology on JSON round trips.
 * Reject unsupported COMPAS 2 scene payloads with a schema validation error.

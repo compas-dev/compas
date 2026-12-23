@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from typing import Any
 from typing import Union
 from typing import cast
+from warnings import warn
 
 from compas.colors import Color
 from compas.colors import ColorDict
@@ -126,14 +127,15 @@ class VolMeshObject(_IndexedSurfaceObject):
     def volmesh(self) -> VolMesh:
         """The volmesh represented by this scene object.
 
-        Setting the volmesh clears the local transformation and cached vertex
-        coordinates.
+        Use `Scene.replace_item` to replace the volumetric mesh. Direct
+        assignment is deprecated and clears the local transformation until COMPAS 4.
 
         """
         return cast(VolMesh, self.item)
 
     @volmesh.setter
     def volmesh(self, volmesh: VolMesh) -> None:
+        warn("Assigning VolMeshObject.volmesh is deprecated. Use Scene.replace_item instead. This setter will be removed in COMPAS 4.", DeprecationWarning, stacklevel=2)
         if self.scene is None:
             self._item_guid = volmesh.guid
             self._item = volmesh

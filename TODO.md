@@ -14,6 +14,8 @@ _No task currently selected._
 
 ## Inbox
 
+- [ ] Remove the deprecated `mesh`, `graph`, and `volmesh` scene-object
+  setters in COMPAS 4.
 - [ ] Define a geometry fingerprint and revision protocol for mutable COMPAS
   objects and backend-native geometry. Separate intrinsic geometry,
   placement, topology, and discretisation keys so caches can invalidate only

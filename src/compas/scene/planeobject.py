@@ -55,6 +55,7 @@ class PlaneObject(GeometryObject):
     basepointcolor = ColorAttribute()
     normalcolor = ColorAttribute()
 
+    _uses_generic_display_channels = False
     __scene_state_namespace__ = "compas.scene.PlaneObject"
     __scene_state_fields__ = (
         SceneStateField("basesize", (int, float), default=1.0, required=False, editable=True),

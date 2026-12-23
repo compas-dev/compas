@@ -13,6 +13,7 @@ from .sceneobject import SceneObject
 _LEGACY_VERSIONS = {4, 5, 6, 7, 8, 9, 10}
 _GEOMETRY_NAMESPACE = "compas.scene.GeometryObject"
 _GEOMETRY_FIELDS = {"show_points", "show_lines", "show_surfaces", "pointcolor", "linecolor", "surfacecolor", "pointsize", "linewidth"}
+_BOX_CORNERS = {"show_vertices": "show_points", "vertexcolor": "pointcolor", "vertexsize": "pointsize"}
 _INDEXED_FIELDS = {
     "vertexcolor": "vertex_color",
     "edgecolor": "edge_color",
@@ -56,6 +57,7 @@ _GEOMETRY_CHANNELS = {
         "base_point_size": "pointsize",
     },
     "ShapeObject": {"show_fill": "show_surfaces", "show_edges": "show_lines", "edge_color": "linecolor", "edge_width": "linewidth"},
+    "BoxObject": {"show_fill": "show_surfaces", "show_edges": "show_lines", "edge_color": "linecolor", "edge_width": "linewidth", **_BOX_CORNERS},
     "SurfaceObject": {
         "show_fill": "show_surfaces",
         "show_boundary": "show_lines",
@@ -65,6 +67,13 @@ _GEOMETRY_CHANNELS = {
         "boundary_width": "linewidth",
         "isocurve_width": "linewidth",
     },
+}
+_PRIMARY_GEOMETRY_COLORS = {
+    "BoxObject": "surfacecolor",
+    "PlaneObject": "surfacecolor",
+    "ShapeObject": "surfacecolor",
+    "SurfaceObject": "surfacecolor",
+    "VectorObject": "linecolor",
 }
 
 _DISPLAY_FIELD_NAMES = {
@@ -219,6 +228,8 @@ def _prepare_scene_data(data: dict[str, Any], current_version: int) -> dict[str,
 def _rename_display_fields(obj: Any) -> Any:
     """Rename declared Core display settings in a serialized scene object.
 
+    Keep the historical mesh visibility defaults when the source omits those fields.
+
     Parameters
     ----------
     obj
@@ -245,7 +256,7 @@ def _rename_display_fields(obj: Any) -> Any:
         return obj
     extensions = dict(extensions)
     for namespace, declarations in cls.scene_state_fields().items():
-        fields = extensions.get(namespace)
+        fields = extensions.get(namespace, {} if namespace == "compas.scene.MeshObject" else None)
         if not namespace.startswith("compas.scene.") or not isinstance(fields, dict):
             continue
         fields = dict(fields)
@@ -254,6 +265,9 @@ def _rename_display_fields(obj: Any) -> Any:
             new = _DISPLAY_FIELD_NAMES.get(old)
             if new is not None and new in declared_names:
                 fields.setdefault(new, fields.pop(old))
+        if namespace == "compas.scene.MeshObject":
+            fields.setdefault("show_vertices", False)
+            fields.setdefault("show_edges", False)
         extensions[namespace] = fields
     return {**obj, "data": {**data, "extensions": extensions}}
 
@@ -325,28 +339,31 @@ def _migrate_object(obj: Any) -> Any:
 
     geometry = extensions.get(_GEOMETRY_NAMESPACE)
     if isinstance(geometry, dict):
-        for name, channels in _GEOMETRY_CHANNELS.items():
+        for name in _GEOMETRY_CHANNELS:
             namespace = f"compas.scene.{name}"
             if name != object_type and namespace not in extensions:
                 continue
             local = extensions.get(namespace, {})
             if not isinstance(local, dict):
                 break
-            current = dict(local)
-            for new, old in channels.items():
-                if old in geometry:
-                    current.setdefault(new, geometry[old])
-            extensions[namespace] = current
-            primary = "linecolor" if name == "VectorObject" else "surfacecolor" if name in {"PlaneObject", "ShapeObject", "SurfaceObject"} else None
+            extensions[namespace] = {**_legacy_geometry_channels(name, geometry), **local}
+            primary = _PRIMARY_GEOMETRY_COLORS.get(name)
             if primary and geometry.get(primary) is not None:
                 data["color"] = geometry[primary]
-            remaining = {key: value for key, value in geometry.items() if key not in _GEOMETRY_FIELDS}
+            # A shape's item may be supplied separately and promote it to a box.
+            consumed = _GEOMETRY_FIELDS.difference(_BOX_CORNERS.values()) if name == "ShapeObject" else _GEOMETRY_FIELDS
+            remaining = {key: value for key, value in geometry.items() if key not in consumed}
             if remaining:
                 extensions[_GEOMETRY_NAMESPACE] = remaining
             else:
                 del extensions[_GEOMETRY_NAMESPACE]
             break
     return {**obj, "data": data}
+
+
+def _legacy_geometry_channels(name: str, geometry: dict[str, Any]) -> dict[str, Any]:
+    """Translate generic geometry settings to the represented components."""
+    return {new: geometry[old] for new, old in _GEOMETRY_CHANNELS.get(name, {}).items() if old in geometry}
 
 
 def _migrate_fields(name: str, fields: dict[str, Any]) -> dict[str, Any]:
@@ -405,4 +422,16 @@ def _migrate_tree_settings(name: str, fields: dict[str, Any]) -> dict[str, Any]:
     {'show_nodes': True, 'nodesize': 4, 'nodekeys': ['start']}
 
     """
-    return {_DISPLAY_FIELD_NAMES.get(key, key): value for key, value in _migrate_fields(name, fields).items()}
+    settings = _migrate_fields(name, fields)
+    current = {key: value for key, value in settings.items() if key not in _DISPLAY_FIELD_NAMES}
+    for key, value in settings.items():
+        current.setdefault(_DISPLAY_FIELD_NAMES.get(key, key), value)
+    for key, value in _legacy_geometry_channels(name, fields).items():
+        current.setdefault(_DISPLAY_FIELD_NAMES.get(key, key), value)
+    primary = _PRIMARY_GEOMETRY_COLORS.get(name)
+    if primary and fields.get(primary) is not None:
+        current.setdefault("color", fields[primary])
+    if name == "BoxObject":
+        for key in ("u", "v", "uresolution", "vresolution"):
+            current.pop(key, None)
+    return current

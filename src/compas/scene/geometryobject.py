@@ -2,6 +2,7 @@
 
 from math import isfinite
 from typing import Any
+from typing import ClassVar
 from typing import TypeVar
 from typing import Union
 from typing import cast
@@ -69,6 +70,7 @@ class GeometryObject(SceneObject):
     linecolor = ColorAttribute()
     surfacecolor = ColorAttribute()
 
+    _uses_generic_display_channels: ClassVar[bool] = True
     _generic_state_fields: tuple[SceneStateField[Any], ...] = (
         SceneStateField("show_points", bool, default=False, required=False),
         SceneStateField("show_lines", bool, default=True, required=False),
@@ -150,8 +152,14 @@ class GeometryObject(SceneObject):
         Returns
         -------
         dict[str, tuple[SceneStateField, ...]]
-            The declared component fields, or the generic channels for a geometry without its own fields.
+            The declared component fields and any inherited generic channels.
 
         """
         fields = super().scene_state_fields()
-        return fields or {"compas.scene.GeometryObject": GeometryObject._generic_state_fields}
+        if cls._uses_generic_display_channels:
+            attributes = {field.attribute for declarations in fields.values() for field in declarations}
+            generic = tuple(field for field in cls._generic_state_fields if field.attribute not in attributes)
+            if generic:
+                namespace = "compas.scene.GeometryObject"
+                fields[namespace] = (*fields.get(namespace, ()), *generic)
+        return fields

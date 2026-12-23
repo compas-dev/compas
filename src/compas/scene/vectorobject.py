@@ -42,6 +42,7 @@ class VectorObject(GeometryObject):
 
     anchorcolor = ColorAttribute()
 
+    _uses_generic_display_channels = False
     __scene_state_namespace__ = "compas.scene.VectorObject"
     __scene_state_fields__ = (
         SceneStateField("anchor", Point, editable=True),

@@ -126,6 +126,7 @@ class SurfaceObject(GeometryObject):
     boundarycolor = ColorAttribute(inherit="contrastcolor")
     isocurvecolor = ColorAttribute(inherit="contrastcolor")
 
+    _uses_generic_display_channels = False
     __scene_state_namespace__ = "compas.scene.SurfaceObject"
     __scene_state_fields__ = (
         SceneStateField("show_fill", bool, default=True, required=False, editable=True),

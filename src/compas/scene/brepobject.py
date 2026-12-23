@@ -27,6 +27,7 @@ class BrepObject(GeometryObject):
 
     edgecolor: ColorAttribute = ColorAttribute(inherit="contrastcolor")
     vertexcolor: ColorAttribute = ColorAttribute(inherit="vertexcontrastcolor")
+    _uses_generic_display_channels = False
     __scene_state_namespace__ = "compas.scene.BrepObject"
     __scene_state_fields__ = (
         SceneStateField("show_fill", bool, default=True, required=False, editable=True),

@@ -22,7 +22,7 @@ When a COMPAS object is added to a scene, a scene object is created automaticall
 ```pycon
 >>> sceneobj = scene.add(box)
 >>> type(sceneobj).__name__
-'ShapeObject'
+'BoxObject'
 ```
 
 The scene object holds a reference to the COMPAS data object, and stores its visualisation settings and transformation matrix.
@@ -375,6 +375,10 @@ Use [`Scene.bind_many`][compas.scene.Scene.bind_many] when restoring several
 referenced data objects at once. Bindings are runtime references: binding does
 not copy the object or add it to the serialized scene description.
 
+Use [`Scene.replace_item`][compas.scene.Scene.replace_item] to replace the item
+of an attached scene object while preserving its placement. Direct assignment
+to `mesh`, `graph`, or `volmesh` is deprecated until COMPAS 4.
+
 To use a different scene object as the parent, pass it to `Scene.add`.
 
 ```pycon
@@ -383,7 +387,7 @@ To use a different scene object as the parent, pass it to `Scene.add`.
 >>> pointobj = scene.add(point)
 >>> boxobj = scene.add(box, parent=pointobj)
 >>> type(boxobj.parent).__name__
-'GeometryObject'
+'PointObject'
 ```
 
 ### Migrating older scenes

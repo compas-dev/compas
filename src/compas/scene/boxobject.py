@@ -31,6 +31,7 @@ class BoxObject(GeometryObject):
 
     edgecolor: ColorAttribute = ColorAttribute(inherit="contrastcolor")
     vertexcolor: ColorAttribute = ColorAttribute(inherit="vertexcontrastcolor")
+    _uses_generic_display_channels = False
     __scene_state_namespace__ = "compas.scene.BoxObject"
     __scene_state_fields__ = (
         *_SHAPE_DISPLAY_FIELDS,
@@ -43,13 +44,13 @@ class BoxObject(GeometryObject):
         self,
         item: Union[Box, None] = None,
         *,
-        show_fill: bool = True,
-        show_edges: bool = True,
+        show_fill: Union[bool, None] = None,
+        show_edges: Union[bool, None] = None,
         edgecolor: ColorInput = None,
-        edgewidth: float = 1.0,
-        show_vertices: bool = False,
+        edgewidth: Union[float, None] = None,
+        show_vertices: Union[bool, None] = None,
         vertexcolor: ColorInput = None,
-        vertexsize: float = 6.0,
+        vertexsize: Union[float, None] = None,
         **kwargs: Any,
     ) -> None:
         """Configure the independently styled faces, edges, and corners.
@@ -85,14 +86,46 @@ class BoxObject(GeometryObject):
             raise TypeError(f"BoxObject requires a Box item. Received {type(item).__name__}.")
         kwargs.pop("uresolution", None)
         kwargs.pop("vresolution", None)
+        if kwargs.get("color") is None and kwargs.get("surfacecolor") is not None:
+            kwargs["color"] = kwargs["surfacecolor"]
         super().__init__(item=item, **kwargs)
-        self.show_fill = show_fill
-        self.show_edges = show_edges
-        self.edgecolor = edgecolor
-        self.edgewidth = edgewidth
-        self.show_vertices = show_vertices
-        self.vertexcolor = vertexcolor
-        self.vertexsize = vertexsize
+        if show_fill is not None:
+            self.show_fill = show_fill
+        if show_edges is not None:
+            self.show_edges = show_edges
+        self.edgecolor = edgecolor if edgecolor is not None else kwargs.get("linecolor")
+        self.edgewidth = edgewidth if edgewidth is not None else kwargs.get("linewidth", 1.0)
+        if show_vertices is not None:
+            self.show_vertices = show_vertices
+        self.vertexcolor = vertexcolor if vertexcolor is not None else kwargs.get("pointcolor")
+        self.vertexsize = vertexsize if vertexsize is not None else kwargs.get("pointsize", 6.0)
+
+    @property
+    def show_surfaces(self) -> bool:
+        """Return the box fill visibility. Use `show_fill`."""
+        return self.show_fill
+
+    @show_surfaces.setter
+    def show_surfaces(self, value: bool) -> None:
+        self.show_fill = value
+
+    @property
+    def show_lines(self) -> bool:
+        """Return the box edge visibility. Use `show_edges`."""
+        return self.show_edges
+
+    @show_lines.setter
+    def show_lines(self, value: bool) -> None:
+        self.show_edges = value
+
+    @property
+    def show_points(self) -> bool:
+        """Return the box corner visibility. Use `show_vertices`."""
+        return self.show_vertices
+
+    @show_points.setter
+    def show_points(self, value: bool) -> None:
+        self.show_vertices = value
 
     @property
     def box(self) -> Box:
@@ -138,11 +171,20 @@ class BoxObject(GeometryObject):
         True
 
         """
+        from ._migration import _BOX_CORNERS
+        from ._migration import _GEOMETRY_NAMESPACE
+
         data = previous.__data__
         extensions = data["extensions"]
         legacy = extensions["compas.scene.ShapeObject"]
         box = extensions.setdefault(cls.__scene_state_namespace__, {})
         box.update({field.name: legacy.pop(field.name) for field in _SHAPE_DISPLAY_FIELDS})
+        channels = extensions.get(_GEOMETRY_NAMESPACE, {})
+        for field, legacy_field in _BOX_CORNERS.items():
+            if legacy_field in channels:
+                box.setdefault(field, channels.pop(legacy_field))
+        if not channels:
+            extensions.pop(_GEOMETRY_NAMESPACE, None)
         occurrence = cls.__from_data__(data)
         occurrence._guid = previous.guid
         occurrence._name = previous._name

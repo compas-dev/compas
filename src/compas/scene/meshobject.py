@@ -2,10 +2,10 @@
 
 from collections.abc import Mapping
 from collections.abc import Sequence
-from dataclasses import replace
 from typing import Any
 from typing import Union
 from typing import cast
+from warnings import warn
 
 from compas.colors import Color
 from compas.colors.color import ColorInput
@@ -49,7 +49,7 @@ class MeshObject(_IndexedSurfaceObject):
 
     __scene_state_namespace__ = "compas.scene.MeshObject"
     __scene_state_fields__ = (
-        *(replace(field, default=False) if field.name in {"show_edges", "show_vertices"} else field for field in _INDEXED_SURFACE_STATE_FIELDS),
+        *_INDEXED_SURFACE_STATE_FIELDS,
         SceneStateField("hide_coplanaredges", bool, default=False, required=False),
     )
 
@@ -118,7 +118,8 @@ class MeshObject(_IndexedSurfaceObject):
     def mesh(self) -> Mesh:
         """The mesh represented by this scene object.
 
-        Setting the mesh clears the local transformation.
+        Use `Scene.replace_item` to replace the mesh. Direct assignment is
+        deprecated and clears the local transformation until COMPAS 4.
 
         Returns
         -------
@@ -143,15 +144,8 @@ class MeshObject(_IndexedSurfaceObject):
         mesh
             The replacement mesh.
 
-        Examples
-        --------
-        >>> occurrence = MeshObject()
-        >>> replacement = Mesh()
-        >>> occurrence.mesh = replacement
-        >>> occurrence.mesh is replacement
-        True
-
         """
+        warn("Assigning MeshObject.mesh is deprecated. Use Scene.replace_item instead. This setter will be removed in COMPAS 4.", DeprecationWarning, stacklevel=2)
         if self.scene is None:
             self._item_guid = mesh.guid
             self._item = mesh

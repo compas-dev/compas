@@ -45,6 +45,7 @@ class FrameObject(GeometryObject):
 
     origincolor = ColorAttribute()
 
+    _uses_generic_display_channels = False
     __scene_state_namespace__ = "compas.scene.FrameObject"
     __scene_state_fields__ = (
         SceneStateField("axislength", (int, float), default=1.0, required=False, editable=True),
