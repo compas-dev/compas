@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Changed the documentation copyright notice to COMPAS Association only, matching `LICENSE`.
 * Changed `compas.__copyright__` to COMPAS Association 2017-2026 and updated the end year in `LICENSE`.
 * Updated the year range in the citation on the Citing page to 2017-2026.
+* Fixed `Polyline.parameter_at` and `Polyline.tangent_at_point` for a point on a segment that is colinear with an earlier segment. The point was matched to the earlier segment.
+* Fixed `Polyline.parameter_at` for polylines with repeated points, which raised a `ZeroDivisionError`.
+* Fixed `Polyline.tangent_at_point` to raise the documented `ValueError` for a point on the extension of a segment.
 * Fixed `Box.from_bounding_box` for flat bounding boxes, which raised a `ValueError`, for example in `Mesh.aabb` of a planar mesh parallel to the YZ or ZX plane.
 * Changed the minimum Python version to 3.9.7. `import compas.geometry` failed on Python 3.9.0 to 3.9.6, whose `typing.ForwardRef` does not accept `module`. Rhino 8 and Grasshopper embed a later 3.9.
 * Consolidated general matrix operations in `compas.linalg.matrices` and homogeneous matrix construction and extraction in `compas.linalg.matrices4x4`. Renamed `translation_from_matrix` to `translation_from_matrix4x4`.

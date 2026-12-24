@@ -492,6 +492,17 @@ def test_polyline_tangent_at_point(coords, input, expected):
     assert expected == Polyline(coords).tangent_at_point(input)
 
 
+def test_polyline_tangent_at_point_on_colinear_segments():
+    polyline = Polyline([[0, 0, 0], [1, 0, 0], [1, 1, 0], [3, 1, 0], [3, 0, 0], [2, 0, 0]])
+
+    assert polyline.tangent_at_point([2.5, 0, 0]) == [-1.0, 0.0, 0.0]
+
+
+def test_polyline_tangent_at_point_beyond_end():
+    with pytest.raises(ValueError):
+        Polyline([[0, 0, 0], [1, 0, 0]]).tangent_at_point([2, 0, 0])
+
+
 @pytest.mark.parametrize("t", [0.0, 0.25, 1.0])
 def test_polyline_tangent_at_is_unitized(t):
     polyline = Polyline([[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [2.0, 3.0, 0.0]])
@@ -554,6 +565,24 @@ def test_polyline_parameter_at(input, expected):
     else:
         with pytest.raises(Exception):
             polyline.parameter_at(input)
+
+
+def test_polyline_parameter_at_on_colinear_segments():
+    polyline = Polyline([[0, 0, 0], [1, 0, 0], [1, 1, 0], [3, 1, 0], [3, 0, 0], [5, 0, 0]])
+
+    assert TOL.is_close(polyline.parameter_at([4, 0, 0]), 6 / 7)
+
+
+def test_polyline_parameter_at_after_repeated_point():
+    polyline = Polyline([[0, 0, 0], [0, 0, 0], [1, 0, 0]])
+
+    assert TOL.is_close(polyline.parameter_at([0.5, 0, 0]), 0.5)
+
+
+def test_polyline_parameter_at_just_outside_start():
+    polyline = Polyline([[0, 0, 0], [1, 0, 0], [1, 1, 0]])
+
+    assert TOL.is_zero(polyline.parameter_at([-0.9 * TOL.absolute, 0, 0]))
 
 
 @pytest.mark.parametrize(
