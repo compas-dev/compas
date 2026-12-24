@@ -13,6 +13,7 @@ from compas.geometry import distance_point_line_sqrd_xy
 from compas.geometry import distance_point_line_xy
 from compas.geometry import distance_point_plane
 from compas.geometry import distance_point_plane_signed
+from compas.linalg.vectors import normalize_vector
 from compas.geometry import distance_point_point
 from compas.geometry import distance_point_point_sqrd
 from compas.geometry import distance_point_point_sqrd_xy
@@ -72,6 +73,20 @@ def test_signed_and_unsigned_point_plane_distances():
     assert distance_point_plane_signed((0.0, 0.0, 4.0), plane) == 3.0
     assert distance_point_plane_signed((0.0, 0.0, -2.0), plane) == -3.0
     assert distance_point_plane((0.0, 0.0, -2.0), plane) == 3.0
+
+
+def test_point_plane_distances_do_not_scale_with_the_normal():
+    point = (1.0, 2.0, 4.0)
+
+    for normal in [(0.0, 0.0, 2.0), (0.0, 0.0, 0.5), (0.0, 3.0, 4.0)]:
+        plane = ((0.0, 0.0, 1.0), normal)
+        unit_plane = ((0.0, 0.0, 1.0), normalize_vector(normal))
+
+        expected = distance_point_plane_signed(point, unit_plane)
+        assert distance_point_plane_signed(point, plane) == pytest.approx(expected)
+        assert distance_point_plane(point, plane) == pytest.approx(abs(expected))
+
+    assert distance_point_plane_signed(point, ((0.0, 0.0, 1.0), (0.0, 0.0, -2.0))) == pytest.approx(-3.0)
 
 
 def test_line_line_distance_handles_skew_and_parallel_lines():

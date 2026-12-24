@@ -388,7 +388,8 @@ def distance_point_plane_signed(point: RealSequence, plane: RealSequences) -> Re
     """
     base, normal = plane
     vector = subtract_vectors(point, base)
-    return dot_vectors(vector, normal)
+    # the normal of the plane is not necessarily a unit vector
+    return dot_vectors(vector, normal) / length_vector(normal)
 
 
 def distance_line_line(l1: RealSequences, l2: RealSequences, tol: Union[float, None] = None) -> float:
