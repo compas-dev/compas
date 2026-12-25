@@ -16,6 +16,7 @@ from compas.itertools import window
 from compas.linalg.vectors import cross_vectors
 from compas.linalg.vectors import dot_vectors
 from compas.linalg.vectors import length_vector
+from compas.linalg.vectors import length_vector_sqrd
 from compas.linalg.vectors import subtract_vectors
 from compas.tolerance import TOL
 from compas.typing import RealSequence
@@ -410,22 +411,17 @@ def is_polygon_convex(polygon: RealSequences) -> bool:
     False
 
     """
-    a = polygon[0]
-    o = polygon[1]
-    b = polygon[2]
-    oa = subtract_vectors(a, o)
-    ob = subtract_vectors(b, o)
-    n0 = cross_vectors(oa, ob)
+    normals = []
     # A Sequence does not necessarily support concatenation.
     for a, o, b in window(chain(polygon, [polygon[0], polygon[1]]), 3):
         oa = subtract_vectors(a, o)
         ob = subtract_vectors(b, o)
-        n = cross_vectors(oa, ob)
-        if dot_vectors(n, n0) >= 0:
-            continue
-        else:
-            return False
-    return True
+        normals.append(cross_vectors(oa, ob))
+    # The normal at a corner with colinear edges is zero and can't be used as reference.
+    n0 = max(normals, key=length_vector_sqrd)
+    # Rounding can make colinear corners slightly negative, so compare relative to the largest corner.
+    tol = TOL.absolute * length_vector_sqrd(n0)
+    return not any(TOL.is_negative(dot_vectors(n, n0), tol) for n in normals)
 
 
 def is_polyhedron_convex(polyhedron: Sequence[Any]) -> bool:
