@@ -35,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Changed `compas.scene.Scene` to count the objects that reference each item GUID, so that adding an object no longer scans every object in the scene.
 * Changed `compas.scene.SceneNode` to check whether a node is already a child through its parent, instead of scanning the siblings, through a new `TreeNode._has_child` hook. Generic `TreeNode` membership is unchanged. Together with the change above, adding 40,000 objects to a scene took 344 s and now takes 1.4 s.
 
+### Fixed
+
+* Fixed `compas.geometry.centroid_polyhedron` for small volumes and for solids far from the origin.
+
 ### Deprecated
 
 * Deprecated the COMPAS 3.0.0 batch transformation, coordinate conversion, homogenization, and frame-packing names in `compas.geometry`, and `homogenize_vectors`, `dehomogenize_vectors`, and `translation_from_matrix` in `compas.linalg`. The old names preserve their release behavior and emit a `DeprecationWarning` when called.

@@ -353,6 +353,28 @@ def test_centroid_polyhedron(polyhedron, centroid):
     assert TOL.is_allclose(centroid_polyhedron(polyhedron), (x, y, z))
 
 
+def test_centroid_polyhedron_small_volume():
+    vertices = [(x, y, z) for z in (1, 1.001) for x, y in ((1, 1), (1.001, 1), (1.001, 1.001), (1, 1.001))]
+    faces = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]
+
+    assert centroid_polyhedron((vertices, faces)) == pytest.approx([1.0005] * 3, abs=1e-12)
+
+
+def test_centroid_polyhedron_far_from_origin():
+    y = 6_000_000.0
+    vertices = [(0, y, 0), (0.125, y, 0), (0, y + 0.125, 0), (0, y, 0.125)]
+    faces = [[0, 2, 1], [0, 1, 3], [1, 2, 3], [0, 3, 2]]
+
+    assert centroid_polyhedron((vertices, faces)) == pytest.approx([0.03125, y + 0.03125, 0.03125], abs=1e-10)
+
+
+def test_centroid_polyhedron_unsigned_coordinates():
+    vertices = np.array([(5, 6, 7), (4, 6, 7), (5, 5, 7), (5, 6, 8)], dtype=np.uint32)
+    faces = [[0, 2, 1], [0, 1, 3], [1, 2, 3], [0, 3, 2]]
+
+    assert centroid_polyhedron((vertices, faces)) == pytest.approx([4.75, 5.75, 7.25])
+
+
 # ==============================================================================
 # size
 # ==============================================================================
