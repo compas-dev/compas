@@ -523,69 +523,30 @@ def centroid_polyhedron(polyhedron: VerticesFaces) -> list[RealNumber]:
     """
     vertices, faces = polyhedron
 
-    V = 0
-    x = 0.0
-    y = 0.0
-    z = 0.0
-    ex = [1.0, 0.0, 0.0]
-    ey = [0.0, 1.0, 0.0]
-    ez = [0.0, 0.0, 1.0]
+    if len(faces) == 0:
+        return [0.0, 0.0, 0.0]
 
+    # Use a boundary vertex as the origin so a large translation cancels
+    # before computing volumes and moments.
+    origin = [float(x) for x in vertices[index(faces[0][0])]]
+    volume6: RealNumber = 0.0
+    moment: list[RealNumber] = [0.0, 0.0, 0.0]
     for face in faces:
-        indices = [index(vertex) for vertex in face]
-        if len(indices) == 3:
-            triangles = [(vertices[indices[0]], vertices[indices[1]], vertices[indices[2]])]
+        # Convert before subtraction so unsigned coordinates can move below zero.
+        points = [[float(x) - offset for x, offset in zip(vertices[index(i)], origin)] for i in face]
+        if len(points) == 3:
+            triangles = [(points[0], points[1], points[2])]
         else:
-            centroid = centroid_points([vertices[i] for i in indices])
-            triangles = [(centroid, vertices[u], vertices[v]) for u, v in pairwise(indices + indices[0:1])]
+            center = centroid_points(points)
+            triangles = [(center, u, v) for u, v in pairwise(points + points[:1])]
 
         for a, b, c in triangles:
-            ab = subtract_vectors(b, a)
-            ac = subtract_vectors(c, a)
-            n = cross_vectors(ab, ac)
-            V += dot_vectors(a, n)
+            # The tetrahedron (0, a, b, c) has centroid (a + b + c) / 4.
+            weight = dot_vectors(a, cross_vectors(b, c))
+            volume6 += weight
+            for axis in range(3):
+                moment[axis] += weight * (a[axis] + b[axis] + c[axis])
 
-            nx = dot_vectors(n, ex)
-            ny = dot_vectors(n, ey)
-            nz = dot_vectors(n, ez)
-
-            ab = add_vectors(a, b)
-            bc = add_vectors(b, c)
-            ca = add_vectors(c, a)
-
-            ab_x2 = dot_vectors(ab, ex) ** 2
-            bc_x2 = dot_vectors(bc, ex) ** 2
-            ca_x2 = dot_vectors(ca, ex) ** 2
-
-            x += nx * (ab_x2 + bc_x2 + ca_x2)
-
-            ab_y2 = dot_vectors(ab, ey) ** 2
-            bc_y2 = dot_vectors(bc, ey) ** 2
-            ca_y2 = dot_vectors(ca, ey) ** 2
-
-            y += ny * (ab_y2 + bc_y2 + ca_y2)
-
-            ab_z2 = dot_vectors(ab, ez) ** 2
-            bc_z2 = dot_vectors(bc, ez) ** 2
-            ca_z2 = dot_vectors(ca, ez) ** 2
-
-            z += nz * (ab_z2 + bc_z2 + ca_z2)
-
-            # for j in (-1, 0, 1):
-            #     ab = add_vectors(vertices[triangle[j]], vertices[triangle[j + 1]])
-            #     x += nx * dot_vectors(ab, ex) ** 2
-            #     y += ny * dot_vectors(ab, ey) ** 2
-            #     z += nz * dot_vectors(ab, ez) ** 2
-
-    V = V / 6.0
-
-    if V < 1e-9:
-        d = 1.0 / (2 * 24)
-    else:
-        d = 1.0 / (2 * 24 * V)
-
-    x *= d
-    y *= d
-    z *= d
-
-    return [x, y, z]
+    if volume6 == 0.0:
+        return [0.0, 0.0, 0.0]
+    return add_vectors(origin, scale_vector(moment, 1.0 / (4.0 * volume6)))
