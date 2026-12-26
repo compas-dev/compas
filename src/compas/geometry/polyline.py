@@ -12,7 +12,6 @@ from compas.typing import IndexedBufferProtocol
 from compas.typing import RealSequence
 from compas.typing import RealSequences
 
-from ._core.predicates_3 import is_point_on_line
 from ._core.predicates_3 import is_point_on_polyline
 from ._typing import TransformationLike
 from .geometry import Geometry
@@ -340,7 +339,7 @@ class Polyline(Geometry):
             raise ValueError("{} not found!".format(point))
         dx = 0
         for line in lines:
-            if not is_point_on_line(point, line, tol):
+            if not is_point_on_polyline(point, line, tol):
                 dx += line.length
                 continue
             dx += line.start.distance_to_point(point)
@@ -418,7 +417,7 @@ class Polyline(Geometry):
         for line in lines:
             if line.length == 0.0:
                 continue
-            if is_point_on_line(point, line):
+            if is_point_on_polyline(point, line):
                 return line.direction
         raise ValueError("{} not found!".format(point))
 
