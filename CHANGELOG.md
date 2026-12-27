@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+* Select the highest-priority available BRep interchange reader for JSON by default.
 * Restored COMPAS scene-object names such as `pointsize`, `vertexcolor`, `linewidth`, `linecolor`, and `show_lines`. Use `Scene.from_legacy_data` to migrate older files to schema 11.
 
 * Standardised scene-object settings by component, with matching names in Python and saved scene state. Graph and volumetric mesh component visibility and key selections are separate settings.

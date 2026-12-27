@@ -234,13 +234,37 @@ def test_brep_interchange_compas_json_file(manager, face_data, tmp_path):
         minimal = json.loads(source.to_jsonstring(minimal=True))
     assert minimal == {"dtype": "compas.geometry/Brep", "data": face_data}
     assert json.loads(path.read_text(encoding="utf-8")) == {**minimal, "name": "trimmed face", "guid": str(source.guid)}
-    with pytest.raises(ValueError, match="Select a BRep JSON reader"):
-        Brep.from_json(path)
-    with brep_json_context(backend="target"):
-        restored = Brep.from_json(path)
+    restored = Brep.from_json(path)
     assert restored.native_brep is received
     assert restored.name == source.name
     assert restored.guid == source.guid
+
+
+def test_default_reader_is_required(manager, face_data):
+    with pytest.raises(PluginNotInstalledError, match="No BRep interchange reader"):
+        Brep.from_interchange_data(face_data)
+
+
+@pytest.mark.parametrize("rhino_available", [True, False])
+def test_default_reader_respects_priority_and_availability(manager, face_data, rhino_available):
+    occ_native = object()
+    rhino_native = object()
+    _register(manager, "occ.read", lambda data: occ_native, priority=10)
+    module = ModuleType("rhino_reader")
+    module.read = plugin(
+        category="brep-interchange",
+        pluggable_name="rhino.read",
+        requires=[lambda: rhino_available],
+        priority=100,
+    )(lambda data: rhino_native)
+    manager.register_module(module)
+
+    source = json.dumps({"dtype": "compas.geometry/Brep", "data": face_data})
+    expected = rhino_native if rhino_available else occ_native
+    assert Brep.from_jsonstring(source).native_brep is expected
+    assert Brep.from_interchange_data(face_data).native_brep is expected
+    with brep_json_context(backend="occ"):
+        assert Brep.from_jsonstring(source).native_brep is occ_native
 
 
 def test_nested_brep_uses_compas_json_encoder_and_decoder(manager, face_data):
