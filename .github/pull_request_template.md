@@ -2,6 +2,12 @@
 <!-- Please start by describing your change in a few sentences. -->
 <!-- You can erase any parts of this template not applicable to your Pull Request. -->
 
+Follow the [code conventions](https://github.com/compas-dev/compas/blob/main/docs/background/code.md)
+and include the [review evidence](https://github.com/compas-dev/compas/blob/main/docs/background/workflow.md#reviewing-changes)
+that applies to the change. For example, give a reproduction for a bug fix,
+the source and assumptions for a numerical method, or measured baseline and
+revised workloads for a performance claim.
+
 ### What type of change is this?
 
 - [ ] Bug fix in a **backwards-compatible** manner.

@@ -4,12 +4,19 @@
 
 These instructions apply to the entire repository.
 
+- Follow the [Code Contributions guide](docs/background/code.md) for
+  design, implementation, and documentation. COMPAS serves production use,
+  library developers, and people learning or teaching computational design.
 - Keep COMPAS focused on the host-independent core framework. Host integration
   packages such as `compas_rhino`, `compas_ghpython`, and `compas_blender` do
   not belong in this repository.
 - Preserve unrelated working-tree changes and keep patches focused.
 - Prefer the simplest Python implementation that expresses the required
   contract. Avoid speculative abstractions and compatibility layers.
+- Prefer established, peer-reviewed algorithms where they suit the problem.
+  Record the source, relevant assumptions, and adaptations when they help a
+  reader verify the implementation. Explain non-obvious decisions in code
+  and show public behaviour with short, runnable examples.
 - Do not break the public API of a released COMPAS 3 version before COMPAS 4.
   A change may improve architecture, API consistency, typing, or
   maintainability only if code written for earlier 3.x releases keeps working.
@@ -123,6 +130,23 @@ or decorative sections.
   or interoperability, but avoid conversions when a consumer can use existing
   buffers directly.
 
+## Scene Object Settings
+
+- Prefer established COMPAS terms for the same display component. Use
+  `linewidth` and `linecolor` for linework such as a line, polyline, or curve.
+  Use `show_lines` when linework can be toggled independently. Use names such
+  as `edgewidth` or `boundarywidth` for separately styled components.
+- Write compound nouns without underscores, as in `pointsize`, `vertexcolor`,
+  and `edgewidth`. Use an underscore after a verb, as in `show_vertices`,
+  `hide_coplanaredges`, and `use_vertexcolors`.
+- Use `show` for the whole object and a separate boolean for each independently
+  visible component. Keep component selections in their own fields, such as
+  `vertexkeys`. Use `size` for point markers and `width` for linework measured
+  in logical pixels.
+- Use the same names in constructor parameters, properties, editable fields,
+  and saved state. Migrate renamed saved state through `Scene.from_legacy_data`
+  and update the affected display backends and examples.
+
 ## Documentation and Public API
 
 - Every direct `compas.*` package initializer defines an explicit `__all__`.
@@ -162,5 +186,10 @@ or decorative sections.
 - Test public behavior rather than implementation metadata. Cover construction,
   sequence and operator behavior, property setters, transformations, failure
   boundaries, and subclass-preserving constructors as applicable.
+- Support performance claims with a correctness-checked comparison on
+  representative workloads. Include input preparation and conversion when
+  callers pay those costs. Use the
+  [review guidance](docs/background/workflow.md#reviewing-changes) for evidence
+  appropriate to the change.
 - Build the relevant MkDocs pages when changes can affect rendered API
   documentation, signatures, or section parsing.

@@ -332,6 +332,8 @@ JSON written by COMPAS 3 is not guaranteed to be readable by COMPAS 2.
 - `scene.add(item, ...)` accepts only the options of the core scene objects
   and raises `TypeError` for others. Host-specific options, such as `layer` in
   Rhino or `collection` in Blender, were removed.
+- Read older scene files with the standard library's `json.load` and pass the
+  dictionary to `Scene.from_legacy_data`. See [Migrating older scenes](basics.visualisation.md#migrating-older-scenes).
 
 ## Plugins
 

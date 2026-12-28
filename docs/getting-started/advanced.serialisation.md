@@ -139,8 +139,9 @@ The envelope preserves object names and GUIDs. The payload restores model
 units, shared topology, and trim geometry. Face surfaces and model-space
 edge curves carry native COMPAS geometry data, including planes, spheres,
 cylinders, cones, ring tori, and NURBS surfaces. Set the receiving application's
-codec with `brep_json_context(backend="occ")`. The writer is selected from the
-native geometry.
+codec with `brep_json_context(backend="occ")`. Without an explicit key, the
+available reader with the highest registered priority is used. The writer
+is selected from the native geometry.
 
 For a document with one authoritative length unit, use
 `brep_json_context(units="mm")` while writing. The scope's units must

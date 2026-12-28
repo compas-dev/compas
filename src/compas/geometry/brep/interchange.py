@@ -12,6 +12,7 @@ from typing_extensions import NotRequired
 from typing_extensions import TypeAlias
 
 from compas.plugins import ExtensionPoint
+from compas.plugins import PluginConflictError
 from compas.plugins import PluginImpl
 from compas.plugins import PluginNotInstalledError
 from compas.plugins import pluggable
@@ -232,8 +233,9 @@ def brep_json_context(*, backend: Union[str, None] = None, units: Union[str, Non
     Parameters
     ----------
     backend
-        The receiving codec key for reading shared BRep payloads. Supply
-        both `backend` and `units` to request a specific writer.
+        The receiving codec key. With `None`, use the available reader
+        with the highest priority. Supply both `backend` and `units` to
+        request a specific writer.
     units
         Authoritative model units for all BReps written in the scope. These
         must agree with units carried by the BRep. With `None`, use the
@@ -282,13 +284,31 @@ def _select_codec(backend: str, operation: Literal["read", "write"]) -> tuple[Ex
     return extension_point, codec
 
 
-def _read_interchange_data(data: object, *, backend: str) -> object:
+def _select_default_reader() -> tuple[ExtensionPoint, PluginImpl]:
+    # Named readers carry their own availability requirements and priority.
+    readers = [
+        (point, codec)
+        for point in plugin_manager.registry
+        if point.domain == "https://plugins.compas.dev/" and point.category == "brep-interchange" and point.name.endswith(".read")
+        for codec in plugin_manager.collect(point)
+    ]
+    if not readers:
+        raise PluginNotInstalledError("No BRep interchange reader is available.")
+    priority = max(codec.priority for _, codec in readers)
+    matches = [(point, codec) for point, codec in readers if codec.priority == priority]
+    if len(matches) > 1:
+        names = ", ".join(sorted(codec.id for _, codec in matches))
+        raise PluginConflictError(f"Multiple BRep interchange readers have priority {priority}: {names}.")
+    return matches[0]
+
+
+def _read_interchange_data(data: object, *, backend: Union[str, None]) -> object:
     validate_brep_interchange_data(data)
-    extension_point, codec = _select_codec(backend, "read")
+    extension_point, codec = _select_default_reader() if backend is None else _select_codec(backend, "read")
     plugin_manager.validate_call(codec, extension_point, data)
     native = codec.method(data)
     if native is None:
-        raise BrepInvalidError(f"The {backend!r} BRep interchange codec did not reconstruct a native object.")
+        raise BrepInvalidError(f"The {extension_point.name!r} BRep interchange codec did not reconstruct a native object.")
     return native
 
 

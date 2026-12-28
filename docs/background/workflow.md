@@ -128,6 +128,26 @@ The procedure for submitting a PR is the following.
 
    We review pull requests as soon as we can, typically within a week. If you get no review comments within two weeks, feel free to ask for feedback by adding a comment on your PR (this will notify maintainers). Thank you!
 
+## Reviewing changes
+
+Describe the behaviour you changed so a reviewer can check it through the
+public API. Use the [code conventions](code.md) and include the evidence that
+applies to the patch.
+
+| Change | Evidence to include in the pull request |
+| --- | --- |
+| Bug fix | A small reproduction and a regression test that checks the expected result. |
+| Public API or saved data | The affected caller or file format, the compatibility approach, and tests for the relevant released call or supported saved payload. Update the public docs and changelog where applicable. |
+| Geometry or numerical algorithm | The method and its source where applicable, the assumptions and tolerance choices, and tests against known answers or an independent reference. Include boundary cases relevant to the method. |
+| Performance | A reproducible baseline and revised measurement, input sizes and types, and the relevant runtime and backend. Note whether setup or conversion is included and show that the result still meets the same contract. |
+| New public capability | A short, runnable example that starts with inputs a reader can construct and shows an observable result. |
+
+Review the patch for correctness, clarity, and scope. Check whether each
+added abstraction or optimisation solves a problem the patch demonstrates.
+Report the checks you ran, their scope, and any relevant cases that remain
+unverified. Start with focused tests and broaden validation in proportion to
+the risk of the change.
+
 ## Candidate wheel artifacts
 
 The Linux Python 3.12 build is the producer for the core wheel used by the

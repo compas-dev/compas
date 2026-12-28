@@ -192,10 +192,8 @@ class Brep(Geometry):
 
     @classmethod
     def __from_data__(cls, data: dict[str, Any]) -> Self:
-        """Reconstruct shared BRep data using the reader selected in the JSON context."""
+        """Reconstruct shared data with the selected or highest-priority reader."""
         backend, _ = _brep_json_options.get()
-        if backend is None:
-            raise ValueError("Select a BRep JSON reader with brep_json_context(backend=...).")
         return cls.from_interchange_data(cast(BrepInterchangeData, data), backend=backend)
 
     # ==========================================================================
@@ -596,7 +594,7 @@ class Brep(Geometry):
         return from_iges(filename)
 
     @classmethod
-    def from_interchange_data(cls, data: BrepInterchangeData, *, backend: str) -> Self:
+    def from_interchange_data(cls, data: BrepInterchangeData, *, backend: Union[str, None] = None) -> Self:
         """Reconstruct a BRep from plain COMPAS interchange JSON data.
 
         Parameters
@@ -604,7 +602,8 @@ class Brep(Geometry):
         data
             Decoded version 1 interchange data, including model units.
         backend
-            The reader codec's key, such as `"occ"` or `"rhino"`.
+            The reader codec's key, such as `"occ"` or `"rhino"`. With
+            `None`, use the available reader with the highest priority.
 
         Returns
         -------
@@ -616,7 +615,7 @@ class Brep(Geometry):
         ValueError
             If the data does not satisfy the interchange contract.
         PluginNotInstalledError
-            If the selected reader codec is unavailable.
+            If the requested reader or any default reader is unavailable.
         NotImplementedError
             If the reader cannot represent the requested geometry.
         BrepInvalidError

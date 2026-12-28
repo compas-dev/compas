@@ -56,6 +56,9 @@ The function name, category, and domain identify the extension point. Use
 The [extension points](extension-points.md) page lists every extension point of
 the core package, with its category and name.
 
+For Scene plugins, see [the Scene call chain](../getting-started/basics.visualisation.md#from-a-scene-to-a-drawing)
+for when Core invokes the type and operation registration hooks.
+
 Higher numeric priorities are preferred. If multiple available implementations
 share the highest priority, selection raises `PluginConflictError` instead of
 depending on discovery order.
