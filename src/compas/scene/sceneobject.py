@@ -634,6 +634,21 @@ class SceneObject(Data):
             declarations[namespace] = tuple(fields)
         return declarations
 
+    def create_child_objects(self) -> Iterator[tuple["SceneObject", "SceneObject"]]:
+        """Yield new children and their parents in attachment order.
+
+        Override this factory for items that comprise a scene branch. Every
+        parent must be this object or an earlier child in the sequence. The
+        scene attaches the objects and owns the resulting hierarchy.
+
+        Returns
+        -------
+        Iterator[tuple[SceneObject, SceneObject]]
+            New child and parent pairs in parent-first order.
+
+        """
+        return iter(())
+
     def add(self, item: Data, **kwargs: Any) -> "SceneObject":
         """Add a child item through the owning scene."""
         if self.scene is None:

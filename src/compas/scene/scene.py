@@ -629,7 +629,49 @@ class Scene(Data):
         if not isinstance(item, Data):
             raise TypeError("Scene.add expects a Data item. Use add_object for an existing scene object.")
         sceneobject_type = get_sceneobject_cls(item)
-        return self.add_object(sceneobject_type(item=item, **kwargs), parent=parent)
+        return self.add_branch(sceneobject_type(item=item, **kwargs), parent=parent)
+
+    def add_branch(
+        self,
+        sceneobject: SceneObject,
+        parent: Union[SceneObject, SceneNode, None] = None,
+    ) -> SceneObject:
+        """Attach a new occurrence and its generated children as a branch.
+
+        Parameters
+        ----------
+        sceneobject
+            The detached root of the branch to generate.
+        parent
+            The destination parent. Defaults to the scene root.
+
+        Returns
+        -------
+        SceneObject
+            The attached branch root.
+
+        """
+        children = tuple(sceneobject.create_child_objects())
+        if not children:
+            return self.add_object(sceneobject, parent=parent)
+        root_guid = sceneobject.item_guid
+        introduced = {root_guid} if root_guid is not None and root_guid not in self._items else set()
+        self.add_object(sceneobject, parent=parent)
+        attached = {sceneobject}
+        try:
+            for child, owner in children:
+                if owner not in attached:
+                    raise ValueError("A generated child must reference an earlier parent in the same branch.")
+                if child.item_guid is not None and child.item_guid not in self._items:
+                    introduced.add(child.item_guid)
+                self.add_object(child, parent=owner)
+                attached.add(child)
+        except Exception:
+            self.remove(sceneobject)
+            for guid in introduced:
+                self._items.pop(guid, None)
+            raise
+        return sceneobject
 
     def add_object(
         self,
