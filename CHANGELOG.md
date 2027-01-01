@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Annotated numerical mesh pluggables to accept NumPy results and allow SciPy sparse diagonal results from `trimesh_massmatrix`.
 * Changed `compas.scene.Scene` to count the objects that reference each item GUID, so that adding an object no longer scans every object in the scene.
 * Changed `compas.scene.SceneNode` to check whether a node is already a child through its parent, instead of scanning the siblings, through a new `TreeNode._has_child` hook. Generic `TreeNode` membership is unchanged. Together with the change above, adding 40,000 objects to a scene took 344 s and now takes 1.4 s.
+* Updated `gh-action-pypi-publish` to v1.14.3 in the release workflow.
 
 ### Deprecated
 
